@@ -110,6 +110,7 @@ func main() {
 	api.Handle("/ai/status", handlers.AIStatus(appCfg)).Methods("GET")
 	api.Handle("/ai/chat", handlers.AIChat(client, appCfg)).Methods("POST")
 	api.Handle("/metrics/pods", handlers.GetPodMetrics(metricsClient)).Methods("GET")
+	api.Handle("/health/nodes", handlers.NodeHealth(client, metricsClient)).Methods("GET")
 
 	// Serve the built frontend (static export) for everything that is not /api.
 	// FRONTEND_DIR defaults to ./static in the container image.

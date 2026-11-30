@@ -1,21 +1,230 @@
-.placeholder {
-  border: 1px dashed var(--surface-border-strong);
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-bottom: var(--space-10);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.tile {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
   border-radius: var(--radius-md);
-  padding: var(--space-10) var(--space-6);
-  text-align: center;
-  max-width: 480px;
-  margin: var(--space-10) auto;
+  padding: var(--space-4);
 }
 
-.title {
-  font-size: var(--text-lg);
-  font-weight: 600;
+.tileValue {
+  font-size: var(--text-xl, 1.4rem);
+  font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: var(--space-3);
 }
 
-.body {
+.tileLabel {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  margin-top: var(--space-1);
+}
+
+.tone_warn .tileValue {
+  color: #d9820a;
+}
+.tone_crit .tileValue {
+  color: #e5484d;
+}
+
+.section {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+}
+
+.sectionTitle {
   font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-secondary);
-  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-3);
+}
+
+.allClear,
+.hint {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  padding: var(--space-2) 0;
+}
+
+.problemList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.problemRowWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.problemRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  width: 100%;
+  padding: var(--space-2) 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--surface-border);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.problemRow:hover {
+  background: var(--surface-bg);
+}
+
+.problemName {
+  font-weight: 500;
+}
+
+.problemKind {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.problemReason {
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+
+.explainBtn {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  background: none;
+  color: var(--text-tertiary);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.explainBtn:hover {
+  color: var(--text-primary);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ok {
+  background: #4caf7d;
+}
+.warn {
+  background: #d9820a;
+}
+.crit {
+  background: #e5484d;
+}
+
+.nodeList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nodeRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.nodeName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.barLabel {
+  width: 36px;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.barTrack {
+  flex: 1;
+  height: 8px;
+  background: var(--surface-bg);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: var(--text-accent);
+  border-radius: var(--radius-full);
+}
+
+.barHot {
+  background: #e5484d;
+}
+
+.barText {
+  width: 150px;
+  text-align: right;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.topGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-5);
+}
+
+.topTitle {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  margin-bottom: var(--space-2);
+}
+
+.topRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.topName {
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topValue {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  margin-left: var(--space-3);
 }

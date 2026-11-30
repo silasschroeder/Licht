@@ -42,6 +42,6 @@ rules:
     verbs: {{ .Values.rbac.verbs | toJson }}
   # Pod metrics (CPU/memory) via metrics-server; always read-only.
   - apiGroups: ["metrics.k8s.io"]
-    resources: [pods]
+    resources: [pods, nodes]
     verbs: [get, list]
 {{- end }}

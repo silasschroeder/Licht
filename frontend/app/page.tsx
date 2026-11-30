@@ -221,7 +221,14 @@ export default function Dashboard() {
         />
       )}
 
-      {activeView === "health" && <HealthView />}
+      {activeView === "health" && (
+        <HealthView
+          resourceData={resourceData}
+          nodes={nodes || []}
+          onOpenDrawer={openDrawer}
+          onExplain={(context, seed) => openAI(context, seed)}
+        />
+      )}
 
       {activeView === "namespaces" && (
         <NamespaceCanvas
