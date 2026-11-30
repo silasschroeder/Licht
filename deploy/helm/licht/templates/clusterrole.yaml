@@ -23,6 +23,10 @@ rules:
   - apiGroups: ["apps"]
     resources: [deployments, replicasets, statefulsets, daemonsets]
     verbs: {{ .Values.rbac.verbs | toJson }}
+  # Scale is a subresource; the UI's scale action patches it.
+  - apiGroups: ["apps"]
+    resources: [deployments/scale, replicasets/scale, statefulsets/scale]
+    verbs: [get, update, patch]
   - apiGroups: ["batch"]
     resources: [jobs, cronjobs]
     verbs: {{ .Values.rbac.verbs | toJson }}

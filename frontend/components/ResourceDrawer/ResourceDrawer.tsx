@@ -102,6 +102,8 @@ export function ResourceDrawer({
   const [metrics, setMetrics] = useState<
     { cpu: string; memory: string } | "unavailable" | null
   >(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
   const codeRef = useRef<HTMLElement>(null);
 
   // Get resource from resourceData
@@ -225,6 +227,63 @@ export function ResourceDrawer({
     URL.revokeObjectURL(url);
   }, [yaml, editedYaml, isEditing, kind, name, namespace]);
 
+  const runAction = useCallback(
+    async (fetchInit: RequestInit & { url: string }) => {
+      setActionBusy(true);
+      setActionError(null);
+      try {
+        const { url, ...init } = fetchInit;
+        const res = await fetch(url, init);
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(body?.message || `Request failed: ${res.status}`);
+        }
+        onClose(); // SSE watch refreshes the list
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Action failed");
+      } finally {
+        setActionBusy(false);
+      }
+    },
+    [onClose]
+  );
+
+  const handleDelete = useCallback(() => {
+    if (!window.confirm(`Delete ${kind} "${name}"? This cannot be undone.`)) return;
+    const params = new URLSearchParams({ kind, name });
+    if (namespace) params.set("namespace", namespace);
+    runAction({ url: `/api/resource?${params}`, method: "DELETE" });
+  }, [kind, name, namespace, runAction]);
+
+  const handleScale = useCallback(() => {
+    const input = window.prompt(`Scale ${name} to how many replicas?`);
+    if (input === null) return;
+    const replicas = parseInt(input, 10);
+    if (Number.isNaN(replicas) || replicas < 0) {
+      setActionError("Replicas must be a non-negative number.");
+      return;
+    }
+    runAction({
+      url: "/api/scale",
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, namespace, name, replicas }),
+    });
+  }, [kind, name, namespace, runAction]);
+
+  const handleRestart = useCallback(() => {
+    if (!window.confirm(`Restart rollout of ${kind} "${name}"?`)) return;
+    runAction({
+      url: "/api/restart",
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, namespace, name }),
+    });
+  }, [kind, name, namespace, runAction]);
+
+  const canScale = ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
+  const canRestart = ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
+
   const getResourceStatus = (): string => {
     if (!resource) return "Unknown";
 
@@ -283,6 +342,36 @@ export function ResourceDrawer({
                 <CloseIcon />
               </button>
             </div>
+
+            {/* Actions */}
+            <div className={styles.actions}>
+              {canScale && (
+                <button
+                  className={styles.actionBtn}
+                  onClick={handleScale}
+                  disabled={actionBusy}
+                >
+                  Scale
+                </button>
+              )}
+              {canRestart && (
+                <button
+                  className={styles.actionBtn}
+                  onClick={handleRestart}
+                  disabled={actionBusy}
+                >
+                  Restart
+                </button>
+              )}
+              <button
+                className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+                onClick={handleDelete}
+                disabled={actionBusy}
+              >
+                Delete
+              </button>
+            </div>
+            {actionError && <div className={styles.actionError}>{actionError}</div>}
 
             {/* Tabs */}
             <div className={styles.tabs}>

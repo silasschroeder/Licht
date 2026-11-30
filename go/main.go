@@ -88,6 +88,9 @@ func main() {
 	api.Handle("/yaml", handlers.GetYAML(client)).Methods("GET")
 	api.Handle("/yaml", handlers.ApplyYAML(client)).Methods("PUT")
 	api.Handle("/resource", handlers.CreateResource(client)).Methods("POST")
+	api.Handle("/resource", handlers.DeleteResource(client)).Methods("DELETE")
+	api.Handle("/scale", handlers.ScaleResource(client)).Methods("POST")
+	api.Handle("/restart", handlers.RestartResource(client)).Methods("POST")
 
 	api.Handle("/watch/pods", handlers.WatchPods(client)).Methods("GET")
 	api.Handle("/watch/stream", handlers.WatchAll(client)).Methods("GET")
