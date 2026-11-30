@@ -158,6 +158,65 @@ export interface CronJob {
   };
 }
 
+export interface PersistentVolumeClaim {
+  name: string;
+  namespace: string;
+  status: string;
+  volume: string;
+  capacity: string;
+  storageClass: string;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface PersistentVolume {
+  name: string;
+  capacity: string;
+  accessModes: string;
+  status: string;
+  claim: string;
+  storageClass: string;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface Ingress {
+  name: string;
+  namespace: string;
+  class: string;
+  hosts: string;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface HorizontalPodAutoscaler {
+  name: string;
+  namespace: string;
+  reference: string;
+  minPods: number;
+  maxPods: number;
+  replicas: number;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface ConfigMap {
+  name: string;
+  namespace: string;
+  keys: string[];
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface Secret {
+  name: string;
+  namespace: string;
+  type: string;
+  keys: string[];
+  age: string;
+  createdAt?: string | null;
+}
+
 export interface ResourceData {
   pods: Pod[];
   services: Service[];
@@ -167,6 +226,12 @@ export interface ResourceData {
   daemonSets: DaemonSet[];
   jobs: Job[];
   cronJobs: CronJob[];
+  persistentVolumeClaims: PersistentVolumeClaim[];
+  persistentVolumes: PersistentVolume[];
+  ingresses: Ingress[];
+  horizontalPodAutoscalers: HorizontalPodAutoscaler[];
+  configMaps: ConfigMap[];
+  secrets: Secret[];
 }
 
 export type ResourceType =
@@ -177,7 +242,13 @@ export type ResourceType =
   | "statefulSets"
   | "daemonSets"
   | "jobs"
-  | "cronJobs";
+  | "cronJobs"
+  | "persistentVolumeClaims"
+  | "persistentVolumes"
+  | "ingresses"
+  | "horizontalPodAutoscalers"
+  | "configMaps"
+  | "secrets";
 
 export type ResourceItem =
   | Pod
@@ -187,4 +258,10 @@ export type ResourceItem =
   | StatefulSet
   | DaemonSet
   | Job
-  | CronJob;
+  | CronJob
+  | PersistentVolumeClaim
+  | PersistentVolume
+  | Ingress
+  | HorizontalPodAutoscaler
+  | ConfigMap
+  | Secret;

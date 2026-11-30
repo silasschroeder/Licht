@@ -75,6 +75,48 @@ const TABLE_CONFIGS: Record<ResourceType, [string, string][]> = {
     ["lastSchedule", "Last Schedule"],
     ["age", "Age"],
   ],
+  persistentVolumeClaims: [
+    ["name", "Name"],
+    ["status", "Status"],
+    ["volume", "Volume"],
+    ["capacity", "Capacity"],
+    ["storageClass", "Storage Class"],
+    ["age", "Age"],
+  ],
+  persistentVolumes: [
+    ["name", "Name"],
+    ["capacity", "Capacity"],
+    ["accessModes", "Access Modes"],
+    ["status", "Status"],
+    ["claim", "Claim"],
+    ["storageClass", "Storage Class"],
+    ["age", "Age"],
+  ],
+  ingresses: [
+    ["name", "Name"],
+    ["class", "Class"],
+    ["hosts", "Hosts"],
+    ["age", "Age"],
+  ],
+  horizontalPodAutoscalers: [
+    ["name", "Name"],
+    ["reference", "Reference"],
+    ["minPods", "Min"],
+    ["maxPods", "Max"],
+    ["replicas", "Replicas"],
+    ["age", "Age"],
+  ],
+  configMaps: [
+    ["name", "Name"],
+    ["keys", "Keys"],
+    ["age", "Age"],
+  ],
+  secrets: [
+    ["name", "Name"],
+    ["type", "Type"],
+    ["keys", "Keys"],
+    ["age", "Age"],
+  ],
 };
 
 const KIND_BY_TYPE: Record<ResourceType, string> = {
@@ -86,6 +128,12 @@ const KIND_BY_TYPE: Record<ResourceType, string> = {
   daemonSets: "DaemonSet",
   jobs: "Job",
   cronJobs: "CronJob",
+  persistentVolumeClaims: "PersistentVolumeClaim",
+  persistentVolumes: "PersistentVolume",
+  ingresses: "Ingress",
+  horizontalPodAutoscalers: "HorizontalPodAutoscaler",
+  configMaps: "ConfigMap",
+  secrets: "Secret",
 };
 
 export default function ResourceTable({

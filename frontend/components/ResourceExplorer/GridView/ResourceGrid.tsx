@@ -92,6 +92,12 @@ function getResourceKind(type: ResourceType): string {
     daemonSets: "DaemonSet",
     jobs: "Job",
     cronJobs: "CronJob",
+    persistentVolumeClaims: "PersistentVolumeClaim",
+    persistentVolumes: "PersistentVolume",
+    ingresses: "Ingress",
+    horizontalPodAutoscalers: "HorizontalPodAutoscaler",
+    configMaps: "ConfigMap",
+    secrets: "Secret",
   };
   return kindMap[type] || "Resource";
 }

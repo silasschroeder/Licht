@@ -14,7 +14,7 @@ metadata:
     {{- include "licht.labels" . | nindent 4 }}
 rules:
   - apiGroups: [""]
-    resources: [pods, nodes, namespaces, services, configmaps, secrets, events]
+    resources: [pods, nodes, namespaces, services, configmaps, secrets, events, persistentvolumeclaims, persistentvolumes]
     verbs: {{ .Values.rbac.verbs | toJson }}
   # Pod logs are a subresource with their own RBAC; always read-only.
   - apiGroups: [""]
@@ -32,5 +32,8 @@ rules:
     verbs: {{ .Values.rbac.verbs | toJson }}
   - apiGroups: ["networking.k8s.io"]
     resources: [ingresses]
+    verbs: {{ .Values.rbac.verbs | toJson }}
+  - apiGroups: ["autoscaling"]
+    resources: [horizontalpodautoscalers]
     verbs: {{ .Values.rbac.verbs | toJson }}
 {{- end }}

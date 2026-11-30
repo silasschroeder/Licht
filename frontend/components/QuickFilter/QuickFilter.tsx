@@ -164,6 +164,12 @@ export function QuickFilter({
       daemonSets: [],
       jobs: [],
       cronJobs: [],
+      persistentVolumeClaims: [],
+      persistentVolumes: [],
+      ingresses: [],
+      horizontalPodAutoscalers: [],
+      configMaps: [],
+      secrets: [],
     };
 
     for (const result of results) {

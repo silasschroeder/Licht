@@ -54,6 +54,7 @@ func GetYAML(client kubernetes.Interface) http.HandlerFunc {
 			"pod": true, "service": true, "deployment": true, "replicaset": true,
 			"statefulset": true, "daemonset": true, "job": true, "cronjob": true,
 			"configmap": true, "secret": true, "ingress": true,
+			"persistentvolumeclaim": true, "horizontalpodautoscaler": true,
 		}
 		lk := strings.ToLower(kind)
 		if namespacedKinds[lk] && ns == "" {
@@ -149,12 +150,16 @@ func defaultAPIVersionForKind(kindLower string) string {
 	switch kindLower {
 	case "pod", "service", "configmap", "secret", "node", "namespace":
 		return "v1"
+	case "persistentvolumeclaim", "persistentvolume":
+		return "v1"
 	case "deployment", "replicaset", "statefulset", "daemonset":
 		return "apps/v1"
 	case "job", "cronjob":
 		return "batch/v1"
 	case "ingress":
 		return "networking.k8s.io/v1"
+	case "horizontalpodautoscaler":
+		return "autoscaling/v2"
 	default:
 		return ""
 	}
@@ -192,6 +197,12 @@ func getObjectYAMLMap(ctx context.Context, client kubernetes.Interface, kindLowe
 		obj, err = client.CoreV1().Secrets(ns).Get(ctx, name, metav1.GetOptions{})
 	case "ingress":
 		obj, err = client.NetworkingV1().Ingresses(ns).Get(ctx, name, metav1.GetOptions{})
+	case "persistentvolumeclaim":
+		obj, err = client.CoreV1().PersistentVolumeClaims(ns).Get(ctx, name, metav1.GetOptions{})
+	case "persistentvolume":
+		obj, err = client.CoreV1().PersistentVolumes().Get(ctx, name, metav1.GetOptions{})
+	case "horizontalpodautoscaler":
+		obj, err = client.AutoscalingV2().HorizontalPodAutoscalers(ns).Get(ctx, name, metav1.GetOptions{})
 	default:
 		return nil, fmt.Errorf("unsupported kind %q", kindLower)
 	}

@@ -24,6 +24,12 @@ const RESOURCE_KINDS: ResourceType[] = [
   "daemonSets",
   "jobs",
   "cronJobs",
+  "persistentVolumeClaims",
+  "persistentVolumes",
+  "ingresses",
+  "horizontalPodAutoscalers",
+  "configMaps",
+  "secrets",
 ];
 
 const VIEW_TITLES: Record<RailView, string> = {
@@ -39,6 +45,12 @@ const VIEW_TITLES: Record<RailView, string> = {
   daemonSets: "DaemonSets",
   jobs: "Jobs",
   cronJobs: "CronJobs",
+  persistentVolumeClaims: "Persistent Volume Claims",
+  persistentVolumes: "Persistent Volumes",
+  ingresses: "Ingresses",
+  horizontalPodAutoscalers: "Horizontal Pod Autoscalers",
+  configMaps: "ConfigMaps",
+  secrets: "Secrets",
 };
 
 export default function Dashboard() {

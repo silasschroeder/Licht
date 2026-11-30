@@ -38,6 +38,12 @@ export function useKubernetesData(): UseKubernetesDataReturn {
     daemonSets: [],
     jobs: [],
     cronJobs: [],
+    persistentVolumeClaims: [],
+    persistentVolumes: [],
+    ingresses: [],
+    horizontalPodAutoscalers: [],
+    configMaps: [],
+    secrets: [],
   });
   const [nodes, setNodes] = useState<Node[]>([]);
   const [namespaces, setNamespaces] = useState<Namespace[]>([]);
@@ -79,6 +85,12 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         daemonSets: "/api/daemonsets",
         jobs: "/api/jobs",
         cronJobs: "/api/cronjobs",
+        persistentVolumeClaims: "/api/persistentvolumeclaims",
+        persistentVolumes: "/api/persistentvolumes",
+        ingresses: "/api/ingresses",
+        horizontalPodAutoscalers: "/api/horizontalpodautoscalers",
+        configMaps: "/api/configmaps",
+        secrets: "/api/secrets",
         nodes: "/api/nodes",
         namespaces: "/api/namespaces",
       };
@@ -122,6 +134,12 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         daemonSets: withCreatedAt(dataMap.daemonSets || []),
         jobs: withCreatedAt(dataMap.jobs || []),
         cronJobs: withCreatedAt(dataMap.cronJobs || []),
+        persistentVolumeClaims: withCreatedAt(dataMap.persistentVolumeClaims || []),
+        persistentVolumes: withCreatedAt(dataMap.persistentVolumes || []),
+        ingresses: withCreatedAt(dataMap.ingresses || []),
+        horizontalPodAutoscalers: withCreatedAt(dataMap.horizontalPodAutoscalers || []),
+        configMaps: withCreatedAt(dataMap.configMaps || []),
+        secrets: withCreatedAt(dataMap.secrets || []),
       }));
 
       console.log("Successfully loaded", (dataMap.pods || []).length, "pods");

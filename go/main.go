@@ -84,6 +84,12 @@ func main() {
 	api.Handle("/daemonsets", handlers.MakeResourceHandler(client, handlers.FetchDaemonSets)).Methods("GET")
 	api.Handle("/jobs", handlers.MakeResourceHandler(client, handlers.FetchJobs)).Methods("GET")
 	api.Handle("/cronjobs", handlers.MakeResourceHandler(client, handlers.FetchCronJobs)).Methods("GET")
+	api.Handle("/persistentvolumeclaims", handlers.MakeResourceHandler(client, handlers.FetchPVCs)).Methods("GET")
+	api.Handle("/persistentvolumes", handlers.MakeResourceHandler(client, handlers.FetchPVs)).Methods("GET")
+	api.Handle("/ingresses", handlers.MakeResourceHandler(client, handlers.FetchIngresses)).Methods("GET")
+	api.Handle("/horizontalpodautoscalers", handlers.MakeResourceHandler(client, handlers.FetchHPAs)).Methods("GET")
+	api.Handle("/configmaps", handlers.MakeResourceHandler(client, handlers.FetchConfigMaps)).Methods("GET")
+	api.Handle("/secrets", handlers.MakeResourceHandler(client, handlers.FetchSecrets)).Methods("GET")
 
 	api.Handle("/yaml", handlers.GetYAML(client)).Methods("GET")
 	api.Handle("/yaml", handlers.ApplyYAML(client)).Methods("PUT")

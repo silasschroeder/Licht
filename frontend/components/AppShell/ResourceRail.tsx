@@ -17,7 +17,13 @@ export type RailView =
   | "statefulSets"
   | "daemonSets"
   | "jobs"
-  | "cronJobs";
+  | "cronJobs"
+  | "persistentVolumeClaims"
+  | "persistentVolumes"
+  | "ingresses"
+  | "horizontalPodAutoscalers"
+  | "configMaps"
+  | "secrets";
 
 type GroupId = "troubleshooting" | "resources";
 
@@ -43,6 +49,12 @@ const ITEMS: RailItem[] = [
   { key: "daemonSets", label: "DaemonSets", mark: "ds", group: "resources" },
   { key: "jobs", label: "Jobs", mark: "jo", group: "resources" },
   { key: "cronJobs", label: "CronJobs", mark: "cj", group: "resources" },
+  { key: "configMaps", label: "ConfigMaps", mark: "cm", group: "resources" },
+  { key: "secrets", label: "Secrets", mark: "se", group: "resources" },
+  { key: "ingresses", label: "Ingresses", mark: "in", group: "resources" },
+  { key: "persistentVolumeClaims", label: "PVCs", mark: "pc", group: "resources" },
+  { key: "persistentVolumes", label: "PVs", mark: "pv", group: "resources" },
+  { key: "horizontalPodAutoscalers", label: "HPAs", mark: "hp", group: "resources" },
 ];
 
 const GROUP_LABELS: Record<GroupId, string> = {
