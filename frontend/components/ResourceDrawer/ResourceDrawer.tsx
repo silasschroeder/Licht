@@ -15,8 +15,9 @@ import {
 import { slideRightVariants, backdropVariants, transitions } from "@/lib/animations";
 import styles from "./ResourceDrawer.module.css";
 import { LogViewer } from "./LogViewer";
+import { EventsView } from "./EventsView";
 
-type DrawerTab = "overview" | "yaml" | "logs";
+type DrawerTab = "overview" | "yaml" | "logs" | "events";
 
 interface ResourceDrawerProps {
   isOpen: boolean;
@@ -279,6 +280,14 @@ export function ResourceDrawer({
               >
                 YAML
               </button>
+              <button
+                className={`${styles.tab} ${
+                  activeTab === "events" ? styles.tabActive : ""
+                }`}
+                onClick={() => setActiveTab("events")}
+              >
+                Events
+              </button>
               {kind === "Pod" && (
                 <button
                   className={`${styles.tab} ${
@@ -491,6 +500,10 @@ export function ResourceDrawer({
 
               {activeTab === "logs" && (
                 <LogViewer namespace={namespace} name={name} />
+              )}
+
+              {activeTab === "events" && (
+                <EventsView kind={kind} name={name} namespace={namespace} />
               )}
             </div>
           </motion.div>
