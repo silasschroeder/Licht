@@ -40,4 +40,8 @@ rules:
   - apiGroups: ["autoscaling"]
     resources: [horizontalpodautoscalers]
     verbs: {{ .Values.rbac.verbs | toJson }}
+  # Pod metrics (CPU/memory) via metrics-server; always read-only.
+  - apiGroups: ["metrics.k8s.io"]
+    resources: [pods]
+    verbs: [get, list]
 {{- end }}
