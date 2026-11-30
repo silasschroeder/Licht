@@ -79,9 +79,9 @@
   --radius-xl: 10px;
   --radius-full: 9999px;
 
-  /* Typography - JetBrains Mono is the primary UI face */
-  --font-sans: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Typography - system sans is the primary UI face */
+  --font-sans: Calibri, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
   --text-xs: 0.6875rem;
