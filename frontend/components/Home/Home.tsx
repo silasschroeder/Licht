@@ -20,6 +20,10 @@ interface HomeProps {
   onNamespaceSelect: (ns: string | null) => void;
   onPodSelect: (pod: Pod) => void;
   formatAge: (iso: string | null | undefined) => string;
+  onExplainProblem?: (
+    context: { kind: string; namespace: string | null; name: string },
+    seed: string
+  ) => void;
 }
 
 const PROBLEMS_SHOWN = 8;
@@ -53,6 +57,7 @@ export function Home({
   onNamespaceSelect,
   onPodSelect,
   formatAge,
+  onExplainProblem,
 }: HomeProps) {
   const problems = deriveProblems(resourceData, nodes);
   const shown = problems.slice(0, PROBLEMS_SHOWN);
@@ -83,30 +88,47 @@ export function Home({
           <ul className={styles.problemList}>
             {shown.map((p, i) => (
               <li key={`${p.kind}/${p.namespace}/${p.name}/${i}`}>
-                <button
-                  className={styles.problemRow}
-                  onClick={() => {
-                    onViewSelect(p.view);
-                    onNamespaceSelect(p.namespace);
-                  }}
-                >
-                  <span
-                    className={`${styles.sevDot} ${
-                      p.sev === "critical" ? styles.critical : styles.warn
-                    }`}
-                    aria-hidden
-                  />
-                  <span className={styles.problemName}>
-                    {p.namespace ? `${p.namespace}/${p.name}` : p.name}
-                  </span>
-                  <span className={styles.problemReason}>{p.reason}</span>
-                  {p.detail && (
-                    <span className={styles.problemDetail}>{p.detail}</span>
+                <div className={styles.problemRowWrap}>
+                  <button
+                    className={styles.problemRow}
+                    onClick={() => {
+                      onViewSelect(p.view);
+                      onNamespaceSelect(p.namespace);
+                    }}
+                  >
+                    <span
+                      className={`${styles.sevDot} ${
+                        p.sev === "critical" ? styles.critical : styles.warn
+                      }`}
+                      aria-hidden
+                    />
+                    <span className={styles.problemName}>
+                      {p.namespace ? `${p.namespace}/${p.name}` : p.name}
+                    </span>
+                    <span className={styles.problemReason}>{p.reason}</span>
+                    {p.detail && (
+                      <span className={styles.problemDetail}>{p.detail}</span>
+                    )}
+                    <span className={styles.problemArrow} aria-hidden>
+                      →
+                    </span>
+                  </button>
+                  {onExplainProblem && (
+                    <button
+                      className={styles.explainBtn}
+                      onClick={() =>
+                        onExplainProblem(
+                          { kind: p.kind, namespace: p.namespace, name: p.name },
+                          `This ${p.kind} is flagged: "${p.reason}"${
+                            p.detail ? ` (${p.detail})` : ""
+                          }. Explain the likely cause and how to fix it.`
+                        )
+                      }
+                    >
+                      Explain
+                    </button>
                   )}
-                  <span className={styles.problemArrow} aria-hidden>
-                    →
-                  </span>
-                </button>
+                </div>
               </li>
             ))}
             {moreCount > 0 && (

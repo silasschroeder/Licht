@@ -10,6 +10,7 @@ interface TopBarProps {
   lastUpdated: Date | null;
   onSearchClick: () => void;
   onCreateClick: () => void;
+  onAIClick: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
 }
@@ -28,6 +29,7 @@ export default function TopBar({
   lastUpdated,
   onSearchClick,
   onCreateClick,
+  onAIClick,
   theme,
   onToggleTheme,
 }: TopBarProps) {
@@ -70,6 +72,14 @@ export default function TopBar({
           +
         </span>
         <span>New</span>
+      </button>
+
+      <button
+        className={styles.create}
+        onClick={onAIClick}
+        aria-label="Open AI assistant"
+      >
+        <span>Ask AI</span>
       </button>
 
       <div className={styles.right}>

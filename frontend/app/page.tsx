@@ -7,6 +7,7 @@ import { ResourceExplorer } from "../components/ResourceExplorer";
 import { QuickFilter } from "../components/QuickFilter";
 import { ResourceDrawer } from "../components/ResourceDrawer";
 import { CreateResource } from "../components/CreateResource";
+import { AIAssistant } from "../components/AIAssistant";
 import { AppShell, RailView } from "../components/AppShell";
 import { Home } from "../components/Home";
 import { HealthView } from "../components/HealthView";
@@ -60,6 +61,13 @@ export default function Dashboard() {
   );
   const [yamlOpen, setYamlOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiContext, setAiContext] = useState<{
+    kind: string;
+    namespace: string | null;
+    name: string;
+  } | null>(null);
+  const [aiSeed, setAiSeed] = useState<string | null>(null);
   const [drawerTarget, setDrawerTarget] = useState<{
     kind: string;
     namespace: string | null;
@@ -109,6 +117,18 @@ export default function Dashboard() {
     (kind: string, namespace: string | null, name: string) => {
       setDrawerTarget({ kind, namespace, name });
       setYamlOpen(true);
+    },
+    []
+  );
+
+  const openAI = useCallback(
+    (
+      context: { kind: string; namespace: string | null; name: string } | null,
+      seed: string | null
+    ) => {
+      setAiContext(context);
+      setAiSeed(seed);
+      setAiOpen(true);
     },
     []
   );
@@ -173,6 +193,7 @@ export default function Dashboard() {
       lastUpdated={lastUpdated}
       onSearchClick={() => setQuickFilterOpen(true)}
       onCreateClick={() => setCreateOpen(true)}
+      onAIClick={() => openAI(null, null)}
       theme={theme}
       onToggleTheme={toggleTheme}
     >
@@ -196,6 +217,7 @@ export default function Dashboard() {
           onNamespaceSelect={setSelectedNamespace}
           onPodSelect={handlePodSelect}
           formatAge={formatAge}
+          onExplainProblem={(context, seed) => openAI(context, seed)}
         />
       )}
 
@@ -263,6 +285,13 @@ export default function Dashboard() {
         namespace={drawerTarget?.namespace || null}
         resourceData={resourceData}
         formatAge={formatAge}
+        onExplain={(kind, namespace, name) => {
+          setYamlOpen(false);
+          openAI(
+            { kind, namespace, name },
+            `Explain the current state of this ${kind} and flag any problems.`
+          );
+        }}
       />
 
       <CreateResource
@@ -271,6 +300,13 @@ export default function Dashboard() {
         namespaces={(namespaces || []).map((n) => n.name)}
         selectedNamespace={selectedNamespace}
         onCreated={() => {}}
+      />
+
+      <AIAssistant
+        isOpen={aiOpen}
+        onClose={() => setAiOpen(false)}
+        context={aiContext}
+        seedPrompt={aiSeed}
       />
 
       <QuickFilter

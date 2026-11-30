@@ -106,6 +106,9 @@ func main() {
 	api.Handle("/pods/exec", handlers.ExecPod(client, restCfg)).Methods("GET")
 
 	api.Handle("/events", handlers.GetEvents(client)).Methods("GET")
+
+	api.Handle("/ai/status", handlers.AIStatus(appCfg)).Methods("GET")
+	api.Handle("/ai/chat", handlers.AIChat(client, appCfg)).Methods("POST")
 	api.Handle("/metrics/pods", handlers.GetPodMetrics(metricsClient)).Methods("GET")
 
 	// Serve the built frontend (static export) for everything that is not /api.

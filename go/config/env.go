@@ -2,23 +2,46 @@ package config
 
 import (
 	"os"
+	"strconv"
 )
 
 type Config struct {
 	APIPort  string
 	LogLevel string
+
+	// AI assistant (optional; off unless AI_ENABLED=true and a base URL + model
+	// are set). Any OpenAI-compatible endpoint works — cloud or local.
+	AIEnabled   bool
+	AIBaseURL   string // e.g. https://api.openai.com/v1
+	AIModel     string
+	AIAPIKey    string
+	AIMaxTokens int
 }
 
 func Load() (*Config, error) {
 	return &Config{
-		APIPort:  getEnvOrDefault("API_PORT", "8080"),
-		LogLevel: getEnvOrDefault("LOG_LEVEL", "info"),
+		APIPort:     getEnvOrDefault("API_PORT", "8080"),
+		LogLevel:    getEnvOrDefault("LOG_LEVEL", "info"),
+		AIEnabled:   os.Getenv("AI_ENABLED") == "true",
+		AIBaseURL:   getEnvOrDefault("AI_BASE_URL", ""),
+		AIModel:     getEnvOrDefault("AI_MODEL", ""),
+		AIAPIKey:    os.Getenv("AI_API_KEY"),
+		AIMaxTokens: getEnvIntOrDefault("AI_MAX_TOKENS", 1024),
 	}, nil
 }
 
 func getEnvOrDefault(key, defaultVal string) string {
 	if val := os.Getenv(key); val != "" {
 		return val
+	}
+	return defaultVal
+}
+
+func getEnvIntOrDefault(key string, defaultVal int) int {
+	if val := os.Getenv(key); val != "" {
+		if n, err := strconv.Atoi(val); err == nil {
+			return n
+		}
 	}
 	return defaultVal
 }

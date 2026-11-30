@@ -27,6 +27,23 @@ spec:
           env:
             - name: LOG_LEVEL
               value: {{ .Values.logLevel | quote }}
+            {{- if .Values.ai.enabled }}
+            - name: AI_ENABLED
+              value: "true"
+            - name: AI_BASE_URL
+              value: {{ .Values.ai.baseURL | quote }}
+            - name: AI_MODEL
+              value: {{ .Values.ai.model | quote }}
+            - name: AI_MAX_TOKENS
+              value: {{ .Values.ai.maxTokens | quote }}
+            {{- if .Values.ai.existingSecret }}
+            - name: AI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.ai.existingSecret }}
+                  key: {{ .Values.ai.existingSecretKey }}
+            {{- end }}
+            {{- end }}
           ports:
             - name: http
               containerPort: 8080

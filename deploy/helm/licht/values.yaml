@@ -41,3 +41,19 @@ resources:
     memory: 256Mi
 
 logLevel: info
+
+# Optional AI assistant. Off by default. Works with any OpenAI-compatible
+# endpoint (OpenAI, Azure, Groq, Together, a local Ollama/LM Studio/vLLM, or a
+# proxy). The assistant explains cluster state and PROPOSES changes the user
+# must approve in the UI; it never applies anything on its own.
+#
+# The API key must come from a Secret you create, not inline here:
+#   kubectl create secret generic licht-ai --from-literal=apiKey=sk-...
+# then set existingSecret: licht-ai
+ai:
+  enabled: false
+  baseURL: "https://api.openai.com/v1"
+  model: "gpt-4o-mini"
+  maxTokens: 1024
+  existingSecret: ""        # name of a Secret holding the API key
+  existingSecretKey: apiKey # key within that Secret

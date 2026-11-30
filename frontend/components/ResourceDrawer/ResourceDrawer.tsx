@@ -28,6 +28,7 @@ interface ResourceDrawerProps {
   namespace: string | null;
   resourceData?: ResourceData;
   formatAge?: (createdAt: string | null | undefined) => string;
+  onExplain?: (kind: string, namespace: string | null, name: string) => void;
 }
 
 // Icons
@@ -92,6 +93,7 @@ export function ResourceDrawer({
   namespace,
   resourceData,
   formatAge,
+  onExplain,
 }: ResourceDrawerProps) {
   const [activeTab, setActiveTab] = useState<DrawerTab>("overview");
   const [yamlSource, setYamlSource] = useState<"live" | "last-applied">("live");
@@ -346,6 +348,14 @@ export function ResourceDrawer({
 
             {/* Actions */}
             <div className={styles.actions}>
+              {onExplain && (
+                <button
+                  className={styles.actionBtn}
+                  onClick={() => onExplain(kind, namespace, name)}
+                >
+                  Explain
+                </button>
+              )}
               {canScale && (
                 <button
                   className={styles.actionBtn}

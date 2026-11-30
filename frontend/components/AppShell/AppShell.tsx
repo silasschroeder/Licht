@@ -18,6 +18,7 @@ interface AppShellProps {
   lastUpdated: Date | null;
   onSearchClick: () => void;
   onCreateClick: () => void;
+  onAIClick: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   children: ReactNode;
@@ -36,6 +37,7 @@ export default function AppShell({
   lastUpdated,
   onSearchClick,
   onCreateClick,
+  onAIClick,
   theme,
   onToggleTheme,
   children,
@@ -57,6 +59,7 @@ export default function AppShell({
         lastUpdated={lastUpdated}
         onSearchClick={onSearchClick}
         onCreateClick={onCreateClick}
+        onAIClick={onAIClick}
         theme={theme}
         onToggleTheme={onToggleTheme}
       />
