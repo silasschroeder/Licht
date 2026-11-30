@@ -34,7 +34,7 @@ export function ResourceExplorer({
   formatAge,
   renderTable,
 }: ResourceExplorerProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
 
   // Get filtered resources for the current type and namespace
   const getFilteredResources = useCallback((): ResourceItem[] => {
