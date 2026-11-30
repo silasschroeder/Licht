@@ -16,8 +16,9 @@ import { slideRightVariants, backdropVariants, transitions } from "@/lib/animati
 import styles from "./ResourceDrawer.module.css";
 import { LogViewer } from "./LogViewer";
 import { EventsView } from "./EventsView";
+import { ExecTerminal } from "./ExecTerminal";
 
-type DrawerTab = "overview" | "yaml" | "logs" | "events";
+type DrawerTab = "overview" | "yaml" | "logs" | "events" | "exec";
 
 interface ResourceDrawerProps {
   isOpen: boolean;
@@ -409,6 +410,16 @@ export function ResourceDrawer({
                   Logs
                 </button>
               )}
+              {kind === "Pod" && (
+                <button
+                  className={`${styles.tab} ${
+                    activeTab === "exec" ? styles.tabActive : ""
+                  }`}
+                  onClick={() => setActiveTab("exec")}
+                >
+                  Exec
+                </button>
+              )}
             </div>
 
             {/* Content */}
@@ -642,6 +653,10 @@ export function ResourceDrawer({
 
               {activeTab === "events" && (
                 <EventsView kind={kind} name={name} namespace={namespace} />
+              )}
+
+              {activeTab === "exec" && (
+                <ExecTerminal namespace={namespace} name={name} />
               )}
             </div>
           </motion.div>

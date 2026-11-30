@@ -20,6 +20,10 @@ rules:
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]
+  # Exec opens an interactive shell; it is a create on the subresource.
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create]
   - apiGroups: ["apps"]
     resources: [deployments, replicasets, statefulsets, daemonsets]
     verbs: {{ .Values.rbac.verbs | toJson }}

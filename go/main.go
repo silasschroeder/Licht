@@ -103,6 +103,7 @@ func main() {
 
 	api.Handle("/pods/logs", handlers.StreamPodLogs(client)).Methods("GET")
 	api.Handle("/pods/containers", handlers.ListPodContainers(client)).Methods("GET")
+	api.Handle("/pods/exec", handlers.ExecPod(client, restCfg)).Methods("GET")
 
 	api.Handle("/events", handlers.GetEvents(client)).Methods("GET")
 	api.Handle("/metrics/pods", handlers.GetPodMetrics(metricsClient)).Methods("GET")
