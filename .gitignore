@@ -1,1 +1,13 @@
+# dependencies
 frontend/node_modules/
+
+# next.js build output
+frontend/.next/
+frontend/out/
+
+# typescript incremental build cache
+frontend/tsconfig.tsbuildinfo
+
+# misc
+*.log
+.DS_Store
