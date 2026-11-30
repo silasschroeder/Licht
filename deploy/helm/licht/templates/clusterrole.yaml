@@ -26,4 +26,7 @@ rules:
   - apiGroups: ["batch"]
     resources: [jobs, cronjobs]
     verbs: {{ .Values.rbac.verbs | toJson }}
+  - apiGroups: ["networking.k8s.io"]
+    resources: [ingresses]
+    verbs: {{ .Values.rbac.verbs | toJson }}
 {{- end }}

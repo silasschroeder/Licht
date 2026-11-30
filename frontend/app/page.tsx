@@ -6,6 +6,7 @@ import { NamespaceCanvas } from "../components/NamespaceCanvas";
 import { ResourceExplorer } from "../components/ResourceExplorer";
 import { QuickFilter } from "../components/QuickFilter";
 import { ResourceDrawer } from "../components/ResourceDrawer";
+import { CreateResource } from "../components/CreateResource";
 import { AppShell, RailView } from "../components/AppShell";
 import { Home } from "../components/Home";
 import { HealthView } from "../components/HealthView";
@@ -46,6 +47,7 @@ export default function Dashboard() {
     null
   );
   const [yamlOpen, setYamlOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [drawerTarget, setDrawerTarget] = useState<{
     kind: string;
     namespace: string | null;
@@ -158,6 +160,7 @@ export default function Dashboard() {
       connectionState={connectionState}
       lastUpdated={lastUpdated}
       onSearchClick={() => setQuickFilterOpen(true)}
+      onCreateClick={() => setCreateOpen(true)}
       theme={theme}
       onToggleTheme={toggleTheme}
     >
@@ -248,6 +251,14 @@ export default function Dashboard() {
         namespace={drawerTarget?.namespace || null}
         resourceData={resourceData}
         formatAge={formatAge}
+      />
+
+      <CreateResource
+        isOpen={createOpen}
+        onClose={() => setCreateOpen(false)}
+        namespaces={(namespaces || []).map((n) => n.name)}
+        selectedNamespace={selectedNamespace}
+        onCreated={() => {}}
       />
 
       <QuickFilter

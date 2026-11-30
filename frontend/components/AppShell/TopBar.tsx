@@ -9,6 +9,7 @@ interface TopBarProps {
   connectionState: "connecting" | "live" | "reconnecting";
   lastUpdated: Date | null;
   onSearchClick: () => void;
+  onCreateClick: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
 }
@@ -26,6 +27,7 @@ export default function TopBar({
   connectionState,
   lastUpdated,
   onSearchClick,
+  onCreateClick,
   theme,
   onToggleTheme,
 }: TopBarProps) {
@@ -57,6 +59,17 @@ export default function TopBar({
       >
         <span>Search</span>
         <kbd className={styles.kbd}>⌘K</kbd>
+      </button>
+
+      <button
+        className={styles.create}
+        onClick={onCreateClick}
+        aria-label="Create resource"
+      >
+        <span className={styles.createPlus} aria-hidden>
+          +
+        </span>
+        <span>New</span>
       </button>
 
       <div className={styles.right}>

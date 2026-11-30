@@ -12,6 +12,7 @@ import (
 	"github.com/silasschroeder/licht/go/handlers"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/clientcmd"
 )
 
 var appCfg *config.Config
@@ -46,11 +47,13 @@ func main() {
 		log.Fatalf("Configuration error: %v", err)
 	}
 
-	// In-cluster auth: build one client for the pod lifetime from the mounted
-	// ServiceAccount token and cluster CA. Fails fast if not running in a pod.
+	// Try in-cluster first (deployed pod), fall back to kubeconfig (local dev).
 	restCfg, err := rest.InClusterConfig()
 	if err != nil {
-		log.Fatalf("Failed to load in-cluster config (is Licht running inside the cluster?): %v", err)
+		restCfg, err = clientcmd.BuildConfigFromFlags("", clientcmd.RecommendedHomeFile)
+		if err != nil {
+			log.Fatalf("Failed to load Kubernetes config (in-cluster and kubeconfig both failed): %v", err)
+		}
 	}
 	client, err := kubernetes.NewForConfig(restCfg)
 	if err != nil {
@@ -76,6 +79,7 @@ func main() {
 
 	api.Handle("/yaml", handlers.GetYAML(client)).Methods("GET")
 	api.Handle("/yaml", handlers.ApplyYAML(client)).Methods("PUT")
+	api.Handle("/resource", handlers.CreateResource(client)).Methods("POST")
 
 	api.Handle("/watch/pods", handlers.WatchPods(client)).Methods("GET")
 	api.Handle("/watch/stream", handlers.WatchAll(client)).Methods("GET")
@@ -92,7 +96,7 @@ func main() {
 	r.PathPrefix("/").Handler(spaFileServer(frontendDir))
 
 	port := appCfg.APIPort
-	log.Printf("Licht listening on :%s (in-cluster mode)", port)
+	log.Printf("Licht listening on :%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, r))
 }
 

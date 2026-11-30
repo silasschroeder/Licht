@@ -17,6 +17,7 @@ interface AppShellProps {
   connectionState: "connecting" | "live" | "reconnecting";
   lastUpdated: Date | null;
   onSearchClick: () => void;
+  onCreateClick: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   children: ReactNode;
@@ -34,6 +35,7 @@ export default function AppShell({
   connectionState,
   lastUpdated,
   onSearchClick,
+  onCreateClick,
   theme,
   onToggleTheme,
   children,
@@ -54,6 +56,7 @@ export default function AppShell({
         connectionState={connectionState}
         lastUpdated={lastUpdated}
         onSearchClick={onSearchClick}
+        onCreateClick={onCreateClick}
         theme={theme}
         onToggleTheme={onToggleTheme}
       />

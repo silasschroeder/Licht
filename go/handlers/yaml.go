@@ -53,7 +53,7 @@ func GetYAML(client kubernetes.Interface) http.HandlerFunc {
 		namespacedKinds := map[string]bool{
 			"pod": true, "service": true, "deployment": true, "replicaset": true,
 			"statefulset": true, "daemonset": true, "job": true, "cronjob": true,
-			"configmap": true, "secret": true,
+			"configmap": true, "secret": true, "ingress": true,
 		}
 		lk := strings.ToLower(kind)
 		if namespacedKinds[lk] && ns == "" {
@@ -153,6 +153,8 @@ func defaultAPIVersionForKind(kindLower string) string {
 		return "apps/v1"
 	case "job", "cronjob":
 		return "batch/v1"
+	case "ingress":
+		return "networking.k8s.io/v1"
 	default:
 		return ""
 	}
@@ -188,6 +190,8 @@ func getObjectYAMLMap(ctx context.Context, client kubernetes.Interface, kindLowe
 		obj, err = client.CoreV1().ConfigMaps(ns).Get(ctx, name, metav1.GetOptions{})
 	case "secret":
 		obj, err = client.CoreV1().Secrets(ns).Get(ctx, name, metav1.GetOptions{})
+	case "ingress":
+		obj, err = client.NetworkingV1().Ingresses(ns).Get(ctx, name, metav1.GetOptions{})
 	default:
 		return nil, fmt.Errorf("unsupported kind %q", kindLower)
 	}
@@ -276,36 +280,7 @@ func ApplyYAML(client kubernetes.Interface) http.HandlerFunc {
 			Force:        &trueVal,
 		}
 
-		var updated interface{}
-		switch lk {
-		case "pod":
-			updated, err = client.CoreV1().Pods(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "service":
-			updated, err = client.CoreV1().Services(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "deployment":
-			updated, err = client.AppsV1().Deployments(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "replicaset":
-			updated, err = client.AppsV1().ReplicaSets(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "statefulset":
-			updated, err = client.AppsV1().StatefulSets(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "daemonset":
-			updated, err = client.AppsV1().DaemonSets(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "job":
-			updated, err = client.BatchV1().Jobs(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "cronjob":
-			updated, err = client.BatchV1().CronJobs(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "node":
-			updated, err = client.CoreV1().Nodes().Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "namespace":
-			updated, err = client.CoreV1().Namespaces().Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "configmap":
-			updated, err = client.CoreV1().ConfigMaps(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		case "secret":
-			updated, err = client.CoreV1().Secrets(ns).Patch(r.Context(), name, types.ApplyPatchType, payload, opts)
-		default:
-			http.Error(w, "unsupported kind "+kind, http.StatusBadRequest)
-			return
-		}
+		updated, err := applyByKind(r.Context(), client, lk, ns, name, payload, opts)
 		if err != nil {
 			http.Error(w, "apply failed: "+err.Error(), http.StatusBadRequest)
 			return
@@ -362,4 +337,132 @@ func ensureMetaAndType(patch *map[string]interface{}, live map[string]interface{
 	}
 
 	*patch = m
+}
+
+// applyByKind runs a server-side apply for the given kind. SSA creates the
+// object when absent and updates it otherwise, so this is shared by both the
+// update (ApplyYAML) and create (CreateResource) paths.
+func applyByKind(ctx context.Context, client kubernetes.Interface, kindLower, ns, name string, payload []byte, opts metav1.PatchOptions) (interface{}, error) {
+	switch kindLower {
+	case "pod":
+		return client.CoreV1().Pods(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "service":
+		return client.CoreV1().Services(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "deployment":
+		return client.AppsV1().Deployments(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "replicaset":
+		return client.AppsV1().ReplicaSets(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "statefulset":
+		return client.AppsV1().StatefulSets(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "daemonset":
+		return client.AppsV1().DaemonSets(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "job":
+		return client.BatchV1().Jobs(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "cronjob":
+		return client.BatchV1().CronJobs(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "node":
+		return client.CoreV1().Nodes().Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "namespace":
+		return client.CoreV1().Namespaces().Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "configmap":
+		return client.CoreV1().ConfigMaps(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "secret":
+		return client.CoreV1().Secrets(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	case "ingress":
+		return client.NetworkingV1().Ingresses(ns).Patch(ctx, name, types.ApplyPatchType, payload, opts)
+	default:
+		return nil, fmt.Errorf("unsupported kind %q", kindLower)
+	}
+}
+
+// CreateResource creates a resource from a YAML (or JSON) manifest via
+// server-side apply. Unlike ApplyYAML it does not pre-fetch the object, so it
+// works for objects that do not exist yet. kind, apiVersion and metadata.name
+// must be present in the manifest body.
+func CreateResource(client kubernetes.Interface) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || len(body) == 0 {
+			http.Error(w, "empty body", http.StatusBadRequest)
+			return
+		}
+
+		jsonBytes, err := yaml.YAMLToJSON(body)
+		if err != nil {
+			http.Error(w, "invalid YAML: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		var manifest map[string]interface{}
+		if err := json.Unmarshal(jsonBytes, &manifest); err != nil {
+			http.Error(w, "invalid JSON after YAML conversion: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		kind := strings.TrimSpace(fmt.Sprint(manifest["kind"]))
+		if kind == "" || manifest["kind"] == nil {
+			http.Error(w, "manifest missing kind", http.StatusBadRequest)
+			return
+		}
+		lk := strings.ToLower(kind)
+
+		meta, _ := manifest["metadata"].(map[string]interface{})
+		name := ""
+		ns := ""
+		if meta != nil {
+			name = strings.TrimSpace(fmt.Sprint(meta["name"]))
+			if meta["name"] == nil {
+				name = ""
+			}
+			if meta["namespace"] != nil {
+				ns = strings.TrimSpace(fmt.Sprint(meta["namespace"]))
+			}
+		}
+		if name == "" {
+			http.Error(w, "manifest missing metadata.name", http.StatusBadRequest)
+			return
+		}
+
+		// Fill apiVersion from a sane default if the manifest omitted it.
+		if _, ok := manifest["apiVersion"]; !ok || fmt.Sprint(manifest["apiVersion"]) == "" {
+			if def := defaultAPIVersionForKind(lk); def != "" {
+				manifest["apiVersion"] = def
+			} else {
+				http.Error(w, "manifest missing apiVersion", http.StatusBadRequest)
+				return
+			}
+		}
+
+		payload, err := json.Marshal(manifest)
+		if err != nil {
+			http.Error(w, "marshal failed: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		trueVal := true
+		opts := metav1.PatchOptions{
+			FieldManager: "licht",
+			Force:        &trueVal,
+		}
+
+		created, err := applyByKind(r.Context(), client, lk, ns, name, payload, opts)
+		if err != nil {
+			http.Error(w, "create failed: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		b, err := json.Marshal(created)
+		if err != nil {
+			http.Error(w, "marshal created failed: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		yml, err := yaml.JSONToYAML(b)
+		if err != nil {
+			http.Error(w, "yaml encode failed: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-yaml; charset=utf-8")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write(yml)
+	}
 }
