@@ -13,6 +13,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
+	metricsv "k8s.io/metrics/pkg/client/clientset/versioned"
 )
 
 var appCfg *config.Config
@@ -59,6 +60,13 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to create Kubernetes client: %v", err)
 	}
+	// Metrics client is optional: if metrics-server is absent the handler
+	// degrades to "unavailable" at request time, so a build error here is fatal
+	// but a missing metrics-server is not.
+	metricsClient, err := metricsv.NewForConfig(restCfg)
+	if err != nil {
+		log.Fatalf("Failed to create metrics client: %v", err)
+	}
 
 	r := mux.NewRouter()
 	r.Use(recovery)
@@ -88,6 +96,7 @@ func main() {
 	api.Handle("/pods/containers", handlers.ListPodContainers(client)).Methods("GET")
 
 	api.Handle("/events", handlers.GetEvents(client)).Methods("GET")
+	api.Handle("/metrics/pods", handlers.GetPodMetrics(metricsClient)).Methods("GET")
 
 	// Serve the built frontend (static export) for everything that is not /api.
 	// FRONTEND_DIR defaults to ./static in the container image.

@@ -99,6 +99,9 @@ export function ResourceDrawer({
   const [yamlError, setYamlError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editedYaml, setEditedYaml] = useState("");
+  const [metrics, setMetrics] = useState<
+    { cpu: string; memory: string } | "unavailable" | null
+  >(null);
   const codeRef = useRef<HTMLElement>(null);
 
   // Get resource from resourceData
@@ -163,6 +166,25 @@ export function ResourceDrawer({
 
     fetchYaml();
   }, [isOpen, activeTab, kind, name, namespace, yamlSource]);
+
+  // Fetch pod metrics (CPU/memory) when the drawer opens on a Pod.
+  useEffect(() => {
+    if (!isOpen || kind !== "Pod" || !namespace) return;
+    let cancelled = false;
+    setMetrics(null);
+    fetch(`/api/metrics/pods?namespace=${encodeURIComponent(namespace)}`)
+      .then((res) => res.json())
+      .then((data: { available: boolean; items: Record<string, { cpu: string; memory: string }> }) => {
+        if (cancelled) return;
+        setMetrics(data.available && data.items[name] ? data.items[name] : "unavailable");
+      })
+      .catch(() => {
+        if (!cancelled) setMetrics("unavailable");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, kind, name, namespace]);
 
   // Syntax highlight
   useEffect(() => {
@@ -356,6 +378,33 @@ export function ResourceDrawer({
                             "-"}
                         </div>
                       </div>
+                      <div className={styles.overviewGrid}>
+                        <div className={styles.overviewSection}>
+                          <div className={styles.overviewLabel}>CPU</div>
+                          <div className={styles.overviewValue}>
+                            {metrics === null
+                              ? "…"
+                              : metrics === "unavailable"
+                              ? "—"
+                              : metrics.cpu}
+                          </div>
+                        </div>
+                        <div className={styles.overviewSection}>
+                          <div className={styles.overviewLabel}>Memory</div>
+                          <div className={styles.overviewValue}>
+                            {metrics === null
+                              ? "…"
+                              : metrics === "unavailable"
+                              ? "—"
+                              : metrics.memory}
+                          </div>
+                        </div>
+                      </div>
+                      {metrics === "unavailable" && (
+                        <div className={styles.metricsHint}>
+                          Install metrics-server to see live CPU/memory usage.
+                        </div>
+                      )}
                     </>
                   )}
 
