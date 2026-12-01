@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,9 @@ import (
 	"testing"
 
 	"github.com/silasschroeder/licht/go/config"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes/fake"
 )
 
 func TestParseAction(t *testing.T) {
@@ -50,5 +54,26 @@ func TestAIChatDisabled(t *testing.T) {
 	AIChat(nil, cfg)(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503 when disabled", rec.Code)
+	}
+}
+
+func TestClusterGrounding(t *testing.T) {
+	client := fake.NewSimpleClientset(
+		&corev1.Node{
+			ObjectMeta: metav1.ObjectMeta{Name: "n1"},
+			Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{
+				{Type: corev1.NodeReady, Status: corev1.ConditionTrue},
+			}},
+		},
+		&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "ok", Namespace: "default"}, Status: corev1.PodStatus{Phase: corev1.PodRunning}},
+		&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "bad", Namespace: "default"}, Status: corev1.PodStatus{Phase: corev1.PodPending}},
+	)
+	// No object → cluster overview.
+	g := buildGrounding(context.Background(), client, "", "", "")
+	if !strings.Contains(g, "Nodes: 1 total, 1 ready") {
+		t.Errorf("missing node summary:\n%s", g)
+	}
+	if !strings.Contains(g, "Pods not running") || !strings.Contains(g, "default/bad") {
+		t.Errorf("missing problem pod:\n%s", g)
 	}
 }
