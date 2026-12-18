@@ -1,10 +1,10 @@
 # Licht parity matrix
 
-Completion: 25.5 of 36 features (71%)
+Completion: 25 of 36 features (69%)
 
-<!-- parity: covered=25.5 total=36 -->
+<!-- parity: covered=25 total=36 -->
 
-Counted over rows that at least 2 other tools support (their cell is ✅ or ⚠️). Licht ✅ = 1, ⚠️ = 0.5. Multi-cluster / desktop / per-user-auth rows are included in the count (they are real gaps, just not planned).
+Counted over rows that at least 2 other tools support (their cell is ✅ or ⚠️). Licht ✅ = 1, ⚠️ = 0.5. Rows closed after the 25/36 snapshot (log filter, label selector, events feed, cordon/drain, StorageClass) each have fewer than 2 other tools with ✅/⚠️, so they are real parity gains but outside this denominator. Multi-cluster / desktop / per-user-auth rows are included in the count (they are real gaps, just not planned).
 
 Legend: ✅ supported, ⚠️ partial, ❌ not supported (Licht only, verified in code), `?` not verified from official docs (not "no"). Cells for other tools come only from the pages in [Sources](#sources); the Evidence column names the source keys. Research date: 2026-12-18. Licht state: commit 3fc3144 (`go/main.go` routes, `go/handlers/`, `frontend/components/`).
 
