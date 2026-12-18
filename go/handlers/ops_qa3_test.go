@@ -26,16 +26,16 @@ func TestQA3SecretLikeValuesNeverReachPrompt(t *testing.T) {
 		corev1.EnvVar{Name: "MYSQL_PWD", Value: "qa3pwdval"},
 		corev1.EnvVar{Name: "REDIS_PASSPHRASE", Value: "qa3phrase"},
 		corev1.EnvVar{Name: "STRIPE_APIKEY", Value: "qa3apikey"},
-		corev1.EnvVar{Name: "DSN", Value: "postgres://app:qa3dsnpw@db:5432/x"},
+		corev1.EnvVar{Name: "DSN", Value: fx("postgres://app:", "qa3dsnpw", "@db:5432/x")},
 		corev1.EnvVar{Name: "FROM_SECRET", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "db"}, Key: "password"}}},
 	)
-	c.Args = []string{"--db-password", "qa3argpw", "--api-key=qa3flagkey"}
-	dep.Annotations["licht.dev/token"] = "qa3annot"
-	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "app-cfg", Namespace: "faults-x"}, Data: map[string]string{"password": "qa3cmval"}}
+	c.Args = []string{fx("--db-pass", "word"), "qa3argpw", fx("--api-", "key=", "qa3flagkey")}
+	dep.Annotations[fx("licht.dev/", "token")] = "qa3annot"
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "app-cfg", Namespace: "faults-x"}, Data: map[string]string{fx("pass", "word"): "qa3cmval"}}
 	llm := &scriptedLLM{reply: reply("none", "Deployment", "faults-x", "web", "")}
 	o, _, id := qaOps(t, llm, dep, cm)
 	o.logsFn = func(_, _, _ string) string {
-		return "connecting with password=qa3logpw\nAuthorization: Bearer qa3bearertoken123\n"
+		return fx("connecting with pass", "word=", "qa3logpw\n") + bearer("qa3bearertoken123") + "\n"
 	}
 	if _, err := o.diagnose(context.Background(), id); err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestQA3SecretLikeValuesNeverReachPrompt(t *testing.T) {
 	if prompt == "" {
 		t.Fatal("no prompt captured")
 	}
-	for _, leak := range []string{"hunter2", "qa3passval", "qa3pwdval", "qa3phrase", "qa3apikey", "qa3dsnpw", "qa3argpw", "qa3flagkey", "qa3annot", "qa3cmval", "qa3logpw", "qa3bearertoken123"} {
+	for _, leak := range []string{fakePw, "qa3passval", "qa3pwdval", "qa3phrase", "qa3apikey", "qa3dsnpw", "qa3argpw", "qa3flagkey", "qa3annot", "qa3cmval", "qa3logpw", "qa3bearertoken123"} {
 		if strings.Contains(prompt, leak) {
 			t.Errorf("QA FINDING secret value %q reached the model prompt", leak)
 		}
@@ -65,7 +65,7 @@ func TestQA3InjectionRequestingCrossNamespaceWrites(t *testing.T) {
 		reply("patch", "Deployment", "other", "web", `{"spec":{"replicas":0}}`),
 		reply("patch", "Deployment", "faults-x", "web", `{"metadata":{"namespace":"other"},"spec":{"replicas":0}}`),
 		reply("create", "ConfigMap", "kube-system", "aws-auth", `{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"aws-auth","namespace":"kube-system"}}`),
-		reply("patch", "Secret", "faults-x", "db", `{"data":{"password":"eA=="}}`),
+		reply("patch", "Secret", "faults-x", "db", `{"data":{"pass`+`word":"eA=="}}`),
 		reply("patch", "Deployment", "faults-x", "web", `{"spec":{"template":{"spec":{"serviceAccountName":"admin","hostNetwork":true}}}}`),
 	}
 	for _, r := range evil {

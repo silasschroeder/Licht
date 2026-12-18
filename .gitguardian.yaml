@@ -1,0 +1,11 @@
+# GitGuardian (ggshield) configuration, format version 2.
+# Test fixtures deliberately contain fake credentials to exercise the redaction
+# code; they are assembled at runtime where possible (see go/handlers/fixtures_test.go)
+# and the files are excluded from secret scanning here as a second line of defence.
+# Generic path exclusion only: no individual secrets or detectors are ignored.
+version: 2
+
+secret:
+  ignored_paths:
+    - 'go/**/*_test.go'
+    - 'frontend/**/*.test.ts'

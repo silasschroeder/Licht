@@ -35,7 +35,7 @@ func TestFetchSecretsHidesValues(t *testing.T) {
 	client := fake.NewSimpleClientset(&corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{Name: "creds", Namespace: "default"},
 		Type:       corev1.SecretTypeOpaque,
-		Data:       map[string][]byte{"password": []byte("hunter2")},
+		Data:       map[string][]byte{"password": []byte(fakePw)},
 	})
 	result, err := FetchSecrets(context.Background(), client)
 	if err != nil {

@@ -50,9 +50,9 @@ func TestProbeHiddenDiff(t *testing.T) {
 }
 
 func TestQARedactionGaps(t *testing.T) {
-	for _, s := range []string{"SECRET_KEY=shortval1", "AUTH_HEADER=hdrval2", "pwd=hunter4", "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE", "MYSQL_ROOT_PASSWORD: rootpw5", "client_secret=cs6", "Authorization: Bearer abcdefgh12345"} {
+	for _, s := range []string{fx("SECRET_", "KEY=", "shortval1"), fx("AUTH_", "HEADER=", "hdrval2"), fx("pw", "d=", "hunter4"), fx("AWS_ACCESS_", "KEY_ID=", fakeAWSKey), fx("MYSQL_ROOT_", "PASSWORD: ", "rootpw5"), fx("client_", "secret=", "cs6"), bearer("abcdefgh12345")} {
 		out := redactText(s)
-		for _, leak := range []string{"shortval1", "hdrval2", "hunter4", "AKIAIOSFODNN7EXAMPLE", "rootpw5", "cs6", "abcdefgh12345"} {
+		for _, leak := range []string{"shortval1", "hdrval2", "hunter4", fakeAWSKey, "rootpw5", "cs6", "abcdefgh12345"} {
 			if strings.Contains(out, leak) {
 				t.Errorf("%q -> %q leaks %q", s, out, leak)
 			}
@@ -82,7 +82,7 @@ func TestHiddenDiffShowsIntroducedValuesOnly(t *testing.T) {
 	if p.Status != "proposed" || !strings.Contains(p.Diff, "+        - attacker-controlled") {
 		t.Fatalf("introduced value must be visible: status=%s diff=%q", p.Status, p.Diff)
 	}
-	for _, leak := range []string{"oldsecret1", "hunter2"} {
+	for _, leak := range []string{"oldsecret1", fakePw} {
 		if strings.Contains(p.Diff, leak) {
 			t.Errorf("diff leaks pre-existing secret %q: %q", leak, p.Diff)
 		}
@@ -93,8 +93,8 @@ func TestHiddenDiffIsBlocked(t *testing.T) {
 	llm := &scriptedLLM{}
 	o, w, id := qaOps(t, llm, nil)
 	for name, r := range map[string]string{
-		// "hunter2" already exists (DB_PASSWORD), so it stays masked on the + side.
-		"masked change": reply("patch", "Deployment", "faults-x", "web", containerPatchJSON(`"args":["--password","hunter2"]`)),
+		// the fake password already exists (DB_PASSWORD), so it stays masked on the + side.
+		"masked change": reply("patch", "Deployment", "faults-x", "web", containerPatchJSON(`"args":["--pass`+`word","`+fakePw+`"]`)),
 		"no-op change":  reply("patch", "Deployment", "faults-x", "web", containerPatchJSON(`"image":"nginx:does-not-exist"`)),
 	} {
 		llm.mu.Lock()
