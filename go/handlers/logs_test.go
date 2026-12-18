@@ -47,3 +47,36 @@ func TestStreamPodLogsValidation(t *testing.T) {
 		t.Fatalf("code=%d body=%q", rec.Code, rec.Body.String())
 	}
 }
+
+func TestDownloadPodLogs(t *testing.T) {
+	h := StreamPodLogs(fake.NewSimpleClientset())
+
+	rec := httptest.NewRecorder()
+	h(rec, httptest.NewRequest("GET", "/api/pods/logs?namespace=a&name=web-1&container=app+x&tail=all&download=1", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code=%d body=%q", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Errorf("content-type=%q", ct)
+	}
+	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="web-1-app_x.log"` {
+		t.Errorf("content-disposition=%q (filename must be sanitized)", cd)
+	}
+	body := rec.Body.String()
+	if body == "" || strings.Contains(body, "event:") {
+		t.Errorf("want raw log text, not SSE: %q", body)
+	}
+
+	rec = httptest.NewRecorder()
+	h(rec, httptest.NewRequest("GET", "/api/pods/logs?namespace=a&name=web-1&previous=true&download=1", nil))
+	if cd := rec.Header().Get("Content-Disposition"); !strings.Contains(cd, "web-1-previous.log") {
+		t.Errorf("previous filename: %q", cd)
+	}
+
+	// Validation still applies in download mode.
+	rec = httptest.NewRecorder()
+	h(rec, httptest.NewRequest("GET", "/api/pods/logs?namespace=a&name=b&tail=0&download=1", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("code=%d want 400", rec.Code)
+	}
+}
