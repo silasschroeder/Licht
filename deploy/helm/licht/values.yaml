@@ -75,6 +75,14 @@ ops:
   # Default is minimal: patch + rollback. [] disables all agent writes.
   # readOnly=true drops all of them regardless of this list.
   verbs: [patch, update]
+  # Persist ops settings (auto-apply allowlist, enabled actions), the last 200
+  # audit entries and their rollback snapshots across restarts, in one Secret
+  # in the release namespace (POD_NAMESPACE). Licht gets a namespaced Role with
+  # get/update on that Secret name only; readOnly=true makes it get-only.
+  # Disabled = memory only: a restart loses the allowlist and rollback data.
+  persistence:
+    enabled: true
+    secretName: ""   # defaults to <fullname>-ops-state
 
 # AI-ops audit log (JSONL of every agent/user write). The root filesystem is
 # read-only, so it is written to an emptyDir mounted here. EPHEMERAL: the log
