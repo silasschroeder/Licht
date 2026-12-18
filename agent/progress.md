@@ -59,3 +59,7 @@
 ## Cycle 8
 - No `new` feedback; run stays finished per F-17976065230645cd3. No agents dispatched.
 - agent/integration is final (VERIFY PASS), report docs/RUN_REPORT.md. Remote agent/* branch deletion remains a user action (command in status.json run.notice).
+
+## Cycle 9
+- No `new` feedback; run stays finished per F-17976065230645cd3. No agents dispatched.
+- agent/integration is final (VERIFY PASS), report docs/RUN_REPORT.md. Remote agent/* branch deletion remains a user action (command in status.json run.notice).
