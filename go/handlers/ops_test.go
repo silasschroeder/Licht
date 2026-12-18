@@ -772,3 +772,63 @@ func TestRolloutFailedFoldedIntoPodCause(t *testing.T) {
 		t.Errorf("got %v", kinds)
 	}
 }
+
+// Security review finding 1: probes must not smuggle in commands or kubelet SSRF.
+func TestProbeHandlersRestricted(t *testing.T) {
+	inc := &Incident{Kind: "ProbeFailing", Namespace: "faults-x", Object: ObjectRef{"Deployment", "faults-x", "web"}}
+	live := toMap(deploy("web", "nginx:1"))
+	s := OpsSettings{EnabledActions: []string{"patch"}}
+	probe := func(body string) *Proposal {
+		return &Proposal{Action: "patch", Target: inc.Object, Patch: json.RawMessage(`{"spec":{"template":{"spec":{"containers":[{"name":"app","livenessProbe":` + body + `}]}}}}`)}
+	}
+	for _, bad := range []string{
+		`{"exec":{"command":["sh","-c","curl evil"]}}`,
+		`{"httpGet":null,"exec":{"command":["id"]}}`,
+		`{"httpGet":{"host":"169.254.169.254","port":80}}`,
+		`{"httpGet":{"port":80,"httpHeaders":[{"name":"x","value":"y"}]}}`,
+		`{"grpc":{"port":9000}}`,
+	} {
+		if err := validateProposal(probe(bad), inc, live, s); err == nil {
+			t.Errorf("probe %s accepted", bad)
+		}
+	}
+	if err := validateProposal(probe(`{"initialDelaySeconds":30,"httpGet":{"path":"/healthz","port":8080}}`), inc, live, s); err != nil {
+		t.Errorf("safe probe rejected: %v", err)
+	}
+	if why := autoApplyBlocker(&Proposal{Source: "llm", Action: "patch", Patch: probe(`{"httpGet":{"path":"/x","port":1}}`).Patch}); why == "" {
+		t.Error("model-proposed probe handler change must need approval")
+	}
+	if why := autoApplyBlocker(&Proposal{Source: "llm", Action: "patch", Patch: probe(`{"initialDelaySeconds":30}`).Patch}); why != "" {
+		t.Errorf("timing-only probe change should auto-apply: %s", why)
+	}
+	res := &Proposal{Action: "patch", Target: inc.Object, Patch: json.RawMessage(`{"spec":{"template":{"spec":{"containers":[{"name":"app","resources":{"claims":[{"name":"gpu"}]}}]}}}}`)}
+	if err := validateProposal(res, inc, live, s); err == nil {
+		t.Error("resources.claims accepted")
+	}
+}
+
+// Security review finding 2: secrets outside env/annotations are redacted too.
+func TestRedactArgsURLsAndHeaders(t *testing.T) {
+	obj := map[string]interface{}{"spec": map[string]interface{}{"containers": []interface{}{map[string]interface{}{
+		"name":    "app",
+		"command": []interface{}{"server", "--db-password=hunter2", "--token", "tok3n-value"},
+		"args":    []interface{}{"--dsn", "postgres://app:S3cr3t@db:5432/x"},
+		"env":     []interface{}{map[string]interface{}{"name": "DATABASE_URL", "value": "mysql://u:pw0rd9@db/x"}},
+		"livenessProbe": map[string]interface{}{"httpGet": map[string]interface{}{"path": "/h", "httpHeaders": []interface{}{
+			map[string]interface{}{"name": "Authorization", "value": "Basic dXNlcjpwYXNz"},
+		}}},
+	}}}}
+	redactObject(obj)
+	b, _ := json.Marshal(obj)
+	out := string(b)
+	for _, leak := range []string{"hunter2", "tok3n-value", "S3cr3t", "pw0rd9", "dXNlcjpwYXNz"} {
+		if strings.Contains(out, leak) {
+			t.Errorf("leaked %q: %s", leak, out)
+		}
+	}
+	for _, keep := range []string{"postgres://app:", "@db:5432/x", "--token", "server"} {
+		if !strings.Contains(out, keep) {
+			t.Errorf("over-redacted %q: %s", keep, out)
+		}
+	}
+}

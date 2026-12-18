@@ -329,6 +329,8 @@ func (o *Ops) maybeAutoApply(ctx context.Context, inc Incident) {
 	}
 }
 
+var probeTiming = map[string]struct{}{"initialDelaySeconds": {}, "periodSeconds": {}, "timeoutSeconds": {}, "failureThreshold": {}, "successThreshold": {}}
+
 // autoApplyBlocker explains why a validated proposal still needs a human.
 // Model output is shaped by untrusted cluster data, so a model-sourced change
 // is only auto-applied when it cannot introduce new code or config: container
@@ -377,7 +379,15 @@ func autoApplyBlocker(p *Proposal) string {
 							cm, _ := c.(map[string]interface{})
 							for ck := range cm {
 								switch ck {
-								case "name", "resources", "livenessProbe", "readinessProbe", "startupProbe":
+								case "name", "resources":
+								case "livenessProbe", "readinessProbe", "startupProbe":
+									// timing only; a new handler (path/port) needs a human
+									pr, _ := cm[ck].(map[string]interface{})
+									for pk := range pr {
+										if _, ok := probeTiming[pk]; !ok {
+											return "model-proposed probe " + pk + " change needs approval"
+										}
+									}
 								default:
 									return "model-proposed change to container " + ck + " needs approval"
 								}

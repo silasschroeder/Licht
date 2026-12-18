@@ -25,8 +25,15 @@ var tokenRe = regexp.MustCompile(`sha256:[0-9a-fA-F]{64}` +
 	`|[A-Za-z0-9+/]{40,}={0,2}` + // long base64
 	`|\b[0-9a-fA-F]{32,}\b`) // long hex
 
+// urlCredRe matches the password part of scheme://user:password@host.
+var urlCredRe = regexp.MustCompile(`([A-Za-z][A-Za-z0-9+.-]*://[^\s:/@]+:)[^\s@/]+@`)
+
+// secretFlagRe matches CLI flags whose next argument is a secret (--token x).
+var secretFlagRe = regexp.MustCompile(`(?i)^--?[a-z0-9_.-]*(password|passwd|token|secret|api[_-]?key|credential|private[_-]?key)$`)
+
 // redactText masks token-looking substrings in free text (logs, events, annotations).
 func redactText(s string) string {
+	s = urlCredRe.ReplaceAllString(s, "${1}"+redacted+"@")
 	return tokenRe.ReplaceAllStringFunc(s, func(m string) string {
 		if strings.HasPrefix(m, "sha256:") {
 			return m
@@ -58,23 +65,46 @@ func redactObject(m map[string]interface{}) {
 		switch t := v.(type) {
 		case map[string]interface{}:
 			for k, c := range t {
-				if k == "env" {
+				switch k {
+				case "env", "httpHeaders": // name/value lists
 					redactEnvList(c)
-				}
-				if k == "metadata" {
+				case "command", "args":
+					redactArgs(c)
+				case "metadata":
 					if mm, ok := c.(map[string]interface{}); ok {
 						redactAnnotations(mm)
 					}
 				}
+				if str, ok := c.(string); ok {
+					t[k] = redactText(str)
+					continue
+				}
 				walk(c)
 			}
 		case []interface{}:
-			for _, c := range t {
+			for i, c := range t {
+				if str, ok := c.(string); ok {
+					t[i] = redactText(str)
+					continue
+				}
 				walk(c)
 			}
 		}
 	}
 	walk(m)
+}
+
+// redactArgs masks the value after a secret-like flag ("--token", "abc").
+func redactArgs(v interface{}) {
+	list, ok := v.([]interface{})
+	if !ok {
+		return
+	}
+	for i := 0; i+1 < len(list); i++ {
+		if f, ok := list[i].(string); ok && secretFlagRe.MatchString(f) {
+			list[i+1] = redacted
+		}
+	}
 }
 
 func redactAnnotations(meta map[string]interface{}) {
@@ -127,7 +157,7 @@ Reply with ONLY one JSON object, no prose, no code fence:
  "manifest":{<ConfigMap, only for action=create>}}
 Rules:
 - The target MUST be the incident object given in the header (create: the missing ConfigMap; delete: one of its pods).
-- A patch may only change containers[].image/resources/probes/env (non-secret)/command/args/ports,
+- A patch may only change containers[].image/resources(limits,requests)/probes(timing, httpGet path+port, tcpSocket port; never exec)/env (non-secret)/command/args/ports,
   replicas, nodeSelector, tolerations, affinity. Containers are identified by their existing name.
 - Never touch RBAC, Secrets, ServiceAccounts, volumes, securityContext, hostNetwork or other namespaces.
 - If no safe fix exists, use action "none" and explain what a human should do.
@@ -174,9 +204,18 @@ var patchableKinds = map[string]bool{"deployment": true, "statefulset": true, "d
 var (
 	envSchema       = map[string]interface{}{"name": true, "value": true, "valueFrom": map[string]interface{}{"configMapKeyRef": true, "fieldRef": true, "resourceFieldRef": true}}
 	portSchema      = map[string]interface{}{"name": true, "containerPort": true, "protocol": true}
+	// Probes: timing plus httpGet/tcpSocket on a port of the pod itself. No
+	// exec (runs commands), grpc, host (kubelet SSRF) or headers.
+	probeSchema = map[string]interface{}{
+		"initialDelaySeconds": true, "periodSeconds": true, "timeoutSeconds": true,
+		"failureThreshold": true, "successThreshold": true, "terminationGracePeriodSeconds": true,
+		"httpGet":   map[string]interface{}{"path": true, "port": true, "scheme": true},
+		"tcpSocket": map[string]interface{}{"port": true},
+	}
+	resourcesSchema = map[string]interface{}{"limits": true, "requests": true}
 	containerSchema = map[string]interface{}{
-		"name": true, "image": true, "resources": true, "command": true, "args": true,
-		"livenessProbe": true, "readinessProbe": true, "startupProbe": true,
+		"name": true, "image": true, "resources": resourcesSchema, "command": true, "args": true,
+		"livenessProbe": probeSchema, "readinessProbe": probeSchema, "startupProbe": probeSchema,
 		"env": []interface{}{envSchema}, "ports": []interface{}{portSchema},
 	}
 	podTemplateSchema = map[string]interface{}{"spec": map[string]interface{}{
