@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 43,
-    "updatedAt": "2026-12-18T13:28:57.704Z",
+    "updatedAt": "2026-12-18T13:33:06.125Z",
     "pushOk": true,
     "notice": ""
   },
@@ -61,10 +61,10 @@
     {
       "name": "qa-security",
       "role": "qa-perf",
-      "task": "ai-ops: B-006 sign-off, B-007 reject (2 High)",
+      "task": "Re-QA ai-ops-fix (B-007/B-008)",
       "branch": "agent/qa-ai-ops",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:18:02.659Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:33:06.032Z"
     },
     {
       "name": "qa-lab",
@@ -77,10 +77,10 @@
     {
       "name": "builder-ai-fix",
       "role": "builder-ai-fix",
-      "task": "Fix B-007 security findings (agent/ai-ops-fix)",
+      "task": "B-007 fixes c8e207d: VERIFY PASS, ai-eval mock 8/8",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:18:02.745Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:33:05.927Z"
     }
   ],
   "verify": [
@@ -421,6 +421,11 @@
       "ts": "2026-12-18T13:28:57.704Z",
       "who": "orchestrator",
       "text": "Dispatched B-024 verify hygiene"
+    },
+    {
+      "ts": "2026-12-18T13:33:06.125Z",
+      "who": "orchestrator",
+      "text": "builder-ai fixed all 6 B-007 findings (c8e207d), security-review 2 Med fixed; dispatched security re-QA"
     }
   ]
 }
