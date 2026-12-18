@@ -10,7 +10,7 @@ export default defineConfig({
   retries: 0,
   use: { baseURL: `http://localhost:${PORT}`, colorScheme: "dark" },
   webServer: {
-    command: `cd ../go && go build -o ../bin/licht . && cd .. && FRONTEND_DIR=frontend/out API_PORT=${PORT} ./bin/licht`,
+    command: `cd ../go && go build -o ../bin/licht . && cd .. && KUBE_CONTEXT=kind-licht-dev FRONTEND_DIR=frontend/out API_PORT=${PORT} ./bin/licht`,
     url: `http://localhost:${PORT}/api/namespaces`,
     reuseExistingServer: false,
     timeout: 120_000,

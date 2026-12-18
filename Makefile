@@ -1,3 +1,6 @@
+# pipefail so `go test | tee` in `bench` cannot hide a failing benchmark (make 3.81 on macOS has no .SHELLFLAGS).
+SHELL := /bin/bash -o pipefail
+
 .PHONY: verify build run kind-up kind-reset kind-scale kind-unscale bench perf-record e2e
 
 # Full gate: go vet + go test -race, tsc, vitest, build, Playwright smoke, perf budgets.
