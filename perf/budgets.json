@@ -1,0 +1,6 @@
+{
+  "_comment": "Owned by qa-perf. Baselines recorded 2026-12-18 at foundation (see perf/history.jsonl); budgets = baseline + ~20%.",
+  "bundle_js_total_kb": { "max": 1750 },
+  "bundle_js_max_chunk_kb": { "max": 400 },
+  "go_BenchmarkListPods10k_ms": { "max": 25 }
+}

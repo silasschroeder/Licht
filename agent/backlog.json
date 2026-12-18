@@ -1,0 +1,13 @@
+{
+  "items": [
+    { "id": "B-001", "title": "Foundation: delete stale plans, kubeconfig fallback, Makefile, CLAUDE.md, skills, kind env, baselines", "goal": "infra", "status": "doing", "owner": "orchestrator", "branch": "agent/foundation", "evidence": [], "notes": "" },
+    { "id": "B-002", "title": "Parity matrix docs/parity-matrix.md", "goal": "G1", "status": "doing", "owner": "builder-parity", "branch": "agent/parity-matrix", "evidence": [], "notes": "" },
+    { "id": "B-003", "title": "UI research docs/ui-research.md", "goal": "G3", "status": "doing", "owner": "ui-researcher", "branch": "agent/ui-research", "evidence": [], "notes": "" },
+    { "id": "B-004", "title": "Run dashboard (agent/dashboard, port 7777)", "goal": "infra", "status": "doing", "owner": "builder-parity", "branch": "agent/dashboard", "evidence": [], "notes": "" },
+    { "id": "B-005", "title": "Split frontend/app/page.tsx into modules", "goal": "infra", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
+    { "id": "B-006", "title": "AI-ops watcher: detect failures, diagnose, propose fix (mock LLM)", "goal": "G2", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
+    { "id": "B-007", "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist", "goal": "G2", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
+    { "id": "B-008", "title": "AI fault eval suite on kind (licht-ai-faults)", "goal": "G2", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
+    { "id": "B-009", "title": "3 /lab prototypes + screenshots + rubric", "goal": "G3", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" }
+  ]
+}

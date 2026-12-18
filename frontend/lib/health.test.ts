@@ -12,6 +12,12 @@ function emptyData(): ResourceData {
     daemonSets: [],
     jobs: [],
     cronJobs: [],
+    persistentVolumeClaims: [],
+    persistentVolumes: [],
+    ingresses: [],
+    horizontalPodAutoscalers: [],
+    configMaps: [],
+    secrets: [],
   };
 }
 

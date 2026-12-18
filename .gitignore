@@ -11,3 +11,7 @@ frontend/tsconfig.tsbuildinfo
 # misc
 *.log
 .DS_Store
+bin/
+frontend/test-results/
+frontend/playwright-report/
+perf/last-verify.json

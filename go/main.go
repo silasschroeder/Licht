@@ -51,7 +51,9 @@ func main() {
 	// Try in-cluster first (deployed pod), fall back to kubeconfig (local dev).
 	restCfg, err := rest.InClusterConfig()
 	if err != nil {
-		restCfg, err = clientcmd.BuildConfigFromFlags("", clientcmd.RecommendedHomeFile)
+		// Default loading rules honour $KUBECONFIG, then ~/.kube/config.
+		restCfg, err = clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
+			clientcmd.NewDefaultClientConfigLoadingRules(), &clientcmd.ConfigOverrides{}).ClientConfig()
 		if err != nil {
 			log.Fatalf("Failed to load Kubernetes config (in-cluster and kubeconfig both failed): %v", err)
 		}

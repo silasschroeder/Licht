@@ -1,0 +1,16 @@
+---
+name: licht-perf
+description: Measure Licht performance (Go benchmarks, bundle size, frontend render metrics) and record baselines in perf/. Use before and after perf-sensitive changes.
+---
+# licht-perf
+
+1. Record a baseline BEFORE changing code: `cd frontend && npm run build && cd .. && make perf-record`
+   (runs `make bench` -> perf/go-bench.txt, then appends all metrics to perf/history.jsonl).
+2. Compare with budgets: `node scripts/perf-check.mjs` (OVER lines fail; also part of `make verify`).
+3. Go benchmarks: `BenchmarkXxx` in `go/handlers/*_test.go`; metric name `go_BenchmarkXxx_ms` (ns/op / 1e6).
+   Scale fixture: `fakeScaleClient(b)` in go/handlers/bench_test.go (10k pods, 100 nodes, 20 ns).
+4. Frontend render metrics: a Playwright spec may write `perf/frontend-metrics.json` as flat `{ "name": number }`
+   (e.g. `lab_treemap_fps`, `initial_load_ms`); perf-check merges it.
+   - FPS: count requestAnimationFrame callbacks over 3 s while panning/zooming, on `make kind-scale` data.
+5. New metric => budget in `perf/budgets.json` as `{ "max": n }` or `{ "min": n }` (qa-perf only).
+6. Report before -> after numbers in your final report as evidence.
