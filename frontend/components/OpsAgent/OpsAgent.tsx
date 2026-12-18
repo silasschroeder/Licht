@@ -366,7 +366,14 @@ function PermissionMatrix({ settings }: { settings: OpsSettingsView }) {
                 </th>
                 {cell(p.enabled, "enabled", "disabled")}
                 {cell(p.granted, "granted", "not granted")}
-                {cell(p.rbac, "permitted", "not permitted")}
+                {p.granted ? (
+                  cell(p.rbac, "permitted", "not permitted")
+                ) : (
+                  <td className={styles.permSkip} title="Not checked: the install does not grant this verb">
+                    <span aria-hidden>–</span>
+                    <span className={styles.srOnly}>not checked</span>
+                  </td>
+                )}
                 <td className={p.effective ? styles.permOk : styles.permBlocked} title={p.reason}>
                   {p.effective ? "Allowed" : p.reason ? capitalise(p.reason) : "Blocked"}
                 </td>

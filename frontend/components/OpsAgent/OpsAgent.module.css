@@ -617,7 +617,8 @@
 }
 
 .permTable .permYes,
-.permTable .permNo {
+.permTable .permNo,
+.permTable .permSkip {
   text-align: center;
   font-weight: 600;
 }
@@ -628,6 +629,10 @@
 
 .permNo {
   color: var(--status-failed);
+}
+
+.permSkip {
+  color: var(--text-tertiary);
 }
 
 .permOk {
