@@ -140,6 +140,7 @@
     "target": "agent:orchestrator",
     "type": "comment",
     "text": "check final unmerged branches for past commits. If they are unnecessary discard them. I want to end up with 4 branches: main, v1.0, v1.1, + the ai branch",
-    "status": "new"
+    "status": "done",
+    "reply": "Ack 15:18Z: checking every unmerged agent/* branch for commits not in agent/integration; agent/ai-prompt gets security-review + verify and is merged if green, then all other agent/* branches are deleted locally and on origin so only main, v1.0, v1.1 and agent/integration (the AI-run branch) remain. Done: ai-prompt merged (VERIFY PASS 6733789), all other agent/* branches deleted after a rev-list check showed nothing unmerged."
   }
 ]

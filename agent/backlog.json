@@ -262,7 +262,7 @@
       "id": "B-020",
       "title": "Real-provider AI eval run (<=$15, last third of run, after 15:12Z)",
       "goal": "G2",
-      "status": "qa",
+      "status": "done",
       "owner": "",
       "branch": "",
       "evidence": [
@@ -390,7 +390,7 @@
       "evidence": [
         "perf/last-verify.json"
       ],
-      "notes": "cheapest remaining ❌ row in matrix (k9s :popeye)"
+      "notes": "cheapest remaining \u274c row in matrix (k9s :popeye)"
     },
     {
       "id": "B-031",
@@ -417,6 +417,14 @@
         "perf/last-verify.json"
       ],
       "notes": ""
+    },
+    {
+      "id": "B-033",
+      "title": "Consolidate to 4 branches: merge agent/ai-prompt, delete all other agent/* branches (F-1797607028307bdef)",
+      "status": "done",
+      "owner": "orchestrator",
+      "branch": "agent/integration",
+      "evidence": "make verify PASS on 6733789; docs/RUN_REPORT.md#branches"
     }
   ]
 }

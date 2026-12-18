@@ -42,3 +42,6 @@
 - 15:12Z B-020 real eval: 6/8 (gpt-4.1). 15:17Z user asked to finish in 20 min (F-17976065230645cd3): no new work; agents told to push.
 - 15:22Z docs/RUN_REPORT.md written. Unverified at stop: agent/ai-prompt (prompt/parser for real providers), agent/qa-final (post-merge sweep). Next run: verify + merge those two.
 - 15:22Z FINAL: B-032 merged (VERIFY PASS). Only agent/ai-prompt is unmerged (needs security-review + verify + real eval). Report: docs/RUN_REPORT.md.
+
+## Cycle 5 (15:18Z)
+- F-1797607028307bdef: merged agent/ai-prompt (6733789, VERIFY PASS, ai-eval.json kept at the real 6/8 result). rev-list check: no other branch had unmerged commits. Deleted all other agent/* branches (local + origin) and their worktrees. Final branches: main, v1.0, v1.1, agent/integration.
