@@ -77,6 +77,8 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
 
   const layout: Layout | null = useMemo(() => (graph && size ? layoutFn(graph, size.w, size.h) : null), [graph, size, layoutFn]);
   const byId = useMemo(() => new Map((layout?.marks || []).map((m) => [m.id, m])), [layout]);
+  // a badge repeated on several workloads (one Service selecting two) has a unique mark id and `ref` = entity id
+  const ref = (id: string) => byId.get(id)?.ref ?? id;
   const brokenMarks = useMemo(() => (graph && layout ? graph.broken.filter((id) => byId.has(id)) : []), [graph, layout, byId]);
   // `/` search: marks whose name (or namespace) contains the query; everything else is dimmed
   const matches = useMemo(() => {
@@ -84,7 +86,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
     if (!q || !layout || !graph) return null;
     const out: Mark[] = [];
     for (const m of layout.marks) {
-      const e = graph.entities.get(m.id);
+      const e = graph.entities.get(ref(m.id));
       if ((e?.name || m.label || "").toLowerCase().includes(q) || (!m.container && (e?.ns || "").toLowerCase() === q)) out.push(m);
     }
     return out;
@@ -350,13 +352,13 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
     const cur = focus ? byId.get(focus) : null;
     if (e.key.startsWith("Arrow")) { e.preventDefault(); step(e.key as "ArrowLeft"); }
     else if (e.key === "/" && embedded) { e.preventDefault(); searchRef.current?.focus(); }
-    else if (e.key === "o" && onOpen && cur) { const en = graph.entities.get(cur.id); if (en) onOpen(en); }
+    else if (e.key === "o" && onOpen && cur) { const en = graph.entities.get(ref(cur.id)); if (en) onOpen(en); }
     else if (e.key === "Enter") {
       e.preventDefault();
       if (!cur) { focusOn(layout.marks.find((m) => m.depth === 1)?.id || null); return; }
       const kids = children(cur.id);
       // a leaf (pod, service, volume) has nothing to zoom into: Enter opens its resource drawer
-      if (!kids.length && onOpen) { const en = graph.entities.get(cur.id); if (en) onOpen(en); return; }
+      if (!kids.length && onOpen) { const en = graph.entities.get(ref(cur.id)); if (en) onOpen(en); return; }
       fitTo(cur);
       if (kids.length) focusOn((kids.find((m) => isBroken(m.status)) || kids[0]).id);
     } else if (e.key === "Escape" || e.key === "Backspace") {
@@ -373,7 +375,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
       focusOn(next, "parent");
       setBlast(blastRadius(graph, next));
     } else if (e.key === "b") {
-      setBlast(blast || !focus ? null : blastRadius(graph, focus));
+      setBlast(blast || !focus ? null : blastRadius(graph, ref(focus)));
     } else if (e.key === "+" || e.key === "=") zoomAt(1.5, (size?.w || 0) / 2, (size?.h || 0) / 2);
     else if (e.key === "-") zoomAt(1 / 1.5, (size?.w || 0) / 2, (size?.h || 0) / 2);
   };
@@ -401,26 +403,26 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
     let hit: Mark | null = null;
     for (const m of layout.marks) if (wx >= m.x && wx <= m.x + m.w && wy >= m.y && wy <= m.y + m.h && (!hit || m.w * m.h < hit.w * hit.h)) hit = m;
     focusOn(hit?.id || null);
-    if (hit && graph && isBroken(hit.status)) setBlast(blastRadius(graph, hit.id)); else setBlast(null);
+    if (hit && graph && isBroken(hit.status)) setBlast(blastRadius(graph, ref(hit.id))); else setBlast(null);
     // clicking a leaf opens it; containers only select, so the map can still be explored by clicking
-    if (hit && !hit.container && onOpen && graph) { const en = graph.entities.get(hit.id); if (en) onOpen(en); }
+    if (hit && !hit.container && onOpen && graph) { const en = graph.entities.get(ref(hit.id)); if (en) onOpen(en); }
   };
 
   useEffect(() => { request(); }, [focus, blast, request]);
 
-  const ent = focus && graph ? graph.entities.get(focus) : null;
+  const ent = focus && graph ? graph.entities.get(ref(focus)) : null;
   const fm = focus ? byId.get(focus) : null;
   const crumbs: Mark[] = [];
   for (let m = fm; m; m = m.parent ? byId.get(m.parent) : undefined) crumbs.unshift(m);
   const siblings = fm ? (layout?.marks || []).filter((m) => m.depth === fm.depth && m.parent === fm.parent).slice(0, 200) : (layout?.marks || []).filter((m) => m.depth === 1).slice(0, 200);
   const describe = (m: Mark) => {
-    const e = graph?.entities.get(m.id);
+    const e = graph?.entities.get(ref(m.id));
     const parent = m.parent ? byId.get(m.parent) : null;
     return `${KIND_NAME[m.kind] || m.kind} ${e?.name || m.label}${parent ? ` in ${KIND_NAME[parent.kind] || parent.kind} ${graph?.entities.get(parent.id)?.name || parent.label}` : ""}, status ${e?.reason || STATUS_LABEL[m.status]}`;
   };
   const brokenCount = graph?.broken.length || 0, brokenHere = brokenMarks.length;
   // the flow prototype's Service -> Workload -> Pod -> PVC -> PV path, as text, for the selected item
-  const impact = useMemo(() => (embedded && graph && focus && graph.entities.has(focus) ? blastRadius(graph, focus) : null), [embedded, graph, focus]);
+  const impact = useMemo(() => (embedded && graph && focus && graph.entities.has(ref(focus)) ? blastRadius(graph, ref(focus)) : null), [embedded, graph, focus]);
 
   return (
     <div className={embedded ? s.embedded : s.root} data-testid={embedded ? "cluster-map" : undefined}>
@@ -453,7 +455,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
         <div className={s.main}>
           <ol className={s.crumbs} aria-label="Location">
             <li>Cluster</li>
-            {crumbs.map((m) => <li key={m.id}>{graph?.entities.get(m.id)?.name || m.label}</li>)}
+            {crumbs.map((m) => <li key={m.id}>{graph?.entities.get(ref(m.id))?.name || m.label}</li>)}
             <li className={s.zoom}>Zoom {level} of 3</li>
           </ol>
           <div className={s.stage} ref={wrapRef}>

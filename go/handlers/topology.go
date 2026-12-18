@@ -84,13 +84,31 @@ func controllerOf(m metav1.ObjectMeta) *metav1.OwnerReference {
 }
 
 // podReason mirrors kubectl's STATUS column: the most specific reason wins over the phase.
+// A failing init container wins, then any waiting container, then a terminated container that did not just
+// complete (so a finished sidecar does not mask a crashing app container). Kept in sync with
+// frontend/hooks/useKubernetesData.ts podReason.
 func podReason(p *v1.Pod) string {
+	for _, cs := range p.Status.InitContainerStatuses {
+		if t := cs.State.Terminated; t != nil && t.ExitCode != 0 {
+			if t.Reason != "" {
+				return t.Reason
+			}
+			return "Error"
+		}
+		if w := cs.State.Waiting; w != nil && w.Reason != "" && w.Reason != "PodInitializing" {
+			return w.Reason
+		}
+	}
 	for _, cs := range p.Status.ContainerStatuses {
 		if w := cs.State.Waiting; w != nil && w.Reason != "" {
 			return w.Reason
 		}
-		if t := cs.State.Terminated; t != nil && t.Reason != "" && p.Status.Phase != v1.PodSucceeded {
-			return t.Reason
+	}
+	if p.Status.Phase != v1.PodSucceeded {
+		for _, cs := range p.Status.ContainerStatuses {
+			if t := cs.State.Terminated; t != nil && t.Reason != "" && t.Reason != "Completed" {
+				return t.Reason
+			}
 		}
 	}
 	if p.Status.Reason != "" {

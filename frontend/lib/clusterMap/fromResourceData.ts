@@ -33,6 +33,9 @@ export function toTopology(data: ResourceData, nodes: Node[], namespaces: Namesp
   }
   for (const d of data.daemonSets || [])
     workloads.push({ kind: "DaemonSet", ns: d.namespace, name: d.name, desired: num(d.desired), ready: num(d.ready), labels: d.templateLabels });
+  // a ReplicaSet without a Deployment (created directly, or by a controller we do not list) is its own workload
+  for (const rs of data.replicaSets || [])
+    if (!up.has(`ReplicaSet/${rs.namespace}/${rs.name}`)) workloads.push({ kind: "ReplicaSet", ns: rs.namespace, name: rs.name, desired: num(rs.desired), ready: num(rs.ready), labels: rs.templateLabels });
   for (const c of data.cronJobs || []) workloads.push({ kind: "CronJob", ns: c.namespace, name: c.name, desired: 0, ready: 0 });
   // Jobs owned by a CronJob fold into it; standalone Jobs are their own workload.
   for (const j of data.jobs || [])

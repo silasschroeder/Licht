@@ -33,6 +33,9 @@ export interface Graph {
   nsWorkloads: Map<string, string[]>; // ns name -> workload ids
   serviceWorkloads: Map<string, string[]>;
   workloadServices: Map<string, string[]>;
+  // standalone pods share one pseudo-workload per namespace, so their service matches are kept per pod
+  servicePods: Map<string, string[]>; // service id -> standalone pod ids it selects
+  podServices: Map<string, string[]>; // standalone pod id -> service ids
   podPvcs: Map<string, string[]>;
   pvcPods: Map<string, string[]>;
   pvcPv: Map<string, string>;
@@ -53,7 +56,7 @@ export const podStatusString = (p: TopoPod) => (p.reason && CRITICAL_POD_STATUSE
 export function buildGraph(topo: Topology, problems?: Problem[]): Graph {
   const g: Graph = {
     topo, entities: new Map(), podWorkload: new Map(), workloadPods: new Map(), nodePods: new Map(), nsWorkloads: new Map(),
-    serviceWorkloads: new Map(), workloadServices: new Map(), podPvcs: new Map(), pvcPods: new Map(), pvcPv: new Map(), broken: [],
+    serviceWorkloads: new Map(), workloadServices: new Map(), servicePods: new Map(), podServices: new Map(), podPvcs: new Map(), pvcPods: new Map(), pvcPv: new Map(), broken: [],
   };
   const E = g.entities;
 
@@ -115,11 +118,12 @@ export function buildGraph(topo: Topology, problems?: Problem[]): Graph {
       const w = E.get(wid)!.workload!;
       const pods = g.workloadPods.get(wid) || [];
       // standalone pods match on their own labels
-      const hit = w.kind === "Pod" ? pods.some((pid) => matches(s.selector, E.get(pid)!.pod!.labels)) : matches(s.selector, w.labels);
-      if (!hit || pods.length === 0) continue;
+      const selected = w.kind === "Pod" ? pods.filter((pid) => matches(s.selector, E.get(pid)!.pod!.labels)) : matches(s.selector, w.labels) ? pods : [];
+      if (selected.length === 0) continue;
       push(g.serviceWorkloads, id, wid); push(g.workloadServices, wid, id);
-      const ready = pods.filter((pid) => !isBroken(E.get(pid)!.status)).length;
-      const st: Status = ready === 0 ? "failed" : ready < pods.length ? "warn" : "ok";
+      if (w.kind === "Pod") for (const pid of selected) { push(g.servicePods, id, pid); push(g.podServices, pid, id); }
+      const ready = selected.filter((pid) => !isBroken(E.get(pid)!.status)).length;
+      const st: Status = ready === 0 ? "failed" : ready < selected.length ? "warn" : "ok";
       status = status === "unknown" ? st : worst(status, st);
     }
     E.set(id, { id, kind: "Service", name: s.name, ns: s.ns, status, reason: status === "failed" ? "No ready endpoints" : status === "unknown" ? "No pods selected" : undefined });
@@ -147,12 +151,19 @@ export function blastRadius(g: Graph, id: string): Blast {
   const E = g.entities;
   const out = new Set<string>();
   const parts: string[] = [];
+  const isStandalone = (wid: string) => E.get(wid)?.kind === "Pod";
+  // pods behind a service: whole workloads, but only the matching pods of a standalone group
+  const podsOf = (sid: string) => (g.serviceWorkloads.get(sid) || []).flatMap((w2) => (isStandalone(w2) ? (g.servicePods.get(sid) || []).filter((p) => g.podWorkload.get(p) === w2) : g.workloadPods.get(w2) || []));
+  const addService = (sid: string) => { out.add(sid); for (const p of podsOf(sid)) out.add(p); };
   const addWorkload = (wid: string) => {
     out.add(wid);
-    for (const sid of g.workloadServices.get(wid) || []) {
-      out.add(sid);
-      for (const w2 of g.serviceWorkloads.get(sid) || []) for (const p of g.workloadPods.get(w2) || []) out.add(p);
-    }
+    for (const sid of g.workloadServices.get(wid) || []) addService(sid);
+  };
+  // a standalone pod only reaches the services that select it, not every service of its namespace group
+  const addOwner = (pid: string) => {
+    const wid = g.podWorkload.get(pid)!;
+    if (isStandalone(wid)) for (const sid of g.podServices.get(pid) || []) addService(sid);
+    else addWorkload(wid);
   };
   const addPod = (pid: string) => {
     out.add(pid);
@@ -164,16 +175,20 @@ export function blastRadius(g: Graph, id: string): Blast {
   if (!e) return { root: id, affected: out, sentence: "" };
   if (e.kind === "Pod") {
     addPod(id);
-    const wid = g.podWorkload.get(id)!;
-    addWorkload(wid);
+    addOwner(id);
   } else if (e.kind === "node") {
     // workloads with a pod here, and their pods on other nodes (where the remaining capacity is)
-    for (const pid of g.nodePods.get(id) || []) { out.add(pid); addWorkload(g.podWorkload.get(pid)!); for (const p of g.workloadPods.get(g.podWorkload.get(pid)!) || []) out.add(p); }
+    for (const pid of g.nodePods.get(id) || []) {
+      const wid = g.podWorkload.get(pid)!;
+      out.add(pid); addOwner(pid);
+      if (!isStandalone(wid)) for (const p of g.workloadPods.get(wid) || []) out.add(p);
+    }
   } else if (e.kind === "Service") {
-    for (const wid of g.serviceWorkloads.get(id) || []) { out.add(wid); for (const p of g.workloadPods.get(wid) || []) out.add(p); }
+    for (const wid of g.serviceWorkloads.get(id) || []) out.add(wid);
+    for (const p of podsOf(id)) out.add(p);
   } else if (e.kind === "PVC" || e.kind === "PV") {
     const pvc = e.kind === "PV" ? [...g.pvcPv].find(([, v]) => v === id)?.[0] : id;
-    if (pvc) { out.add(pvc); const pv = g.pvcPv.get(pvc); if (pv) out.add(pv); for (const p of g.pvcPods.get(pvc) || []) { addPod(p); addWorkload(g.podWorkload.get(p)!); } }
+    if (pvc) { out.add(pvc); const pv = g.pvcPv.get(pvc); if (pv) out.add(pv); for (const p of g.pvcPods.get(pvc) || []) { addPod(p); addOwner(p); } }
   } else if (g.workloadPods.has(id)) {
     addWorkload(id);
     for (const p of g.workloadPods.get(id)!) addPod(p);

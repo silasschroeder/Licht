@@ -13,16 +13,27 @@ const controllerOf = (o: any): { ownerKind?: string; ownerName?: string } => {
   const ref = (o?.metadata?.ownerReferences || []).find((r: any) => r.controller);
   return ref ? { ownerKind: ref.kind, ownerName: ref.name } : {};
 };
+const LISTED_CONTROLLERS = new Set(["ReplicaSet", "StatefulSet", "DaemonSet", "Job"]);
 const nonEmpty = (m: any) => (m && Object.keys(m).length ? (m as Record<string, string>) : undefined);
 
-// podReason mirrors kubectl's STATUS column (and go/handlers/topology.go podReason).
-const podReason = (o: any): string | undefined => {
-  for (const cs of o.status?.containerStatuses || []) {
-    if (cs.state?.waiting?.reason) return cs.state.waiting.reason;
-    if (cs.state?.terminated?.reason && o.status?.phase !== "Succeeded") return cs.state.terminated.reason;
+// podReason mirrors kubectl's STATUS column (and go/handlers/topology.go podReason): a failing init container
+// wins, then any waiting container, then a terminated one that did not just complete (a finished sidecar must
+// not mask a crashing app container). The reason is kept raw (CrashLoopBackOff, not Init:CrashLoopBackOff)
+// so deriveProblems' CRITICAL_POD_STATUSES matches it.
+export const podReason = (o: any): string | undefined => {
+  for (const cs of o.status?.initContainerStatuses || []) {
+    const t = cs.state?.terminated, w = cs.state?.waiting;
+    if (t && t.exitCode !== 0) return t.reason || "Error";
+    if (w?.reason && w.reason !== "PodInitializing") return w.reason;
   }
-  if (o.status?.reason) return o.status.reason;
-  return undefined;
+  const cs = o.status?.containerStatuses || [];
+  for (const c of cs) if (c.state?.waiting?.reason) return c.state.waiting.reason;
+  if (o.status?.phase !== "Succeeded")
+    for (const c of cs) {
+      const t = c.state?.terminated;
+      if (t?.reason && t.reason !== "Completed") return t.reason;
+    }
+  return o.status?.reason || undefined;
 };
 
 export interface ActivityEntry {
@@ -263,7 +274,9 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         };
         const owner = controllerOf(o);
         if (owner.ownerKind) Object.assign(item, owner);
-        else item.labels = nonEmpty(o.metadata?.labels);
+        // owned pods match services via their workload's template labels; pods without a listed controller
+        // (bare, static/Node-owned, custom controllers) keep their own labels for that
+        if (!owner.ownerKind || !LISTED_CONTROLLERS.has(owner.ownerKind)) item.labels = nonEmpty(o.metadata?.labels);
         const pvcs = (o.spec?.volumes || [])
           .map((v: any) => v.persistentVolumeClaim?.claimName)
           .filter(Boolean);
@@ -351,6 +364,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           age: "",
           createdAt,
           ...controllerOf(o),
+          templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
         setResourceData((prev) => {
           const replicaSets = [...(prev.replicaSets || [])];

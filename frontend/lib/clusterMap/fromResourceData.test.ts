@@ -89,3 +89,58 @@ describe("toTopology (ResourceData -> cluster map topology)", () => {
     expect(t.namespaces).toEqual(["shop"]);
   });
 });
+
+describe("QA topology gaps (B-025)", () => {
+  it("services in front of unlisted controllers match via the pods' own labels", () => {
+    const d = empty();
+    d.replicaSets = [{ name: "orphan-rs", namespace: "shop", desired: "1", current: "1", ready: "1", age: "", templateLabels: { app: "orphan" } }];
+    d.pods = [
+      pod("orphan-rs-1", { ownerKind: "ReplicaSet", ownerName: "orphan-rs" }),
+      pod("rollout-1", { ownerKind: "Rollout", ownerName: "web", labels: { app: "web" } }),
+    ];
+    d.services = [
+      { name: "orphan", namespace: "shop", type: "", clusterIP: "", externalIPs: "", ports: "", age: "", selector: { app: "orphan" } },
+      { name: "web", namespace: "shop", type: "", clusterIP: "", externalIPs: "", ports: "", age: "", selector: { app: "web" } },
+    ];
+    const g = buildLiveGraph(d, [], []);
+    expect(g.serviceWorkloads.get(svcId("shop", "orphan"))).toEqual([wlId("ReplicaSet", "shop", "orphan-rs")]);
+    expect(g.serviceWorkloads.get(svcId("shop", "web"))).toEqual([wlId("Rollout", "shop", "web")]);
+    expect(g.entities.get(svcId("shop", "web"))!.reason).not.toBe("No pods selected");
+  });
+
+  it("standalone pods only reach the services that select them", () => {
+    const d = empty();
+    d.pods = [pod("a", { labels: { app: "a" } }), pod("b", { labels: { app: "b" } })];
+    d.services = ["a", "b"].map((n) => ({ name: n, namespace: "shop", type: "", clusterIP: "", externalIPs: "", ports: "", age: "", selector: { app: n } }));
+    const g = buildLiveGraph(d, [], []);
+    const ba = blastRadius(g, podId("shop", "a"));
+    expect(ba.affected.has(svcId("shop", "a"))).toBe(true);
+    expect(ba.affected.has(svcId("shop", "b"))).toBe(false);
+    expect(ba.affected.has(podId("shop", "b"))).toBe(false);
+    expect([...blastRadius(g, svcId("shop", "b")).affected].filter((x) => x.startsWith("pod/"))).toEqual([podId("shop", "b")]);
+  });
+
+  it("a service on two workloads gets unique badge mark ids", async () => {
+    const { treemapLayout } = await import("@/lib/lab/layouts");
+    const d = empty();
+    d.deployments = ["x", "y"].map((n) => ({ name: n, namespace: "shop", ready: "1/1", upToDate: "1", available: "1", age: "", templateLabels: { tier: "web" } }));
+    d.replicaSets = ["x", "y"].map((n) => ({ name: `${n}-1`, namespace: "shop", desired: "1", current: "1", ready: "1", age: "", ownerKind: "Deployment", ownerName: n }));
+    d.pods = ["x", "y"].map((n) => pod(`${n}-1-a`, { ownerKind: "ReplicaSet", ownerName: `${n}-1` }));
+    d.services = [{ name: "web", namespace: "shop", type: "", clusterIP: "", externalIPs: "", ports: "", age: "", selector: { tier: "web" } }];
+    const marks = treemapLayout(buildLiveGraph(d, [], []), 800, 600).marks;
+    const ids = marks.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(marks.filter((m) => (m.ref ?? m.id) === svcId("shop", "web"))).toHaveLength(2);
+  });
+});
+
+describe("podReason (watch stream -> kubectl STATUS)", () => {
+  it("a finished sidecar does not mask a crashing container; init containers are inspected", async () => {
+    const { podReason } = await import("@/hooks/useKubernetesData");
+    const st = (s: object) => ({ state: s });
+    expect(podReason({ status: { phase: "Running", containerStatuses: [st({ terminated: { reason: "Completed", exitCode: 0 } }), st({ waiting: { reason: "CrashLoopBackOff" } })] } })).toBe("CrashLoopBackOff");
+    expect(podReason({ status: { phase: "Running", containerStatuses: [st({ terminated: { reason: "Completed", exitCode: 0 } }), st({ running: {} })] } })).toBeUndefined();
+    expect(podReason({ status: { phase: "Pending", initContainerStatuses: [st({ waiting: { reason: "CrashLoopBackOff" } })], containerStatuses: [st({ waiting: { reason: "PodInitializing" } })] } })).toBe("CrashLoopBackOff");
+    expect(podReason({ status: { phase: "Pending", initContainerStatuses: [st({ terminated: { exitCode: 1 } })] } })).toBe("Error");
+  });
+});
