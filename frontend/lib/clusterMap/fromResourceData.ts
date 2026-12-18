@@ -25,21 +25,21 @@ export function toTopology(data: ResourceData, nodes: Node[], namespaces: Namesp
   const workloads: TopoWorkload[] = [];
   for (const d of data.deployments || []) {
     const [ready, desired] = ratio(d.ready);
-    workloads.push({ kind: "Deployment", ns: d.namespace, name: d.name, desired, ready, labels: d.templateLabels });
+    workloads.push({ kind: "Deployment", ns: d.namespace, name: d.name, desired, ready, labels: d.templateLabels, app: d.app });
   }
   for (const s of data.statefulSets || []) {
     const [ready, desired] = ratio(s.ready);
-    workloads.push({ kind: "StatefulSet", ns: s.namespace, name: s.name, desired, ready, labels: s.templateLabels });
+    workloads.push({ kind: "StatefulSet", ns: s.namespace, name: s.name, desired, ready, labels: s.templateLabels, app: s.app });
   }
   for (const d of data.daemonSets || [])
-    workloads.push({ kind: "DaemonSet", ns: d.namespace, name: d.name, desired: num(d.desired), ready: num(d.ready), labels: d.templateLabels });
+    workloads.push({ kind: "DaemonSet", ns: d.namespace, name: d.name, desired: num(d.desired), ready: num(d.ready), labels: d.templateLabels, app: d.app });
   // a ReplicaSet without a Deployment (created directly, or by a controller we do not list) is its own workload
   for (const rs of data.replicaSets || [])
-    if (!up.has(`ReplicaSet/${rs.namespace}/${rs.name}`)) workloads.push({ kind: "ReplicaSet", ns: rs.namespace, name: rs.name, desired: num(rs.desired), ready: num(rs.ready), labels: rs.templateLabels });
-  for (const c of data.cronJobs || []) workloads.push({ kind: "CronJob", ns: c.namespace, name: c.name, desired: 0, ready: 0 });
+    if (!up.has(`ReplicaSet/${rs.namespace}/${rs.name}`)) workloads.push({ kind: "ReplicaSet", ns: rs.namespace, name: rs.name, desired: num(rs.desired), ready: num(rs.ready), labels: rs.templateLabels, app: rs.app });
+  for (const c of data.cronJobs || []) workloads.push({ kind: "CronJob", ns: c.namespace, name: c.name, desired: 0, ready: 0, app: c.app });
   // Jobs owned by a CronJob fold into it; standalone Jobs are their own workload.
   for (const j of data.jobs || [])
-    if (!up.has(`Job/${j.namespace}/${j.name}`)) workloads.push({ kind: "Job", ns: j.namespace, name: j.name, desired: 0, ready: 0, labels: j.templateLabels });
+    if (!up.has(`Job/${j.namespace}/${j.name}`)) workloads.push({ kind: "Job", ns: j.namespace, name: j.name, desired: 0, ready: 0, labels: j.templateLabels, app: j.app });
 
   const pods: TopoPod[] = (data.pods || []).map((p) => {
     let ownerKind = p.ownerKind, ownerName = p.ownerName;

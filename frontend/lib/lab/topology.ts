@@ -3,7 +3,7 @@
 export type Labels = Record<string, string>;
 
 export interface TopoNode { name: string; ready: boolean; cpuMilli: number; memBytes: number; zone?: string }
-export interface TopoWorkload { kind: string; ns: string; name: string; desired: number; ready: number; selector?: Labels; labels?: Labels }
+export interface TopoWorkload { kind: string; ns: string; name: string; desired: number; ready: number; selector?: Labels; labels?: Labels; app?: string }
 export interface TopoPod {
   ns: string; name: string; node?: string; phase: string; reason?: string; ready: string; restarts: number;
   ownerKind?: string; ownerName?: string; pvcs?: string[]; labels?: Labels;

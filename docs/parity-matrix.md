@@ -1,10 +1,10 @@
 # Licht parity matrix
 
-Completion: 25 of 36 features (69%)
+Completion: 25.5 of 36 features (71%)
 
-<!-- parity: covered=25 total=36 -->
+<!-- parity: covered=25.5 total=36 -->
 
-Counted over rows that at least 2 other tools support (their cell is ✅ or ⚠️). Licht ✅ = 1, ⚠️ = 0.5. Rows closed after the 25/36 snapshot (log filter, label selector, events feed, cordon/drain, StorageClass) each have fewer than 2 other tools with ✅/⚠️, so they are real parity gains but outside this denominator. Multi-cluster / desktop / per-user-auth rows are included in the count (they are real gaps, just not planned).
+Counted over rows that at least 2 other tools support (their cell is ✅ or ⚠️). Licht ✅ = 1, ⚠️ = 0.5. Row 9 (app grouping) is counted as partial (+0.5). Rows closed after the 25/36 snapshot (log filter, label selector, events feed, cordon/drain, StorageClass) each have fewer than 2 other tools with ✅/⚠️, so they are real parity gains but outside this denominator. Multi-cluster / desktop / per-user-auth rows are included in the count (they are real gaps, just not planned).
 
 Legend: ✅ supported, ⚠️ partial, ❌ not supported (Licht only, verified in code), `?` not verified from official docs (not "no"). Cells for other tools come only from the pages in [Sources](#sources); the Evidence column names the source keys. Research date: 2026-12-18. Licht state: commit 3fc3144 (`go/main.go` routes, `go/handlers/`, `frontend/components/`).
 
@@ -93,7 +93,7 @@ Columns: Licht | Lens | Headlamp | k9s | Rancher (cluster explorer) | K8s Dashbo
 | Feature | Licht | Lens | Headlamp | k9s | Rancher | K8s Dash | Evidence / notes |
 |---|---|---|---|---|---|---|---|
 | Multi-cluster switching | ❌ | ✅ | ✅ | ✅ | ✅ | ? | Out of scope. L add clusters; H FAQ; K `:ctx`; R Explore Cluster menu |
-| Cross-namespace app grouping (Projects) | ❌ | ? | ✅ | ? | ✅ | ? | H Projects; R projects |
+| Cross-namespace app grouping (Projects) | ⚠️ | ? | ✅ | ? | ✅ | ? | Licht (B-029): read-only "Apps" grouping in the cluster map, by `app.kubernetes.io/part-of`, then `instance`, then Helm release annotation, across namespaces (`lib/lab/apps.ts`, `appsLayout`, `e2e/cluster-map.spec.ts`, `docs/ui/integrated-apps-{light,dark}.png`). Partial: no project-scoped navigation, RBAC or quotas, and no Apps filter in the resource tables. H Projects; R projects |
 | Cluster provisioning / lifecycle | ❌ | ? | ✅ | ? | ✅ | ? | Out of scope. H Local Cluster; R edit/upgrade clusters |
 | In-cluster web deployment (Helm) | ✅ | ? | ✅ | ? | ? | ✅ | H in-cluster guide; D Helm-only install |
 
@@ -111,7 +111,7 @@ Features Licht lacks (❌/⚠️) that at least 2 other tools support. Effort is
 | 6 | Helm releases view (read-only done, B-016) | 3 | M | 1.50 | Decode `sh.helm.release.v1.*` Secrets in a new fetcher (secrets RBAC exists); new rail entry; read-only first |
 | 7 | kubectl shell in UI | 2 | M | 1.00 | Reuse `handlers/exec.go` + `ExecTerminal.tsx` against a kubectl-capable pod; weigh security first |
 | 8 | MCP integration | 2 | M | 1.00 | New MCP client/server layer next to `handlers/ai.go` (which has no tool-calling today) and `AIAssistant` settings |
-| 9 | Cross-namespace app grouping (Projects) | 2 | M | 1.00 | Group by `app.kubernetes.io/part-of` label in `NamespaceCanvas`/`TopologyView`; no new storage |
+| 9 | Cross-namespace app grouping (Projects) (done as map view, B-029) | 2 | M | 1.00 | Group by `app.kubernetes.io/part-of` label in `NamespaceCanvas`/`TopologyView`; no new storage |
 | 10 | Plugins / extensions | 3 | L | 1.00 | Needs a frontend extension API and loader; design-level work, not a handler |
 | 11 | Metrics history / Prometheus charts | 3 | L | 1.00 | New handler proxying Prometheus range queries (configurable URL); charts in `HealthView` |
 | 12 | User-defined themes / branding | 1 | S | 1.00 | Theme is a `data-theme` attribute set in `hooks/useTheme.ts`; add extra theme blocks in CSS plus a Helm-configured default |

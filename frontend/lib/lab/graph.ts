@@ -1,6 +1,7 @@
 // Graph index over a Topology: ids, status classification (via deriveProblems), broken order, blast radius.
 import { deriveProblems, CRITICAL_POD_STATUSES, type Problem } from "@/lib/health";
 import type { ResourceData, Node } from "@/types/kubernetes";
+import { UNGROUPED, appId } from "./apps";
 import type { Labels, Topology, TopoPod, TopoWorkload } from "./topology";
 
 // ok < succeeded < unknown < warn < pending < failed (severity order, used for "worst of")
@@ -9,7 +10,7 @@ const RANK: Record<Status, number> = { ok: 0, succeeded: 1, unknown: 2, warn: 3,
 export const worst = (a: Status, b: Status): Status => (RANK[a] >= RANK[b] ? a : b);
 export const isBroken = (s: Status) => RANK[s] >= RANK.warn;
 
-export type Kind = "node" | "ns" | "Deployment" | "StatefulSet" | "DaemonSet" | "Job" | "CronJob" | "Pod" | "Service" | "PVC" | "PV" | string;
+export type Kind = "node" | "ns" | "app" | "Deployment" | "StatefulSet" | "DaemonSet" | "Job" | "CronJob" | "Pod" | "Service" | "PVC" | "PV" | string;
 
 export interface Entity {
   id: string; kind: Kind; name: string; ns?: string; status: Status; reason?: string;
@@ -31,6 +32,7 @@ export interface Graph {
   workloadPods: Map<string, string[]>;
   nodePods: Map<string, string[]>; // node id -> pod ids ("node/" for unscheduled)
   nsWorkloads: Map<string, string[]>; // ns name -> workload ids
+  appWorkloads: Map<string, string[]>; // app name (UNGROUPED when unlabelled) -> workload ids, across namespaces
   serviceWorkloads: Map<string, string[]>;
   workloadServices: Map<string, string[]>;
   // standalone pods share one pseudo-workload per namespace, so their service matches are kept per pod
@@ -55,7 +57,7 @@ export const podStatusString = (p: TopoPod) => (p.reason && CRITICAL_POD_STATUSE
 // without it (the /lab snapshot) problems are derived from a projection of the topology.
 export function buildGraph(topo: Topology, problems?: Problem[]): Graph {
   const g: Graph = {
-    topo, entities: new Map(), podWorkload: new Map(), workloadPods: new Map(), nodePods: new Map(), nsWorkloads: new Map(),
+    topo, entities: new Map(), podWorkload: new Map(), workloadPods: new Map(), nodePods: new Map(), nsWorkloads: new Map(), appWorkloads: new Map(),
     serviceWorkloads: new Map(), workloadServices: new Map(), servicePods: new Map(), podServices: new Map(), podPvcs: new Map(), pvcPods: new Map(), pvcPv: new Map(), broken: [],
   };
   const E = g.entities;
@@ -109,6 +111,17 @@ export function buildGraph(topo: Topology, problems?: Problem[]): Graph {
     push(g.nodePods, nodeId(p.node || ""), id);
     for (const c of p.pvcs || []) { push(g.podPvcs, id, pvcId(p.ns, c)); push(g.pvcPods, pvcId(p.ns, c), id); }
     if (!g.nsWorkloads.has(p.ns) && !E.has(nsId(p.ns))) E.set(nsId(p.ns), { id: nsId(p.ns), kind: "ns", name: p.ns, status: "ok" });
+  }
+
+  // Apps: one pass over the workloads (pseudo-workloads for bare/unlisted owners have no object to label, so they stay ungrouped)
+  for (const wids of g.nsWorkloads.values()) {
+    for (const wid of wids) {
+      const e = E.get(wid)!, app = e.workload?.app || UNGROUPED;
+      push(g.appWorkloads, app, wid);
+      const aid = appId(app), cur = E.get(aid);
+      const st: Status = e.status === "pending" ? "warn" : e.status === "succeeded" || e.status === "unknown" ? "ok" : e.status;
+      if (cur) cur.status = worst(cur.status, st); else E.set(aid, { id: aid, kind: "app", name: app, status: st });
+    }
   }
 
   for (const s of topo.services) {

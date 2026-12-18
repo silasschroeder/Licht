@@ -10,6 +10,8 @@ export interface StructureRefs {
   selector?: Record<string, string>;
   /** workload pod template labels */
   templateLabels?: Record<string, string>;
+  /** workload application (part-of > instance > Helm release); see lib/lab/apps.ts. Filled on both the REST and watch paths. */
+  app?: string;
   /** PVC claim names mounted by a pod */
   pvcs?: string[];
   /** kubectl-style pod reason (CrashLoopBackOff, ImagePullBackOff, ...) when it differs from the phase */
@@ -163,6 +165,7 @@ export interface Job extends StructureRefs {
 }
 
 export interface CronJob {
+  app?: string;
   name: string;
   namespace: string;
   schedule: string;

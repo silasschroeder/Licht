@@ -1,5 +1,6 @@
 // World-space layouts for the three /lab prototypes. Pure functions: Graph + size -> marks (+ links).
-import { type Graph, type Kind, type Status, isBroken, nodeId, nsId, worst } from "./graph";
+import { UNGROUPED, appId } from "./apps";
+import { type Entity, type Graph, type Kind, type Status, isBroken, nodeId, nsId, worst } from "./graph";
 
 export interface Mark {
   id: string; kind: Kind; x: number; y: number; w: number; h: number; status: Status;
@@ -79,6 +80,27 @@ const nsStatus = (g: Graph, ns: string): Status => {
   return s === "pending" ? "warn" : s;
 };
 
+// One workload box (header, service/PVC badges, pod cells) inside `wr`. Shared by the namespace treemap and the apps map.
+function workloadBlock(g: Graph, marks: Mark[], seen: Set<string>, wr: Rect & { item: string }, parent: string, pad: number, label: (e: Entity) => string) {
+  const wid = wr.item, e = g.entities.get(wid)!, h2 = Math.min(10, Math.max(1.5, Math.min(wr.w, wr.h) * 0.12));
+  const box = { x: wr.x + pad * 0.5, y: wr.y + pad * 0.5, w: wr.w - pad, h: wr.h - pad };
+  marks.push({ id: wid, kind: e.kind, ...box, status: e.status, depth: 2, parent, label: label(e), container: true, header: h2 });
+  // service + PVC badges sit in the workload header, right-aligned
+  const badges = [...(g.workloadServices.get(wid) || [])];
+  const pvcs = new Set<string>();
+  for (const p of g.workloadPods.get(wid) || []) for (const c of g.podPvcs.get(p) || []) pvcs.add(c);
+  badges.push(...[...pvcs].slice(0, 4));
+  badges.forEach((b, i) => {
+    const be = g.entities.get(b); if (!be) return;
+    const s = h2 * 0.8;
+    // first copy keeps the entity id (focus, blast outline, n); later copies get a unique id + ref
+    const id = seen.has(b) ? `${b}@${wid}` : b;
+    seen.add(b);
+    marks.push({ id, ref: id === b ? undefined : b, kind: be.kind, x: box.x + box.w - (i + 1) * (s * 1.3), y: box.y + h2 * 0.1, w: s, h: s, status: be.status, depth: 3, parent: wid });
+  });
+  podCells(g, marks, g.workloadPods.get(wid) || [], inset(box, h2, h2 * 0.2), wid, 3);
+}
+
 // P1: Namespace -> Workload -> Pod, squarified by pod count.
 export const treemapLayout: LayoutFn = (g, W, H) => {
   const marks: Mark[] = [];
@@ -99,25 +121,35 @@ export const treemapLayout: LayoutFn = (g, W, H) => {
     marks.push({ id: nsId(ns), kind: "ns", ...r, status: nsStatus(g, ns), depth: 1, label: nb ? `${ns}  (${nb} broken)` : ns, container: true, header: hdr });
     const wls = g.nsWorkloads.get(ns) || [];
     for (const wr of squarify(wls.map((w) => ({ value: podCount(w) + 1, item: w })), inset(r, hdr, pad))) {
-      const wid = wr.item, e = g.entities.get(wid)!, h2 = Math.min(10, Math.max(1.5, Math.min(wr.w, wr.h) * 0.12));
-      const box = { x: wr.x + pad * 0.5, y: wr.y + pad * 0.5, w: wr.w - pad, h: wr.h - pad };
-      const w = e.workload!;
-      marks.push({ id: wid, kind: e.kind, ...box, status: e.status, depth: 2, parent: nsId(ns), label: `${e.name} ${w.kind === "Pod" ? "" : `${w.ready}/${w.desired}`}`, container: true, header: h2 });
-      // service + PVC badges sit in the workload header, right-aligned
-      const badges = [...(g.workloadServices.get(wid) || [])];
-      const pvcs = new Set<string>();
-      for (const p of g.workloadPods.get(wid) || []) for (const c of g.podPvcs.get(p) || []) pvcs.add(c);
-      badges.push(...[...pvcs].slice(0, 4));
-      badges.forEach((b, i) => {
-        const be = g.entities.get(b); if (!be) return;
-        const s = h2 * 0.8;
-        // first copy keeps the entity id (focus, blast outline, n); later copies get a unique id + ref
-        const id = seen.has(b) ? `${b}@${wid}` : b;
-        seen.add(b);
-        marks.push({ id, ref: id === b ? undefined : b, kind: be.kind, x: box.x + box.w - (i + 1) * (s * 1.3), y: box.y + h2 * 0.1, w: s, h: s, status: be.status, depth: 3, parent: wid });
-      });
-      podCells(g, marks, g.workloadPods.get(wid) || [], inset(box, h2, h2 * 0.2), wid, 3);
+      workloadBlock(g, marks, seen, wr, nsId(ns), pad, (e) => `${e.name} ${e.workload!.kind === "Pod" ? "" : `${e.workload!.ready}/${e.workload!.desired}`}`);
     }
+  }
+  return { marks, links: [], width: W, height: H, fit: "all" };
+};
+
+// P1b: Application -> Workload -> Pod. Apps cross namespaces (part-of > instance > Helm release), so the
+// workload label carries its namespace. LabView memoises the layout per graph and size (the graph is rebuilt at most once a second).
+export const appsLayout: LayoutFn = (g, W, H) => {
+  const marks: Mark[] = [];
+  const seen = new Set<string>();
+  const podCount = (wid: string) => g.workloadPods.get(wid)?.length || 0;
+  const appW = (a: string) => (g.appWorkloads.get(a) || []).reduce((n, w) => n + podCount(w) + 1, 0);
+  const total = [...g.appWorkloads.keys()].reduce((n, a) => n + appW(a), 0);
+  const brokenIn = new Map<string, number>();
+  for (const id of g.broken) {
+    const e = g.entities.get(id);
+    if (e?.workload || e?.kind === "Pod") { const a = (e.kind === "Pod" ? g.entities.get(g.podWorkload.get(id)!)?.workload?.app : e.workload!.app) || UNGROUPED; brokenIn.set(a, (brokenIn.get(a) || 0) + 1); }
+  }
+  // same area rules as the namespace treemap: pod count, >= 1.5% floor, broken apps first with a 6% floor; (ungrouped) sorts last
+  const items = [...g.appWorkloads.keys()].map((a) => ({ value: Math.max(appW(a), total * (brokenIn.has(a) ? 0.06 : 0.015)), item: a }))
+    .sort((a, b) => (brokenIn.get(b.item) || 0) - (brokenIn.get(a.item) || 0) || Number(a.item === UNGROUPED) - Number(b.item === UNGROUPED) || b.value - a.value);
+  for (const r of squarify(items, { x: 0, y: 0, w: W, h: H }, true)) {
+    const app = r.item, aid = appId(app), hdr = Math.min(16, Math.max(3, Math.min(r.w, r.h) * 0.08)), pad = hdr * 0.3;
+    const wls = g.appWorkloads.get(app) || [];
+    const nsCount = new Set(wls.map((w) => g.entities.get(w)!.ns)).size, nb = brokenIn.get(app);
+    marks.push({ id: aid, kind: "app", ...r, status: g.entities.get(aid)!.status, depth: 1, label: `${app}  (${nsCount} ns${nb ? `, ${nb} broken` : ""})`, container: true, header: hdr });
+    for (const wr of squarify(wls.map((w) => ({ value: podCount(w) + 1, item: w })), inset(r, hdr, pad)))
+      workloadBlock(g, marks, seen, wr, aid, pad, (e) => `${e.ns}/${e.name} ${e.workload!.kind === "Pod" ? "" : `${e.workload!.ready}/${e.workload!.desired}`}`);
   }
   return { marks, links: [], width: W, height: H, fit: "all" };
 };

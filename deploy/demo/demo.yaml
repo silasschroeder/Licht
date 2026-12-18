@@ -1,4 +1,5 @@
 # Demo workloads for the licht-dev kind cluster (seeded by scripts/kind-env.sh).
+# web, api, db and backup share app.kubernetes.io/part-of=storefront across the shop and data namespaces (cluster map "Apps").
 apiVersion: v1
 kind: Namespace
 metadata: { name: shop }
@@ -9,7 +10,7 @@ metadata: { name: data }
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: web, namespace: shop, labels: { app: web } }
+metadata: { name: web, namespace: shop, labels: { app: web, app.kubernetes.io/part-of: storefront } }
 spec:
   replicas: 3
   selector: { matchLabels: { app: web } }
@@ -37,7 +38,7 @@ data: { LOG_LEVEL: info }
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: api, namespace: shop, labels: { app: api } }
+metadata: { name: api, namespace: shop, labels: { app: api, app.kubernetes.io/part-of: storefront } }
 spec:
   replicas: 2
   selector: { matchLabels: { app: api } }
@@ -60,7 +61,7 @@ spec:
 ---
 apiVersion: apps/v1
 kind: StatefulSet
-metadata: { name: db, namespace: data }
+metadata: { name: db, namespace: data, labels: { app.kubernetes.io/part-of: storefront } }
 spec:
   serviceName: db
   replicas: 1
@@ -80,7 +81,7 @@ spec:
 ---
 apiVersion: batch/v1
 kind: CronJob
-metadata: { name: backup, namespace: data }
+metadata: { name: backup, namespace: data, labels: { app.kubernetes.io/part-of: storefront } }
 spec:
   schedule: "*/10 * * * *"
   jobTemplate:
