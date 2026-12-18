@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T14:15:36.605Z",
+    "updatedAt": "2026-12-18T14:18:42.813Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -149,10 +149,10 @@
     {
       "name": "builder-hardening",
       "role": "builder-parity",
-      "task": "B-027/B-028 security-review clean (e71b360); running verify + push",
+      "task": "B-027/B-028 e71b360 VERIFY PASS, to QA",
       "branch": "agent/hardening",
-      "status": "running",
-      "lastActivity": "2026-12-18T14:15:36.524Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T14:18:42.372Z"
     },
     {
       "name": "builder-ai-persist",
@@ -161,6 +161,14 @@
       "branch": "agent/ai-ops-persist",
       "status": "running",
       "lastActivity": "2026-12-18T14:12:21.631Z"
+    },
+    {
+      "name": "qa-hardening",
+      "role": "qa-perf",
+      "task": "QA B-027/B-028 on agent/qa-hardening",
+      "branch": "agent/qa-hardening",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:18:42.459Z"
     }
   ],
   "verify": [
@@ -492,6 +500,11 @@
       "id": "Q2",
       "text": "Parity matrix: WebSearch was unavailable, many cells are ? (unverified from official pages fetched). Treat 57% as conservative.",
       "default": "accept; revisit if time permits"
+    },
+    {
+      "id": "Q-5",
+      "text": "GitGuardian mails for already-pushed history: the GitHub app ignores .gitguardian.yaml; a workspace admin must add exclusion globs go/**/*_test.go and frontend/**/*.test.ts (Secrets detection > Exclusion rules).",
+      "default": "No real secrets found; fixtures now built at runtime, history not rewritten"
     }
   ],
   "activity": [
