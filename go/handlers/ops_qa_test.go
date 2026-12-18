@@ -325,3 +325,65 @@ func TestQAApproveIsBoundToStoredProposal(t *testing.T) {
 		t.Errorf("writes: %v", w.writes)
 	}
 }
+
+// Rolling back an object the agent created deletes it, so it must honour the
+// "delete" action setting, both when the rollback is proposed and when applied.
+func TestRestoreOfCreatedObjectRespectsDeleteSetting(t *testing.T) {
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "faults-x", Name: "app-config"}}
+	ctx := context.Background()
+	exists := func(o *Ops) bool {
+		_, err := o.client.CoreV1().ConfigMaps("faults-x").Get(ctx, "app-config", metav1.GetOptions{})
+		return err == nil
+	}
+	created := func(o *Ops) *AuditEntry {
+		return o.audit.append(&AuditEntry{Actor: "user", Action: "create", Result: "applied", Rollbackable: true,
+			Target: ObjectRef{Kind: "ConfigMap", Namespace: "faults-x", Name: "app-config"}})
+	}
+
+	t.Run("delete disabled: rollback refused", func(t *testing.T) {
+		o, _ := newTestOps(t, "", cm)
+		o.settings.EnabledActions = []string{"patch", "create"}
+		e := created(o)
+		rec := postJSON(o.handleRollback, `{"auditId":"`+e.ID+`"}`)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "not enabled") {
+			t.Fatalf("code=%d body=%s, want 422 naming the disabled action", rec.Code, rec.Body)
+		}
+		if !exists(o) {
+			t.Fatal("configmap was deleted")
+		}
+	})
+
+	t.Run("delete enabled: rollback deletes", func(t *testing.T) {
+		o, _ := newTestOps(t, "", cm)
+		o.settings.EnabledActions = []string{"delete"}
+		e := created(o)
+		rec := postJSON(o.handleRollback, `{"auditId":"`+e.ID+`"}`)
+		if rec.Code != 200 {
+			t.Fatalf("rollback: %d %s", rec.Code, rec.Body)
+		}
+		var rb Proposal
+		_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+		if rec = postJSON(o.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code != 200 {
+			t.Fatalf("apply: %d %s", rec.Code, rec.Body)
+		}
+		if exists(o) {
+			t.Fatal("configmap still exists")
+		}
+	})
+
+	t.Run("delete disabled between propose and apply: apply refused", func(t *testing.T) {
+		o, _ := newTestOps(t, "", cm)
+		o.settings.EnabledActions = []string{"delete"}
+		e := created(o)
+		rec := postJSON(o.handleRollback, `{"auditId":"`+e.ID+`"}`)
+		var rb Proposal
+		_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+		o.settings.EnabledActions = []string{"patch"}
+		if rec = postJSON(o.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("apply code=%d body=%s, want 422", rec.Code, rec.Body)
+		}
+		if !exists(o) {
+			t.Fatal("configmap was deleted despite delete being disabled")
+		}
+	})
+}

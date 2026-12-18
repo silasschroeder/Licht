@@ -246,6 +246,11 @@ func validateProposal(p *Proposal, inc *Incident, live map[string]interface{}, s
 		if !patchableKinds[kind] && kind != "configmap" {
 			return fmt.Errorf("restore of kind %q not allowed", p.Target.Kind)
 		}
+		// Undoing a create (nothing to restore) deletes the object, so it needs
+		// the same "delete" permission as any other delete the agent performs.
+		if p.restore == nil && !contains(s.EnabledActions, "delete") {
+			return fmt.Errorf("rolling back a created %s deletes it, and action %q is not enabled in settings", p.Target.Kind, "delete")
+		}
 		return nil
 	}
 	if !contains(s.EnabledActions, p.Action) {
