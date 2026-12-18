@@ -239,7 +239,7 @@
       "goal": "G2",
       "status": "qa",
       "owner": "",
-      "branch": "",
+      "branch": "agent/qa-ai-ops-persist",
       "evidence": [],
       "notes": "gap from B-006/7"
     },
@@ -247,10 +247,13 @@
       "id": "B-019",
       "title": "Ops: cap agent verbs by real RBAC (SelfSubjectAccessReview + helm ops.verbs)",
       "goal": "G2",
-      "status": "qa",
+      "status": "done",
       "owner": "",
       "branch": "",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json",
+        "docs/evidence/ops-rbac-permissions-dark.png"
+      ],
       "notes": "gap: agent verbs currently not capped by helm rbac.verbs"
     },
     {
@@ -354,6 +357,26 @@
       "evidence": [],
       "notes": "feedback F-17976021317685d31",
       "goal": "ops"
+    },
+    {
+      "id": "B-029",
+      "title": "Parity gap #9: Apps grouping (app.kubernetes.io/part-of) across namespaces in the Cluster map",
+      "goal": "G1",
+      "status": "qa",
+      "owner": "builder-parity",
+      "branch": "agent/parity-apps",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-030",
+      "title": "Parity gap: cluster lint (popeye-style best-practice checks: no limits/requests, no probes, :latest image, single replica, no PDB) as read-only view",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-lint",
+      "evidence": [],
+      "notes": "cheapest remaining ❌ row in matrix (k9s :popeye)"
     }
   ]
 }
