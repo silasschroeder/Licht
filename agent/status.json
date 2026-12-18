@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T13:53:43.726Z",
+    "updatedAt": "2026-12-18T13:54:37.762Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -97,6 +97,38 @@
       "branch": "",
       "status": "stale",
       "lastActivity": "2026-12-18T13:53:43.561Z"
+    },
+    {
+      "name": "qa-security-3",
+      "role": "qa-perf",
+      "task": "Security re-QA B-006/007/008 on agent/qa-ai-ops-3",
+      "branch": "agent/qa-ai-ops-3",
+      "status": "running",
+      "lastActivity": "2026-12-18T13:54:37.191Z"
+    },
+    {
+      "name": "qa-ui-3",
+      "role": "qa-perf",
+      "task": "QA B-017/B-025 treemap integration on agent/qa-ui-integrate",
+      "branch": "agent/qa-ui-integrate",
+      "status": "running",
+      "lastActivity": "2026-12-18T13:54:37.275Z"
+    },
+    {
+      "name": "qa-parity3-3",
+      "role": "qa-perf",
+      "task": "QA B-021 + security-review cordon/drain on agent/qa-parity-3",
+      "branch": "agent/qa-parity-3",
+      "status": "running",
+      "lastActivity": "2026-12-18T13:54:37.356Z"
+    },
+    {
+      "name": "builder-ai-rbac",
+      "role": "builder-ai",
+      "task": "B-019 SSAR verb cap (+B-018 persistence) on agent/ai-ops-rbac",
+      "branch": "agent/ai-ops-rbac",
+      "status": "running",
+      "lastActivity": "2026-12-18T13:54:37.437Z"
     }
   ],
   "verify": [
@@ -537,6 +569,11 @@
       "ts": "2026-12-18T13:53:43.726Z",
       "who": "orchestrator",
       "text": "Cycle 3 start: ack F-17976019402268388, re-dispatching QA for G2 (qa-ai-ops-2), B-017 (ui-integrate), B-021 (parity-3); builder-ai on B-019"
+    },
+    {
+      "ts": "2026-12-18T13:54:37.762Z",
+      "who": "orchestrator",
+      "text": "Dispatched 4 agents (2 opus, 2 sonnet)"
     }
   ]
 }

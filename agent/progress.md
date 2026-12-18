@@ -27,3 +27,4 @@
   4. agent/parity-3 (WIP): B-021 log search, label selectors, events feed, cordon/drain, StorageClasses. Unfinished and unverified; the cordon/drain write path needs security-review.
   5. B-020 real-provider eval (<=$15) after 15:12Z, only if the proxy allows it. Then the final docs/RUN_REPORT.md and B-023 consolidation of all agent/* branches.
 - Traps: `git push` with -q is blocked by the guard (use the plain form). `make verify` rewrites perf/frontend-metrics.json and evidence PNGs, so run `git checkout --` on them afterwards (until B-024 lands). Shell functions are fine; heredocs that contain blocked words make the whole command fail.
+- 13:57Z Cycle 3: API limit cleared (F-17976019402268388 ack). Dispatched qa-security-3, qa-ui-3, qa-parity3-3, builder-ai-rbac (B-019/B-018).
