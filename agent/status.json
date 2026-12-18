@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 154,
-    "updatedAt": "2026-12-18T14:51:48.696Z",
+    "updatedAt": "2026-12-18T15:05:15.699Z",
     "pushOk": true,
     "notice": "Cycle 4 started 14:36Z: previous cycle's agents ended with it; WIP checkpointed and pushed, 4 agents re-dispatched."
   },
@@ -13,10 +13,10 @@
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Fixed kwok outage (in-cluster kwok); verifying agent/merge-c4 (B-018/027/028/029 + kwok)",
+      "task": "Merged cycle 4 into integration (VERIFY PASS); next B-020 real-provider eval",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T14:51:48.361Z"
+      "lastActivity": "2026-12-18T15:05:15.623Z"
     },
     {
       "name": "builder-ai",
@@ -221,10 +221,10 @@
     {
       "name": "qa-lint-4",
       "role": "qa-lint-4",
-      "task": "B-030 QA (agent/qa-parity-lint)",
+      "task": "B-030 SIGN-OFF 01204d6 (+6 vitest cases)",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T14:51:48.282Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T15:05:15.551Z"
     }
   ],
   "verify": [
@@ -608,6 +608,64 @@
           "detail": "0s  (verify modified:  M agent/feedback.json)"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T15:04:58.026Z",
+      "commit": "da20aa3",
+      "branch": "agent/merge-c4",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "12s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "103s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "4s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "0s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "PASS",
+          "detail": "0s"
+        }
+      ]
     }
   ],
   "perf": [
@@ -854,6 +912,11 @@
       "ts": "2026-12-18T14:51:48.616Z",
       "who": "orchestrator",
       "text": "QA sign-offs: B-018, B-027, B-028, B-029. Combined merge agent/merge-c4 under verify."
+    },
+    {
+      "ts": "2026-12-18T15:05:15.699Z",
+      "who": "orchestrator",
+      "text": "Merged B-018, B-027, B-028, B-029, B-030 + kwok in-cluster into agent/integration 6e32069, VERIFY PASS (fixed merge-interaction test, rbac spec, retries:1)"
     }
   ]
 }

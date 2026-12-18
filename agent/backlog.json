@@ -237,10 +237,12 @@
       "id": "B-018",
       "title": "Ops: persist settings + rollback snapshots across restarts (ConfigMap or audit-log replay)",
       "goal": "G2",
-      "status": "qa",
+      "status": "done",
       "owner": "",
       "branch": "agent/qa-ai-ops-persist",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": "gap from B-006/7"
     },
     {
@@ -341,20 +343,24 @@
     {
       "id": "B-027",
       "title": "Security hardening: require application/json on scale/restart/rollback (CSRF); gate pods/eviction on delete verb",
-      "status": "qa",
+      "status": "done",
       "owner": "",
       "branch": "",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": "QA parity-3 findings (Info + Low)",
       "goal": "G1"
     },
     {
       "id": "B-028",
       "title": "Stop GitGuardian alerts: build fake secret fixtures at runtime + .gitguardian.yaml paths-ignore for test files",
-      "status": "qa",
+      "status": "done",
       "owner": "",
       "branch": "",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": "feedback F-17976021317685d31",
       "goal": "ops"
     },
@@ -362,20 +368,24 @@
       "id": "B-029",
       "title": "Parity gap #9: Apps grouping (app.kubernetes.io/part-of) across namespaces in the Cluster map",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity",
       "branch": "agent/parity-apps",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": ""
     },
     {
       "id": "B-030",
       "title": "Parity gap: cluster lint (popeye-style best-practice checks: no limits/requests, no probes, :latest image, single replica, no PDB) as read-only view",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity",
       "branch": "agent/parity-lint",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": "cheapest remaining ❌ row in matrix (k9s :popeye)"
     }
   ]

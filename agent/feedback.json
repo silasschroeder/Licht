@@ -115,5 +115,14 @@
     "text": "approve",
     "status": "done",
     "reply": "Approved; question closed."
+  },
+  {
+    "id": "F-17976055887216205",
+    "ts": "2026-12-18T14:53:08.721Z",
+    "target": "question:Q-6",
+    "type": "approve",
+    "text": "approve",
+    "status": "ack",
+    "reply": "Approved; context left as is, kwok runs in-cluster."
   }
 ]

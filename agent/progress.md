@@ -37,3 +37,5 @@
 - Dispatched: qa-persist-4 (B-018, opus), qa-hardening-4 (B-027/028), qa-apps-4 (B-029 -> agent/qa-parity-apps), builder-lint-4 (B-030 cluster lint -> agent/parity-lint).
 - B-023 status 14:40Z: all agent/* merged except the four in flight (ai-ops-persist/qa-ai-ops-persist, hardening/qa-hardening, parity-apps/qa-parity-apps, parity-lint). agent/qa-ai-ops-2 = superseded by qa-ai-ops-3 (only an unfinished merge commit).
 - B-020 plan: proxy offers OpenAI-compatible /openai/v1 (gpt-4.1 etc.); run real eval after qa-persist-4 finishes (ai-eval reseeds licht-faults, must not run concurrently).
+- 15:05Z MERGED agent/merge-c4 (kwok-incluster, qa-hardening, qa-ai-ops-persist, qa-parity-apps, qa-parity-lint) into integration, VERIFY PASS. B-018/027/028/029/030 done.
+- TRAP: kwok was a local process and died with the cycle; the preset kubeconfig's current-context is now docker-desktop, so `make kind-scale` used to refuse. Fixed: kwok runs in-cluster (kube-system/kwok-controller). Parallel agents' e2e runs race on the shared drain node: avoid >1 concurrent verify; Playwright retries:1.
