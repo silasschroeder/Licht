@@ -193,6 +193,7 @@ func run(scs []scenario, provider string, apply, keep bool, timeout time.Duratio
 	if err != nil {
 		log.Fatalf("kube config for %s: %v", kubeContext, err)
 	}
+	restCfg.QPS, restCfg.Burst = 50, 100 // scenarios poll in parallel
 	client := kubernetes.NewForConfigOrDie(restCfg)
 
 	clear()
