@@ -441,3 +441,107 @@ func TestOpsPersistTamperedSnapshotCannotHideValue(t *testing.T) {
 		t.Fatal("live object changed")
 	}
 }
+
+// A tampered snapshot must not turn "Rollback" into a write outside the patch
+// allowlist (privileged container, hostPath, service account), even though a
+// human would approve it: the diff is labelled as undoing an agent change.
+func TestOpsPersistTamperedSnapshotOutsideAllowlist(t *testing.T) {
+	plants := map[string]func(spec map[string]interface{}){
+		"privileged": func(spec map[string]interface{}) {
+			c := spec["template"].(map[string]interface{})["spec"].(map[string]interface{})["containers"].([]interface{})[0].(map[string]interface{})
+			c["securityContext"] = map[string]interface{}{"privileged": true}
+		},
+		"hostPath": func(spec map[string]interface{}) {
+			ps := spec["template"].(map[string]interface{})["spec"].(map[string]interface{})
+			ps["volumes"] = []interface{}{map[string]interface{}{"name": "root", "hostPath": map[string]interface{}{"path": "/"}}}
+		},
+		"serviceAccount": func(spec map[string]interface{}) {
+			spec["template"].(map[string]interface{})["spec"].(map[string]interface{})["serviceAccountName"] = "cluster-admin-sa"
+		},
+	}
+	for name, plant := range plants {
+		t.Run(name, func(t *testing.T) {
+			o, w, id := setupImageIncident(t, "mock")
+			ctx := context.Background()
+			o.EnablePersistence(ctx, secretStoreFor(o))
+			postJSON(o.handlePutSettings, `{"autoApplyNamespaces":[],"enabledActions":["patch"]}`)
+			rec := postJSON(o.handleDiagnose, `{"incidentId":"`+id+`"}`)
+			var p Proposal
+			_ = json.Unmarshal(rec.Body.Bytes(), &p)
+			if rec = postJSON(o.handleApply, `{"proposalId":"`+p.ID+`"}`); rec.Code != 200 {
+				t.Fatalf("apply: %d %s", rec.Code, rec.Body)
+			}
+			var applied AuditEntry
+			_ = json.Unmarshal(rec.Body.Bytes(), &applied)
+			if err := o.FlushState(ctx); err != nil {
+				t.Fatal(err)
+			}
+			sec := stateSecret(t, o)
+			st, _ := decodeState(sec.Data[opsStateKey])
+			for i := range st.Audit {
+				if st.Audit[i].Before != nil {
+					plant(st.Audit[i].Before["spec"].(map[string]interface{}))
+				}
+			}
+			sec.Data[opsStateKey] = gz(t, st)
+			if _, err := o.client.CoreV1().Secrets(stateNS).Update(ctx, sec, metav1.UpdateOptions{}); err != nil {
+				t.Fatal(err)
+			}
+			o2 := restart(o, w)
+			rec = postJSON(o2.handleRollback, `{"auditId":"`+applied.ID+`"}`)
+			var rb Proposal
+			_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+			if rb.Status != "blocked" || !strings.Contains(rb.ValidationError, "allowlist") {
+				t.Fatalf("want blocked (allowlist), got status=%q err=%q\n%s", rb.Status, rb.ValidationError, rb.Diff)
+			}
+			if rec = postJSON(o2.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code == 200 {
+				t.Fatal("blocked restore was applied")
+			}
+			if liveImage(t, o2) != "nginx:latest" {
+				t.Fatal("live object changed")
+			}
+		})
+	}
+}
+
+// A planted "create ConfigMap" entry must not make Rollback delete a
+// ConfigMap the agent never wrote; one it did create still rolls back.
+func TestOpsPersistLoadedCreateRollbackProvenance(t *testing.T) {
+	victim := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "victim", Namespace: "faults-x"}, Data: map[string]string{"k": "v"}}
+	o, w := newTestOps(t, "", victim)
+	ctx := context.Background()
+	if _, err := w.create(ctx, ObjectRef{"ConfigMap", "faults-x", "made-by-agent"}, []byte(`{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"made-by-agent","namespace":"faults-x"}}`), false); err != nil {
+		t.Fatal(err)
+	}
+	mk := func(name string) persistedAudit {
+		b := make([]byte, 8)
+		rand.Read(b)
+		return persistedAudit{AuditEntry: AuditEntry{ID: hex.EncodeToString(b), TS: time.Now(), Actor: "user", Action: "create",
+			Target: ObjectRef{"ConfigMap", "faults-x", name}, Result: "applied", Rollbackable: true}}
+	}
+	planted, genuine := mk("victim"), mk("made-by-agent")
+	data := gz(t, &opsState{Version: 1, Settings: &OpsSettings{}, Audit: []persistedAudit{planted, genuine}})
+	if _, err := o.client.CoreV1().Secrets(stateNS).Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "licht-ops-state", Namespace: stateNS}, Data: map[string][]byte{opsStateKey: data}}, metav1.CreateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	o.EnablePersistence(ctx, secretStoreFor(o))
+
+	rec := postJSON(o.handleRollback, `{"auditId":"`+planted.ID+`"}`)
+	var rb Proposal
+	_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+	if rb.Status != "blocked" || !strings.Contains(rb.ValidationError, "not written by the agent") {
+		t.Fatalf("planted delete must be blocked, got %d status=%q err=%q", rec.Code, rb.Status, rb.ValidationError)
+	}
+	if rec = postJSON(o.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code == 200 {
+		t.Fatal("blocked delete was applied")
+	}
+	if _, err := o.client.CoreV1().ConfigMaps("faults-x").Get(ctx, "victim", metav1.GetOptions{}); err != nil {
+		t.Fatalf("victim ConfigMap was deleted: %v", err)
+	}
+
+	rec = postJSON(o.handleRollback, `{"auditId":"`+genuine.ID+`"}`)
+	_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+	if rb.Status != "proposed" {
+		t.Fatalf("genuine create rollback: status=%q err=%q", rb.Status, rb.ValidationError)
+	}
+}

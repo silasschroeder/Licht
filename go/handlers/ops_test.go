@@ -16,6 +16,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -85,6 +86,9 @@ func (m *memWriter) create(ctx context.Context, ref ObjectRef, raw []byte, dry b
 	obj, err := m.typed(ref.Kind, raw)
 	if err != nil {
 		return nil, err
+	}
+	if a, err := meta.Accessor(obj); err == nil { // the apiserver records the fieldManager
+		a.SetManagedFields([]metav1.ManagedFieldsEntry{{Manager: opsFieldManager, Operation: metav1.ManagedFieldsOperationUpdate}})
 	}
 	if !dry {
 		m.writes = append(m.writes, "create "+ref.Name)
