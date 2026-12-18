@@ -62,7 +62,7 @@ helm install licht ./deploy/helm/licht --namespace licht --create-namespace
 
 This installs a Deployment, a Service, a ServiceAccount, and a ClusterRole (and binding)
 granting read and write on the resource types Licht manages. To run read-only, set
-`rbac.verbs` to `[get, list, watch]` (see [Security](#security-considerations)).
+`readOnly=true` (server returns 403 on every write, the UI hides write controls, and the ClusterRole drops write verbs, `pods/exec` and `*/scale`) (see [Security](#security-considerations)).
 
 Reach the dashboard with a port-forward:
 
@@ -197,7 +197,7 @@ docker build -t ghcr.io/silasschroeder/licht:latest .
 - There is no application login. Anyone who can reach the Service can read and modify
   those resources. Only expose Licht behind authentication you trust (Ingress auth, a VPN,
   or an auth proxy), and scope access with network policy.
-- To run Licht read-only, set `rbac.verbs` to `[get, list, watch]` in the Helm values.
+- To run Licht read-only, set `readOnly: true` in the Helm values (or `READ_ONLY=true` locally). The server rejects all writes and exec with 403 and `GET /api/capabilities` tells the UI.
 - The pod runs as non-root with a read-only root filesystem and all capabilities dropped.
 
 ## Contributing
