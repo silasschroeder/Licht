@@ -14,6 +14,7 @@
     "target": "agent:orchestrator",
     "type": "comment",
     "text": "The api spending limit should be gone, make sure all agents are working",
-    "status": "new"
+    "status": "ack",
+    "reply": "Ack: proxy limit cleared. Cycle 3 (13:55Z) re-dispatches all 4 slots: G2 security re-QA, B-017 UI QA, B-021 parity QA, B-019 RBAC cap builder. Previous-cycle agents that died are marked stale."
   }
 ]

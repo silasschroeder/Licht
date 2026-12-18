@@ -1,22 +1,22 @@
 {
   "run": {
-    "cycle": 2,
+    "cycle": 3,
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T13:52:22.294Z",
+    "updatedAt": "2026-12-18T13:53:43.726Z",
     "pushOk": true,
-    "notice": "API spending-limit errors (HTTP 402) stopped all agents at ~13:45Z; API reachable again at ~13:48Z, 3 agents resumed. If 402s recur the run pauses again (WIP is always pushed)."
+    "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
   "agents": [
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 2: resumed after 402s",
+      "task": "Cycle 3: dispatching QA x3 + B-019 builder",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T13:48:19.622Z"
+      "lastActivity": "2026-12-18T13:53:43.642Z"
     },
     {
       "name": "builder-ai",
@@ -61,10 +61,10 @@
     {
       "name": "qa-security",
       "role": "qa-perf",
-      "task": "Re-QA ai-ops-fix (resumed)",
+      "task": "died at cycle-2 end; re-dispatched in cycle 3",
       "branch": "agent/qa-ai-ops",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:48:19.318Z"
+      "status": "stale",
+      "lastActivity": "2026-12-18T13:53:43.407Z"
     },
     {
       "name": "qa-lab",
@@ -85,18 +85,18 @@
     {
       "name": "qa-ui",
       "role": "qa-ui",
-      "task": "QA ui-integrate (B-017/B-025)",
+      "task": "died at cycle-2 end; re-dispatched in cycle 3",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:51:51.979Z"
+      "status": "stale",
+      "lastActivity": "2026-12-18T13:53:43.484Z"
     },
     {
       "name": "qa-parity3",
       "role": "qa-parity3",
-      "task": "QA parity-3 + app-wide CSRF check",
+      "task": "died at cycle-2 end; re-dispatched in cycle 3",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:52:22.213Z"
+      "status": "stale",
+      "lastActivity": "2026-12-18T13:53:43.561Z"
     }
   ],
   "verify": [
@@ -532,6 +532,11 @@
       "ts": "2026-12-18T13:52:22.294Z",
       "who": "orchestrator",
       "text": "parity-3 done (7363fad): log filter, label selectors, events feed, cordon/drain, StorageClasses. QA dispatched incl. app-wide CSRF check (text/plain POST)."
+    },
+    {
+      "ts": "2026-12-18T13:53:43.726Z",
+      "who": "orchestrator",
+      "text": "Cycle 3 start: ack F-17976019402268388, re-dispatching QA for G2 (qa-ai-ops-2), B-017 (ui-integrate), B-021 (parity-3); builder-ai on B-019"
     }
   ]
 }
