@@ -697,8 +697,9 @@ func TestAutoApplyBlocker(t *testing.T) {
 		{"probe over cap", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"initialDelaySeconds":100000}`)}, false},
 		{"new probe", Proposal{Source: "llm", Action: "patch", Patch: cp(`"readinessProbe":{"initialDelaySeconds":40}`)}, false},
 		{"probe successThreshold", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"successThreshold":5}`)}, false},
-		{"probe port to declared port", Proposal{Source: "mock", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":8080}}`)}, true},
-		{"probe port to declared name", Proposal{Source: "mock", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":"http"}}`)}, true},
+		{"probe port to declared port", Proposal{Source: "mock", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":8080}}`)}, false},
+		{"rules probe port fix", Proposal{Source: "rules", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":8080}}`)}, false},
+		{"rules probe timing", Proposal{Source: "rules", Action: "patch", Patch: cp(`"livenessProbe":{"initialDelaySeconds":40}`)}, true},
 		{"probe port undeclared", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":22}}`)}, false},
 		{"probe path", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":8080,"path":"/x"}}`)}, false},
 		{"probe handler type switch", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"tcpSocket":{"port":8080}}`)}, false},
@@ -709,7 +710,7 @@ func TestAutoApplyBlocker(t *testing.T) {
 		{"nodeSelector", Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"template":{"spec":{"nodeSelector":null}}}}`)}, false},
 		{"model create", Proposal{Source: "llm", Action: "create"}, false},
 		{"rules delete", Proposal{Source: "rules", Action: "delete"}, false},
-		{"rules patch", Proposal{Source: "rules", Action: "patch"}, true},
+		{"rules patch", Proposal{Source: "rules", Action: "patch", Patch: cp(`"image":"nginx:1"`)}, true},
 		{"rollback", Proposal{Source: "rollback", Action: "restore"}, false},
 	}
 	for _, c := range cases {

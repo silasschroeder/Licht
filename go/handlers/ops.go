@@ -313,7 +313,10 @@ func detectPod(p *corev1.Pod) (kind, reason, container, evidence string) {
 		// Newer kubelets can report the back-off period as Terminated (reason
 		// Error) instead of Waiting/CrashLoopBackOff; a terminated container
 		// that has already been restarted is the same crash loop.
-		if t := cs.State.Terminated; t != nil && cs.RestartCount > 0 && p.Spec.RestartPolicy != corev1.RestartPolicyNever {
+		// Only a failed exit counts, and never on a pod being deleted (old pods
+		// of a normal rollout briefly report Terminated).
+		if t := cs.State.Terminated; t != nil && cs.RestartCount > 0 && p.Spec.RestartPolicy != corev1.RestartPolicyNever &&
+			t.ExitCode != 0 && t.Reason != "Completed" && p.DeletionTimestamp == nil {
 			return "CrashLoopBackOff", "CrashLoopBackOff", cs.Name, fmt.Sprintf("container %s: exited %s (code %d) and keeps restarting (restarts %d)", cs.Name, t.Reason, t.ExitCode, cs.RestartCount)
 		}
 		if cs.State.Running != nil && !cs.Ready && cs.RestartCount > 0 {
@@ -409,6 +412,9 @@ func (o *Ops) maybeAutoApply(ctx context.Context, inc Incident) {
 		log.Printf("[ops] not auto-applying %s: %s", p.ID, why)
 		return
 	}
+	if cur := o.incident(inc.ID); cur == nil || cur.Status != "open" {
+		return // resolved while we were diagnosing
+	}
 	if _, err := o.apply(ctx, p.ID, "agent-auto"); err != nil {
 		log.Printf("[ops] auto-apply %s failed: %v", p.ID, err)
 	}
@@ -431,19 +437,21 @@ var (
 //     4x the current value and at most 8Gi / 4 cores; a missing current value
 //     cannot be bounded and needs a human;
 //   - probe timing (initialDelay/period/timeout/failureThreshold) may only be
-//     loosened, on a probe that already exists, within fixed caps;
-//   - an existing httpGet/tcpSocket probe may be re-pointed at a port the
-//     container declares (the probePortFix shape), nothing else about it.
+//     loosened, on a probe that already exists, within fixed caps.
 //
 // Everything else (replicas, image, command, args, env, ports, probe handlers,
 // successThreshold, scheduling, creates, deletes) waits for approval.
 // Deterministic rule proposals (Source "rules") are server-built from typed
-// fields and may auto-apply patch/create.
+// fields and may auto-apply patch/create, except probe handler (port) changes:
+// re-pointing a probe can break a healthy workload, so a human decides.
 func autoApplyBlocker(p *Proposal) string {
 	if p.Action == "delete" || p.Action == "restore" {
 		return p.Action + " always needs approval"
 	}
 	if p.Source == "rules" {
+		if p.Action == "patch" && patchesProbeHandler(p.Patch) {
+			return "probe handler change needs approval"
+		}
 		if p.Action == "patch" || p.Action == "create" {
 			return ""
 		}
@@ -509,6 +517,26 @@ func autoApplyBlocker(p *Proposal) string {
 	return ""
 }
 
+// patchesProbeHandler reports whether a container patch sets a probe's
+// httpGet/tcpSocket/exec/grpc handler.
+func patchesProbeHandler(raw []byte) bool {
+	var patch map[string]interface{}
+	if json.Unmarshal(raw, &patch) != nil {
+		return true
+	}
+	for _, c := range podContainers(patch) {
+		for _, probe := range []string{"livenessProbe", "readinessProbe", "startupProbe"} {
+			pr, _ := c[probe].(map[string]interface{})
+			for _, h := range []string{"httpGet", "tcpSocket", "exec", "grpc"} {
+				if _, ok := pr[h]; ok {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // resourcesRelaxing allows only bounded increases of cpu/memory limits/requests.
 func resourcesRelaxing(v interface{}, cur map[string]interface{}) string {
 	res, ok := v.(map[string]interface{})
@@ -565,34 +593,6 @@ func resourcesRelaxing(v interface{}, cur map[string]interface{}) string {
 	return ""
 }
 
-// probePortRelaxing allows re-pointing an existing httpGet/tcpSocket probe
-// handler at a port the container itself declares (by number or name), and
-// nothing else (no path, scheme or handler-type change).
-func probePortRelaxing(probe, handler string, raw interface{}, curPr, cur map[string]interface{}) string {
-	hm, ok := raw.(map[string]interface{})
-	if !ok || len(hm) != 1 || hm["port"] == nil {
-		return "model-proposed " + probe + "." + handler + " change other than its port needs approval"
-	}
-	if _, ok := curPr[handler].(map[string]interface{}); !ok {
-		return "model-proposed new " + probe + " handler needs approval"
-	}
-	ports, _ := cur["ports"].([]interface{})
-	for _, it := range ports {
-		pm, _ := it.(map[string]interface{})
-		switch want := hm["port"].(type) {
-		case float64:
-			if n, ok := pm["containerPort"].(float64); ok && n == want {
-				return ""
-			}
-		case string:
-			if n, ok := pm["name"].(string); ok && n != "" && n == want {
-				return ""
-			}
-		}
-	}
-	return fmt.Sprintf("%s.%s port %v is not a declared containerPort; needs approval", probe, handler, hm["port"])
-}
-
 // probeRelaxing allows only loosening the timing of an existing probe.
 func probeRelaxing(probe string, v interface{}, cur map[string]interface{}) string {
 	pr, ok := v.(map[string]interface{})
@@ -604,12 +604,6 @@ func probeRelaxing(probe string, v interface{}, cur map[string]interface{}) stri
 		return "model-proposed new " + probe + " needs approval"
 	}
 	for k, raw := range pr {
-		if k == "httpGet" || k == "tcpSocket" {
-			if why := probePortRelaxing(probe, k, raw, curPr, cur); why != "" {
-				return why
-			}
-			continue
-		}
 		def, timing := probeDefaults[k]
 		if !timing {
 			return "model-proposed probe " + k + " change needs approval"

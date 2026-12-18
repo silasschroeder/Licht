@@ -242,3 +242,25 @@ func TestReconcileDoesNotWaitOnModel(t *testing.T) {
 		o.autoSem <- struct{}{}
 	}
 }
+
+func TestTerminatedDetectionIgnoresCleanExitAndDeletingPods(t *testing.T) {
+	mk := func(code int32, reason string, deleting bool) *corev1.Pod {
+		p := rsOwned("web-a", "web-1", corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{
+			Name: "app", RestartCount: 1, State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: reason, ExitCode: code}},
+		}}})
+		if deleting {
+			now := metav1.Now()
+			p.DeletionTimestamp = &now
+		}
+		return p
+	}
+	if k, _, _, _ := detectPod(mk(0, "Completed", false)); k != "" {
+		t.Errorf("clean exit detected as %s", k)
+	}
+	if k, _, _, _ := detectPod(mk(137, "Error", true)); k != "" {
+		t.Errorf("terminating pod of a rollout detected as %s", k)
+	}
+	if k, _, _, _ := detectPod(mk(1, "Error", false)); k != "CrashLoopBackOff" {
+		t.Errorf("failed restart: %q", k)
+	}
+}
