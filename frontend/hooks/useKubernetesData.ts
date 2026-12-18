@@ -425,13 +425,20 @@ export function useKubernetesData(): UseKubernetesDataReturn {
       }
 
       if (kind === "Node") {
-        const item = {
+        const ready = (o.status?.conditions || []).find((c: any) => c.type === "Ready");
+        const labels: Record<string, string> = o.metadata?.labels || {};
+        const roles = Object.keys(labels)
+          .filter((k) => k.startsWith("node-role.kubernetes.io/"))
+          .map((k) => k.slice("node-role.kubernetes.io/".length))
+          .join(",");
+        const item: Node = {
           name: o.metadata?.name || "",
           age: "",
           createdAt,
-          status: "",
-          roles: "",
-          version: "",
+          status: ready ? (ready.status === "True" ? "Ready" : "NotReady") : "Unknown",
+          unschedulable: !!o.spec?.unschedulable,
+          roles,
+          version: o.status?.nodeInfo?.kubeletVersion || "",
         };
         setNodes((prev) => {
           const list = [...prev];

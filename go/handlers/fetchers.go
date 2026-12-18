@@ -23,7 +23,9 @@ type PodInfo struct {
 type NodeInfo struct {
 	Name   string `json:"name"`
 	Status string `json:"status"`
-	Age    string `json:"age"`
+	// Unschedulable is true when the node is cordoned.
+	Unschedulable bool   `json:"unschedulable"`
+	Age           string `json:"age"`
 }
 
 type NsInfo struct {
@@ -144,9 +146,10 @@ func FetchNodes(ctx context.Context, client kubernetes.Interface) (interface{}, 
 			}
 		}
 		out = append(out, NodeInfo{
-			Name:   n.Name,
-			Status: status,
-			Age:    calculateAge(n.CreationTimestamp.Time),
+			Name:          n.Name,
+			Status:        status,
+			Unschedulable: n.Spec.Unschedulable,
+			Age:           calculateAge(n.CreationTimestamp.Time),
 		})
 	}
 	return out, nil

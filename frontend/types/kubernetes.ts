@@ -62,6 +62,8 @@ export interface Deployment {
 export interface Node {
   name: string;
   status: string;
+  /** cordoned (spec.unschedulable) */
+  unschedulable?: boolean;
   roles: string;
   age: string;
   version: string;

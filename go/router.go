@@ -58,6 +58,8 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	api.Handle("/resource", handlers.DeleteResource(client)).Methods("DELETE")
 	api.Handle("/scale", handlers.ScaleResource(client)).Methods("POST")
 	api.Handle("/restart", handlers.RestartResource(client)).Methods("POST")
+	api.Handle("/nodes/cordon", handlers.CordonNode(client)).Methods("POST")
+	api.Handle("/nodes/drain", handlers.DrainNode(client)).Methods("POST")
 	api.Handle("/rollout/history", handlers.RolloutHistory(client)).Methods("GET")
 	api.Handle("/rollback", handlers.RollbackDeployment(client)).Methods("POST")
 

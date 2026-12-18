@@ -27,6 +27,14 @@ rules:
     resources: [pods/exec]
     verbs: [create]
   {{- end }}
+  {{- if and (not .Values.readOnly) (has "create" .Values.rbac.verbs) }}
+  # Node drain evicts pods through the Eviction API (honours PodDisruptionBudgets).
+  # Cordon/uncordon is a `patch` on nodes, covered by rbac.verbs above. Dropping
+  # `create` from rbac.verbs removes eviction, so drain is rejected by the API.
+  - apiGroups: [""]
+    resources: [pods/eviction]
+    verbs: [create]
+  {{- end }}
   - apiGroups: ["apps"]
     resources: [deployments, replicasets, statefulsets, daemonsets]
     verbs: {{ $verbs | toJson }}

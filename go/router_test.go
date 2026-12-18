@@ -86,7 +86,7 @@ func TestReadOnlyCoversEveryWriteRoute(t *testing.T) {
 	}
 	sort.Strings(blocked)
 	t.Logf("blocked in read-only mode: %v", blocked)
-	for _, must := range []string{"DELETE /api/resource", "POST /api/resource", "PUT /api/yaml", "POST /api/scale", "POST /api/restart", "POST /api/rollback", "GET /api/pods/exec"} {
+	for _, must := range []string{"DELETE /api/resource", "POST /api/resource", "PUT /api/yaml", "POST /api/scale", "POST /api/restart", "POST /api/rollback", "POST /api/nodes/cordon", "POST /api/nodes/drain", "GET /api/pods/exec"} {
 		found := false
 		for _, b := range blocked {
 			found = found || b == must

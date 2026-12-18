@@ -8,6 +8,7 @@ import { HealthView } from "../../components/HealthView";
 import type { ResourceType } from "@/types/kubernetes";
 import styles from "../page.module.css";
 import { CustomResourceView } from "../../components/CustomResources";
+import { NodeList } from "../../components/NodeView";
 import { EventsFeed } from "../../components/EventsFeed";
 import { HelmReleases } from "../../components/HelmReleases";
 import { RESOURCE_KINDS, viewTitle, crdForView } from "./viewConfig";
@@ -114,27 +115,7 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         />
       )}
 
-      {activeView === "nodes" && (
-        <ul className={styles.nodeList}>
-          {(nodes || []).map((node) => (
-            <li key={node.name} className={styles.nodeRow}>
-              <button
-                className={styles.nodeName}
-                onClick={() => s.openDrawer("Node", null, node.name)}
-              >
-                {node.name}
-              </button>
-              <span className={styles.nodeMeta}>{node.status || "-"}</span>
-              <span className={styles.nodeMeta}>{node.roles || "-"}</span>
-              <span className={styles.nodeMeta}>{node.version || "-"}</span>
-              <span className={styles.nodeMeta}>{node.age || "-"}</span>
-            </li>
-          ))}
-          {(nodes || []).length === 0 && (
-            <li className={styles.emptyView}>no nodes visible</li>
-          )}
-        </ul>
-      )}
+      {activeView === "nodes" && <NodeList nodes={nodes || []} onOpen={s.openDrawer} />}
 
       {isResourceKind && s.unavailable?.[activeView] !== undefined && (
         <div className={styles.permNote} role="status" data-testid="no-permission-note">
