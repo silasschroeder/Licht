@@ -576,10 +576,21 @@ func loadedRestoreBlock(p *Proposal, live map[string]interface{}) string {
 		}
 		return ""
 	}
+	if !managedBy(live, opsFieldManager) {
+		return "this rollback comes from saved state but the agent never wrote " + p.Target.Kind + " " + p.Target.Name + "; roll back manually if intended"
+	}
 	kind := strings.ToLower(p.Target.Kind)
-	sc, _ := workloadSchema(kind)["spec"].(map[string]interface{})
+	sc := restoreCompareSchema(kind)
 	if sc == nil {
 		return "restore of kind " + p.Target.Kind + " from saved state is not allowed"
+	}
+	rs, _ := p.restore["spec"].(map[string]interface{})
+	ls, _ := live["spec"].(map[string]interface{})
+	if r, ok := rs["replicas"]; ok {
+		lr := ls["replicas"]
+		if n, isNum := r.(float64); (!isNum || n < 0 || n > maxReplicas) && !reflect.DeepEqual(r, lr) {
+			return fmt.Sprintf("this rollback comes from saved state and sets replicas outside 0..%d", maxReplicas)
+		}
 	}
 	l := stripAllowed(deepCopy(map[string]interface{}{"s": live["spec"]})["s"], sc)
 	s := stripAllowed(deepCopy(map[string]interface{}{"s": p.restore["spec"]})["s"], sc)
@@ -587,6 +598,20 @@ func loadedRestoreBlock(p *Proposal, live map[string]interface{}) string {
 		return "this rollback comes from saved state and would change spec fields outside the agent's patch allowlist; it cannot be applied by the agent (roll back manually)"
 	}
 	return ""
+}
+
+// restoreCompareSchema is the patch allowlist for kind, except that a
+// container's name is not stripped: patches can only touch existing
+// containers, so a restore must keep the same containers in the same order.
+func restoreCompareSchema(kind string) map[string]interface{} {
+	if !patchableKinds[kind] {
+		return nil
+	}
+	sc := deepCopy(workloadSchema(kind))["spec"].(map[string]interface{})
+	ps := sc["template"].(map[string]interface{})["spec"].(map[string]interface{})
+	cs := ps["containers"].([]interface{})[0].(map[string]interface{})
+	delete(cs, "name")
+	return sc
 }
 
 // stripAllowed removes every path the schema allowlists, leaving what an

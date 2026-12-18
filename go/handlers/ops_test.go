@@ -70,7 +70,11 @@ func (m *memWriter) patch(ctx context.Context, ref ObjectRef, p []byte, dry bool
 	if err != nil {
 		return nil, err
 	}
-	return m.update(ctx, ref, toMapRaw(out), dry)
+	obj := toMapRaw(out)
+	if md, ok := obj["metadata"].(map[string]interface{}); ok { // the apiserver records the fieldManager
+		md["managedFields"] = []interface{}{map[string]interface{}{"manager": opsFieldManager, "operation": "Update"}}
+	}
+	return m.update(ctx, ref, obj, dry)
 }
 
 func toMapRaw(b []byte) map[string]interface{} {

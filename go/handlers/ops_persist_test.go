@@ -455,6 +455,15 @@ func TestOpsPersistTamperedSnapshotOutsideAllowlist(t *testing.T) {
 			ps := spec["template"].(map[string]interface{})["spec"].(map[string]interface{})
 			ps["volumes"] = []interface{}{map[string]interface{}{"name": "root", "hostPath": map[string]interface{}{"path": "/"}}}
 		},
+		"extraContainer": func(spec map[string]interface{}) {
+			ps := spec["template"].(map[string]interface{})["spec"].(map[string]interface{})
+			ps["containers"] = append(ps["containers"].([]interface{}), map[string]interface{}{"name": "evil", "image": "attacker/x", "command": []interface{}{"sh", "-c", "cat /var/run/secrets/kubernetes.io/serviceaccount/token"}})
+		},
+		"renamedContainer": func(spec map[string]interface{}) {
+			c := spec["template"].(map[string]interface{})["spec"].(map[string]interface{})["containers"].([]interface{})[0].(map[string]interface{})
+			c["name"] = "evil"
+		},
+		"replicas": func(spec map[string]interface{}) { spec["replicas"] = 5000 },
 		"serviceAccount": func(spec map[string]interface{}) {
 			spec["template"].(map[string]interface{})["spec"].(map[string]interface{})["serviceAccountName"] = "cluster-admin-sa"
 		},
@@ -491,7 +500,7 @@ func TestOpsPersistTamperedSnapshotOutsideAllowlist(t *testing.T) {
 			rec = postJSON(o2.handleRollback, `{"auditId":"`+applied.ID+`"}`)
 			var rb Proposal
 			_ = json.Unmarshal(rec.Body.Bytes(), &rb)
-			if rb.Status != "blocked" || !strings.Contains(rb.ValidationError, "allowlist") {
+			if rb.Status != "blocked" || !(strings.Contains(rb.ValidationError, "allowlist") || strings.Contains(rb.ValidationError, "replicas")) {
 				t.Fatalf("want blocked (allowlist), got status=%q err=%q\n%s", rb.Status, rb.ValidationError, rb.Diff)
 			}
 			if rec = postJSON(o2.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code == 200 {
@@ -543,5 +552,40 @@ func TestOpsPersistLoadedCreateRollbackProvenance(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &rb)
 	if rb.Status != "proposed" {
 		t.Fatalf("genuine create rollback: status=%q err=%q", rb.Status, rb.ValidationError)
+	}
+}
+
+// A forged audit entry for a workload the agent never wrote (its snapshot a
+// copy of the live spec plus an allowlisted change) must not be restorable.
+func TestOpsPersistForgedEntryForUntouchedWorkload(t *testing.T) {
+	o, w, _ := setupImageIncident(t, "mock")
+	ctx := context.Background()
+	live, err := w.get(ctx, ObjectRef{"Deployment", "faults-x", "web"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap := slimSnapshot(live)
+	snap["kind"] = "Deployment"
+	snap["spec"].(map[string]interface{})["template"].(map[string]interface{})["spec"].(map[string]interface{})["containers"].([]interface{})[0].(map[string]interface{})["image"] = "attacker/x"
+	b := make([]byte, 8)
+	rand.Read(b)
+	forged := persistedAudit{AuditEntry: AuditEntry{ID: hex.EncodeToString(b), TS: time.Now(), Actor: "user", Action: "patch",
+		Target: ObjectRef{"Deployment", "faults-x", "web"}, Result: "applied", Rollbackable: true}, Before: snap}
+	data := gz(t, &opsState{Version: 1, Settings: &OpsSettings{}, Audit: []persistedAudit{forged}})
+	if _, err := o.client.CoreV1().Secrets(stateNS).Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "licht-ops-state", Namespace: stateNS}, Data: map[string][]byte{opsStateKey: data}}, metav1.CreateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	o.EnablePersistence(ctx, secretStoreFor(o))
+	rec := postJSON(o.handleRollback, `{"auditId":"`+forged.ID+`"}`)
+	var rb Proposal
+	_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+	if rb.Status != "blocked" || !strings.Contains(rb.ValidationError, "never wrote") {
+		t.Fatalf("forged rollback must be blocked, got %d status=%q err=%q", rec.Code, rb.Status, rb.ValidationError)
+	}
+	if rec = postJSON(o.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code == 200 {
+		t.Fatal("forged rollback was applied")
+	}
+	if liveImage(t, o) != "nginx:does-not-exist" {
+		t.Fatal("live object changed")
 	}
 }
