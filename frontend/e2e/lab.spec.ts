@@ -84,6 +84,21 @@ for (const proto of PROTOS) {
   });
 }
 
+// colour-blind evidence for the rubric: the zoomed broken view under simulated deficiencies (LAB_RECORD only)
+test("colour-blind screenshots", async ({ page }) => {
+  test.skip(!RECORD, "LAB_RECORD=1 only");
+  const cdp = await page.context().newCDPSession(page);
+  for (const [proto, type] of [["treemap", "deuteranopia"], ["racks", "protanopia"], ["flow", "achromatopsia"]] as const) {
+    await cdp.send("Emulation.setEmulatedVisionDeficiency", { type: "none" });
+    await open(page, proto, "light");
+    await page.getByTestId("lab-canvas").focus();
+    await page.keyboard.press("n");
+    await page.waitForTimeout(500);
+    await cdp.send("Emulation.setEmulatedVisionDeficiency", { type });
+    await shot(page, `${proto}-${type}`);
+  }
+});
+
 test.afterAll(() => {
   if (!RECORD) return;
   const prev = fs.existsSync(METRICS) ? JSON.parse(fs.readFileSync(METRICS, "utf8")) : {};

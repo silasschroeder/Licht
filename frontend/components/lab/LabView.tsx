@@ -377,7 +377,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     const parent = m.parent ? byId.get(m.parent) : null;
     return `${KIND_NAME[m.kind] || m.kind} ${e?.name || m.label}${parent ? ` in ${KIND_NAME[parent.kind] || parent.kind} ${graph?.entities.get(parent.id)?.name || parent.label}` : ""}, status ${e?.reason || STATUS_LABEL[m.status]}`;
   };
-  const brokenCount = brokenMarks.length;
+  const brokenCount = graph?.broken.length || 0, brokenHere = brokenMarks.length;
 
   return (
     <div className={s.root}>
@@ -387,7 +387,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
           {PROTOS.map((p) => <Link key={p.href} href={p.href} className={p.name === name ? s.tabOn : s.tab} aria-current={p.name === name ? "page" : undefined}>{p.name}</Link>)}
         </nav>
         <p className={s.summary} role="status" data-testid="broken-summary">
-          {!graph ? (error ? "" : "Loading cluster...") : brokenCount ? <><b className={s.loud}>{brokenCount} broken</b> <span>Press <kbd>n</kbd> to jump to the worst</span></> : "Nothing broken"}
+          {!graph ? (error ? "" : "Loading cluster...") : brokenCount ? <><b className={s.loud}>{brokenCount} broken</b> <span>{brokenHere < brokenCount ? `${brokenHere} drawn in this view. ` : ""}Press <kbd>n</kbd> to jump to the worst</span></> : "Nothing broken"}
         </p>
         <button className={s.themeBtn} onClick={toggle} aria-label={`Switch to ${themeName === "dark" ? "light" : "dark"} theme`}>{themeName === "dark" ? "Light" : "Dark"}</button>
       </header>

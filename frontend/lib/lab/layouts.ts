@@ -131,8 +131,10 @@ export const racksLayout: LayoutFn = (g, W, H) => {
     const e = g.entities.get(rid);
     const pods = [...(g.nodePods.get(rid) || [])].sort();
     const status: Status = e ? e.status : "pending";
-    const broken = pods.some((p) => isBroken(g.entities.get(p)!.status));
-    marks.push({ id: rid, kind: "node", x, y, w: RW, h: RH, status: status === "ok" && broken ? "warn" : status, depth: 1, label: e ? e.name : "Unscheduled", container: true, header: 12 });
+    const nb = pods.filter((p) => isBroken(g.entities.get(p)!.status)).length;
+    // the count leads the label so it survives truncation at fleet zoom
+    const name = e ? e.name : "Unscheduled";
+    marks.push({ id: rid, kind: "node", x, y, w: RW, h: RH, status: status === "ok" && nb ? "warn" : status, depth: 1, label: nb ? `${nb} broken: ${name}` : name, container: true, header: 12 });
     podCells(g, marks, pods, { x: x + 4, y: y + 15, w: RW - 8, h: RH - 19 }, rid, 2, 10);
   });
   const rows = Math.ceil(racks.length / cols);
