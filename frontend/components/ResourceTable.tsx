@@ -177,7 +177,8 @@ export default function ResourceTable({
   onYamlClick,
 }: ResourceTableProps) {
   const filtered = namespace
-    ? data.filter((r: any) => r.namespace === namespace)
+    ? // Cluster-scoped kinds (PVs, ClusterRoles, ...) have no namespace: keep them.
+      data.filter((r: any) => !r.namespace || r.namespace === namespace)
     : data;
 
   const columns = TABLE_CONFIGS[type] || [];

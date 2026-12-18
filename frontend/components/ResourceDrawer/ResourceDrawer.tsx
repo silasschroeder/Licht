@@ -1,6 +1,7 @@
 "use client";
 
 import { RolloutHistory } from "./RolloutHistory";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -305,15 +306,16 @@ export function ResourceDrawer({
   }, [kind, name, namespace, runAction]);
 
   // RBAC objects are browse-only in Licht.
-  const kindWritable = !custom && ![
+  const { readOnly } = useCapabilities();
+  const kindWritable = !readOnly && !custom && ![
     "ServiceAccount",
     "Role",
     "ClusterRole",
     "RoleBinding",
     "ClusterRoleBinding",
   ].includes(kind);
-  const canScale = ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
-  const canRestart = ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
+  const canScale = !readOnly && !custom && ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
+  const canRestart = !readOnly && !custom && ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
 
   const getResourceStatus = (): string => {
     if (!resource) return "Unknown";
@@ -452,7 +454,7 @@ export function ResourceDrawer({
                   Logs
                 </button>
               )}
-              {kind === "Pod" && (
+              {kind === "Pod" && !readOnly && (
                 <button
                   className={`${styles.tab} ${
                     activeTab === "exec" ? styles.tabActive : ""
@@ -710,7 +712,7 @@ export function ResourceDrawer({
                 <EventsView kind={kind} name={name} namespace={namespace} />
               )}
 
-              {activeTab === "exec" && (
+              {activeTab === "exec" && !readOnly && (
                 <ExecTerminal namespace={namespace} name={name} />
               )}
             </div>

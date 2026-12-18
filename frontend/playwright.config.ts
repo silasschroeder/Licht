@@ -3,16 +3,26 @@ import { defineConfig } from "@playwright/test";
 // Serves the static export through the real Go backend against the licht-dev kind cluster.
 // Build first (`npm run build`); `make verify` does this.
 const PORT = process.env.E2E_PORT || "18080";
+const RO_PORT = String(Number(PORT) + 1);
 
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   retries: 0,
   use: { baseURL: `http://localhost:${PORT}`, colorScheme: "dark" },
-  webServer: {
-    command: `cd ../go && go build -o ../bin/licht . && cd .. && FRONTEND_DIR=frontend/out API_PORT=${PORT} ./bin/licht`,
-    url: `http://localhost:${PORT}/api/namespaces`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `cd ../go && go build -o ../bin/licht . && cd .. && FRONTEND_DIR=frontend/out API_PORT=${PORT} ./bin/licht`,
+      url: `http://localhost:${PORT}/api/namespaces`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      // Second instance in read-only mode (PORT+1) for e2e/readonly.spec.ts.
+      command: `cd ../go && go build -o ../bin/licht-ro . && cd .. && READ_ONLY=true FRONTEND_DIR=frontend/out API_PORT=${RO_PORT} ./bin/licht-ro`,
+      url: `http://localhost:${RO_PORT}/api/capabilities`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });
