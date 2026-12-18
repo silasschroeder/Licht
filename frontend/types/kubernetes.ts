@@ -1,6 +1,25 @@
 /** Structural fields the watch stream fills from full objects (REST summaries lack them).
  * Used by the cluster map (lib/clusterMap) to build containment and dependency edges. */
+/** Pod-spec facts the lint view needs, distilled from a full object (container names per finding, not whole specs). */
+export interface PodSpecFacts {
+  /** containers without any resource requests / limits */
+  noRequests?: string[];
+  noLimits?: string[];
+  /** containers without readiness / liveness probes */
+  noReadiness?: string[];
+  noLiveness?: string[];
+  /** "container: image" for images that are untagged or use :latest */
+  latestImages?: string[];
+  /** containers running as uid 0 (explicit) or with runAsNonRoot=false */
+  root?: string[];
+  privileged?: string[];
+}
+
 export interface StructureRefs {
+  /** lint facts from the pod spec (workloads and pods without a listed controller only) */
+  lint?: PodSpecFacts;
+  /** spec.replicas (Deployments, StatefulSets) */
+  replicas?: number;
   /** controller owner (pods: ReplicaSet/StatefulSet/DaemonSet/Job/Node; ReplicaSets: Deployment; Jobs: CronJob) */
   ownerKind?: string;
   ownerName?: string;
@@ -163,6 +182,7 @@ export interface Job extends StructureRefs {
 }
 
 export interface CronJob {
+  lint?: PodSpecFacts;
   name: string;
   namespace: string;
   schedule: string;
