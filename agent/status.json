@@ -5,18 +5,18 @@
     "deadline": "2026-12-18T15:28:00Z",
     "budgetUsd": 800,
     "spentUsd": 164,
-    "updatedAt": "2026-12-18T15:14:39.142Z",
+    "updatedAt": "2026-12-18T15:17:11.919Z",
     "pushOk": true,
-    "notice": "Wrap-up (user feedback 15:08Z): finishing by ~15:28Z, writing docs/RUN_REPORT.md."
+    "notice": "Run finished ~15:22Z (user cut). See docs/RUN_REPORT.md. Open: agent/ai-prompt needs security-review + verify before merge."
   },
   "agents": [
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Merged cycle 4 into integration (VERIFY PASS); next B-020 real-provider eval",
+      "task": "Run finished: report docs/RUN_REPORT.md; integration VERIFY PASS",
       "branch": "agent/integration",
-      "status": "running",
-      "lastActivity": "2026-12-18T15:05:15.623Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T15:17:11.775Z"
     },
     {
       "name": "builder-ai",
@@ -237,18 +237,18 @@
     {
       "name": "qa-final-4",
       "role": "qa-final-4",
-      "task": "B-032 post-merge sweep (agent/qa-final)",
+      "task": "B-032 sweep: no regressions, 1 contrast fix; merged (VERIFY PASS)",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T15:05:48.409Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T15:17:11.631Z"
     },
     {
       "name": "builder-ai-4",
       "role": "builder-ai-4",
-      "task": "B-020 follow-up: generic prompt/parser fixes, 1 real re-run (agent/ai-prompt)",
+      "task": "agent/ai-prompt d94ace0 pushed (mock 8/8), unmerged: needs review",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T15:13:43.820Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T15:17:11.702Z"
     }
   ],
   "verify": [
@@ -690,6 +690,64 @@
           "detail": "0s"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T15:16:55.271Z",
+      "commit": "b7d0f7f",
+      "branch": "agent/merge-final",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "10s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "101s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "5s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "0s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "PASS",
+          "detail": "0s"
+        }
+      ]
     }
   ],
   "perf": [
@@ -963,6 +1021,11 @@
       "ts": "2026-12-18T15:14:39.142Z",
       "who": "orchestrator",
       "text": "Final report docs/RUN_REPORT.md written"
+    },
+    {
+      "ts": "2026-12-18T15:17:11.919Z",
+      "who": "orchestrator",
+      "text": "B-032 merged (VERIFY PASS). Run finished; agent/ai-prompt left for review."
     }
   ]
 }

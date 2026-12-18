@@ -133,5 +133,13 @@
     "text": "reduce the time to 20 minutes. Finish up what needs finishing",
     "status": "ack",
     "reply": "Ack 15:17Z: no new work. Running agents told to push within 5 min; final report docs/RUN_REPORT.md and push by ~15:28Z. Unverified branches stay unmerged and are listed in the report."
+  },
+  {
+    "id": "F-1797607028307bdef",
+    "ts": "2026-12-18T15:17:08.307Z",
+    "target": "agent:orchestrator",
+    "type": "comment",
+    "text": "check final unmerged branches for past commits. If they are unnecessary discard them. I want to end up with 4 branches: main, v1.0, v1.1, + the ai branch",
+    "status": "new"
   }
 ]

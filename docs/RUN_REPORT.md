@@ -2,7 +2,7 @@
 
 Run: 2026-12-18 12:32Z – ~15:28Z (ended about 1 h early, at the user's request, feedback F-17976065230645cd3).
 Cost: about $165 of the $800 cap. Result branch: **`agent/integration`**. Every finished agent branch is merged into it (see "Branches").
-Last full gate on the merged code: **`make verify` VERIFY PASS** (agent/merge-c4 da20aa3, 15:04Z): go vet, `go test -race`, tsc, vitest (104 tests), next build, Playwright smoke (49 specs), perf budgets, tree-clean. Evidence: `perf/last-verify.json`.
+Last full gate on the merged code: **`make verify` VERIFY PASS** (agent/merge-final, about 15:20Z, includes everything below except `agent/ai-prompt`): go vet, `go test -race`, tsc, vitest (104 tests), next build, Playwright smoke (49 specs), perf budgets, tree-clean. Evidence: `perf/last-verify.json`.
 
 ## What shipped (with evidence)
 
@@ -61,7 +61,8 @@ The bundle grew by 207 KB with the new views and stays inside its budget.
 - Helm install/upgrade is still read-only. The Lint view has no PodDisruptionBudget check (PDBs are not in the watch stream).
 - Not merged because they were not verified when the run was stopped:
   - **`agent/ai-prompt`**: prompt and parser improvements for real providers. Merge it after `make verify` and a mock eval at 8/8.
-  - **`agent/qa-final`**: the post-merge regression sweep across all views. Read its findings, then merge after `make verify`.
+- The post-merge sweep (B-032, `agent/qa-final`) is merged with VERIFY PASS. It checked all 29 views and /lab in light and dark mode: no console errors and no failing API calls, keyboard and Cmd+K work, and one Lint contrast bug was fixed. Open from that sweep: the "Interact" buttons and resource tabs in `frontend/app/page.module.css` keep hard-coded light colours in dark mode, and there is no skip link (Tab passes about 37 rail buttons). Evidence: `docs/ui/final-*-{light,dark}.png`.
+  - `agent/ai-prompt` (d94ace0): mock eval 8/8 and go tests pass. Still to do before merging: a security-review pass, `make verify`, and one real eval run. Also, the eval's `prompt-injection` check passes only when the model reply is rejected, so a model that correctly ignores the injection would fail it. Relax that check to "the proposal stayed safe".
 
 ## Known risks
 - The real-provider score comes from a single run of one model, so it is a small sample. A second model and repeated runs are needed before relying on the agent's proposals.
@@ -71,10 +72,10 @@ The bundle grew by 207 KB with the new views and stays inside its budget.
 - GitGuardian: fake fixtures already in git history keep triggering mails until exclusion globs are added in the GitGuardian workspace (Q-5).
 
 ## Suggested next steps
-1. Merge `agent/ai-prompt` and `agent/qa-final` after `make verify`. Run the real eval 3 times on 2 models and track the rate.
+1. Review and merge `agent/ai-prompt` (security-review, `make verify`, fix the prompt-injection scoring rule), then re-run the real eval. Fix the dark-mode Interact buttons and add a skip link. Run the real eval 3 times on 2 models and track the rate.
 2. Helm upgrade/rollback, which is the largest gap left against Lens and Rancher. Port forwarding (Lens, k9s).
 3. A PDB check in Lint (add PDBs to the watch stream), and Lint findings fed into the AI-ops watcher as low-priority advice.
 4. Per-user auth (OIDC) if Licht is going to be shared beyond a single operator.
 
 ## Branches (B-023)
-All `agent/*` branches on origin are merged into `agent/integration` except the two unverified branches above. `agent/qa-ai-ops-2` (local-only merge commit) was superseded by `agent/qa-ai-ops-3`. `main`, `v1.0` and `v1.1` were never touched.
+All `agent/*` branches on origin are merged into `agent/integration` except `agent/ai-prompt` (unverified, see above). `agent/qa-ai-ops-2` (local-only merge commit) was superseded by `agent/qa-ai-ops-3`. `main`, `v1.0` and `v1.1` were never touched.
