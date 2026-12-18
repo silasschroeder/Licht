@@ -5,10 +5,12 @@ import {
   AuditEntry,
   Incident,
   OpsSettings,
+  OpsSettingsView,
   Proposal,
   approveLabel,
   canApprove,
   diffStats,
+  groupPermissions,
   opsApi,
   parseDiff,
   toggleAction,
@@ -43,7 +45,7 @@ function ago(ts: string): string {
 export function OpsAgent() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
-  const [settings, setSettings] = useState<OpsSettings | null>(null);
+  const [settings, setSettings] = useState<OpsSettingsView | null>(null);
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
@@ -307,12 +309,78 @@ export function OpsAgent() {
                   })}
                 </div>
               </fieldset>
+              <PermissionMatrix settings={settings} />
             </>
           )}
         </section>
       </div>
     </div>
   );
+}
+
+const ACTION_TITLE: Record<string, string> = {
+  patch: "Patch",
+  create: "Create",
+  delete: "Delete",
+  restore: "Roll back",
+};
+
+// PermissionMatrix shows, per agent action and kind, the three caps that must
+// all allow it: your settings, the install's ops.verbs, and real RBAC.
+function PermissionMatrix({ settings }: { settings: OpsSettingsView }) {
+  const groups = groupPermissions(settings.permissions);
+  if (groups.length === 0) return null;
+  const cell = (ok: boolean, yes: string, no: string) => (
+    <td className={ok ? styles.permYes : styles.permNo}>
+      <span aria-hidden>{ok ? "✓" : "✕"}</span>
+      <span className={styles.srOnly}>{ok ? yes : no}</span>
+    </td>
+  );
+  return (
+    <div className={styles.permBlock} data-testid="ops-permissions">
+      <h4 className={styles.legend}>Effective permissions</h4>
+      <p className={styles.small}>
+        A change is possible only when your settings, the install&apos;s <code>ops.verbs</code> and the
+        ServiceAccount&apos;s RBAC all allow it. RBAC is checked cluster-wide here and again for the exact
+        namespace before every write.
+      </p>
+      <table className={styles.permTable}>
+        <thead>
+          <tr>
+            <th scope="col">Change</th>
+            <th scope="col" title="Allowed changes above (rollback is always on)">Settings</th>
+            <th scope="col" title="Helm value ops.verbs (OPS_VERBS)">Install</th>
+            <th scope="col" title="SelfSubjectAccessReview for Licht's ServiceAccount">RBAC</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        {groups.map((g) => (
+          <tbody key={g.action}>
+            {g.rows.map((p, i) => (
+              <tr key={p.kind} className={p.effective ? undefined : styles.permRowOff}>
+                <th scope="row">
+                  {i === 0 && <span className={styles.permAction}>{ACTION_TITLE[g.action] || g.action}</span>}
+                  <span className={styles.permKind}>
+                    {p.kind} <span className={styles.permVerb}>{p.verb}</span>
+                  </span>
+                </th>
+                {cell(p.enabled, "enabled", "disabled")}
+                {cell(p.granted, "granted", "not granted")}
+                {cell(p.rbac, "permitted", "not permitted")}
+                <td className={p.effective ? styles.permOk : styles.permBlocked} title={p.reason}>
+                  {p.effective ? "Allowed" : p.reason ? capitalise(p.reason) : "Blocked"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  );
+}
+
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function entryTitle(e: AuditEntry): string {
@@ -359,7 +427,10 @@ function ProposalView({
   const stats = diffStats(lines);
   const hasWrite = p.action !== "none";
   const gates = [
-    { ok: !p.validationError, label: "Passes the action allowlist", detail: p.validationError },
+    { ok: !p.validationError || !!p.rbacDenied, label: "Passes the action allowlist", detail: p.validationError },
+    ...(p.rbacDenied
+      ? [{ ok: false, label: "Licht's ServiceAccount may do this", detail: p.validationError }]
+      : []),
     { ok: hasWrite ? p.dryRunOk : false, label: "Server dry-run succeeded", detail: p.dryRunError },
     { ok: p.diff.trim() !== "", label: "Diff shown below" },
   ];
@@ -438,7 +509,15 @@ function ProposalView({
           </>
         )}
         {p.status === "info" && <span className={styles.small}>No automatic fix. Follow the explanation above.</span>}
-        {p.status === "blocked" && <span className={styles.small}>This fix is blocked and cannot be applied.</span>}
+        {p.status === "blocked" && !p.rbacDenied && (
+          <span className={styles.small}>This fix is blocked and cannot be applied.</span>
+        )}
+        {p.status === "blocked" && p.rbacDenied && (
+          <span className={styles.rbacDenied} data-testid="ops-rbac-denied">
+            Not permitted by RBAC. A cluster admin must grant this verb to Licht&apos;s ServiceAccount (and to{" "}
+            <code>ops.verbs</code>) before it can be approved or applied automatically.
+          </span>
+        )}
         {p.status === "failed" && <span className={styles.small}>The dry-run failed, so this fix cannot be applied.</span>}
         {p.status === "applied" && <span className={styles.small}>Applied. Roll it back from the audit log.</span>}
         {p.status === "rejected" && <span className={styles.small}>Rejected.</span>}

@@ -556,3 +556,107 @@
     border-bottom: 1px solid var(--surface-border);
   }
 }
+
+/* Effective permissions: three caps per agent change, all must pass. */
+.permBlock {
+  border-top: 1px solid var(--surface-border);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.permTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.permTable thead th {
+  font-weight: 600;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  text-align: center;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--surface-border-strong);
+}
+
+.permTable thead th:first-child,
+.permTable thead th:last-child {
+  text-align: left;
+}
+
+.permTable tbody + tbody tr:first-child > * {
+  border-top: 1px solid var(--surface-border);
+}
+
+.permTable tbody th,
+.permTable td {
+  padding: var(--space-1) var(--space-2);
+  vertical-align: top;
+  font-weight: 400;
+  text-align: left;
+}
+
+.permAction {
+  display: block;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.permKind {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.permVerb {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.permTable .permYes,
+.permTable .permNo {
+  text-align: center;
+  font-weight: 600;
+}
+
+.permYes {
+  color: var(--status-running);
+}
+
+.permNo {
+  color: var(--status-failed);
+}
+
+.permOk {
+  color: var(--status-running);
+}
+
+.permBlocked {
+  color: var(--text-secondary);
+}
+
+.permRowOff .permKind {
+  color: var(--text-tertiary);
+}
+
+.rbacDenied {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--status-failed-bg);
+  border-left: 3px solid var(--status-failed);
+  color: var(--text-primary);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
