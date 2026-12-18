@@ -1,0 +1,19 @@
+{
+  "run": { "cycle": 1, "startedAt": "2026-12-18T12:32:00Z", "deadline": "2026-12-18T16:32:00Z", "budgetUsd": 800, "spentUsd": 1, "updatedAt": "2026-12-18T12:34:00Z", "pushOk": true, "notice": "" },
+  "agents": [
+    { "name": "orchestrator", "role": "orchestrator", "task": "Foundation: kubeconfig, Makefile, skills, kind env", "branch": "agent/foundation", "status": "running", "lastActivity": "2026-12-18T12:34:00Z" },
+    { "name": "builder-parity", "role": "builder-parity", "task": "B-002 parity matrix research", "branch": "agent/parity-matrix", "status": "running", "lastActivity": "2026-12-18T12:32:30Z" },
+    { "name": "ui-researcher", "role": "ui-researcher", "task": "B-003 UI research doc", "branch": "agent/ui-research", "status": "running", "lastActivity": "2026-12-18T12:32:30Z" }
+  ],
+  "verify": [],
+  "perf": [],
+  "parity": { "covered": 0, "total": 0 },
+  "aiEval": [],
+  "uiDecisions": [],
+  "openQuestions": [
+    { "id": "Q1", "text": "A pre-existing kind cluster named 'licht' (no dash) exists; it is not touched. All work uses 'licht-dev'.", "default": "leave it alone" }
+  ],
+  "activity": [
+    { "ts": "2026-12-18T12:32:00Z", "who": "orchestrator", "text": "Cycle 1 started; pushed agent/integration" }
+  ]
+}
