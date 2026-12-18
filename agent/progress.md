@@ -31,3 +31,9 @@
 - TRAP (14:10Z): never `git checkout -- agent/feedback.json`; the dashboard writes user feedback there live. One entry was lost and re-added by hand.
 - 14:12Z Merged into integration: agent/qa-parity-3 (B-021), agent/qa-ui-integrate (B-017, B-025), agent/qa-ai-ops-3 (B-006/007/008, mock eval 8/8, 5 extra security fixes). Fixed flaky drain e2e (picks populated kwok node). Dispatched qa-rbac (B-019), builder-ui (B-026), builder-hardening (B-027/B-028).
 - 14:30Z Merged B-026 (treemap only) and B-019 (SSAR verb cap) — VERIFY PASS. B-027/B-028 and B-018 in QA. Trap: Docker Desktop restarted once (~14:15Z); kind recovered with data.
+
+## Cycle 4 (14:36Z)
+- Previous-cycle agents ended with the cycle. WIP checkpointed (qa-hardening 62da83c) and pushed agent/{parity-apps,qa-ai-ops-persist,qa-hardening}; their locked worktrees removed.
+- Dispatched: qa-persist-4 (B-018, opus), qa-hardening-4 (B-027/028), qa-apps-4 (B-029 -> agent/qa-parity-apps), builder-lint-4 (B-030 cluster lint -> agent/parity-lint).
+- B-023 status 14:40Z: all agent/* merged except the four in flight (ai-ops-persist/qa-ai-ops-persist, hardening/qa-hardening, parity-apps/qa-parity-apps, parity-lint). agent/qa-ai-ops-2 = superseded by qa-ai-ops-3 (only an unfinished merge commit).
+- B-020 plan: proxy offers OpenAI-compatible /openai/v1 (gpt-4.1 etc.); run real eval after qa-persist-4 finishes (ai-eval reseeds licht-faults, must not run concurrently).
