@@ -4,12 +4,58 @@ import (
 	"bufio"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
+	"time"
 
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
+
+// logOptionsFromQuery validates the optional log params: previous=true,
+// timestamps=true, since=<duration like 5m|1h; empty/all = no limit>,
+// tail=<1..maxTail|all> (default 500). A previous container's log is finished,
+// so it is not followed.
+func logOptionsFromQuery(q url.Values) (*v1.PodLogOptions, error) {
+	const maxTail = 100000
+	opts := &v1.PodLogOptions{Follow: true}
+	for _, k := range []string{"previous", "timestamps"} {
+		if v := q.Get(k); v != "" && v != "true" && v != "false" {
+			return nil, fmt.Errorf("invalid %s: %q", k, v)
+		}
+	}
+	opts.Previous = q.Get("previous") == "true"
+	opts.Timestamps = q.Get("timestamps") == "true"
+	opts.Follow = !opts.Previous
+
+	if v := q.Get("since"); v != "" && v != "all" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d < time.Second || d > 30*24*time.Hour {
+			return nil, fmt.Errorf("invalid since: %q (use 1s..720h, e.g. 5m)", v)
+		}
+		secs := int64(d / time.Second)
+		opts.SinceSeconds = &secs
+	}
+
+	tail := int64(500)
+	switch v := q.Get("tail"); v {
+	case "":
+	case "all":
+		tail = -1
+	default:
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 1 || n > maxTail {
+			return nil, fmt.Errorf("invalid tail: %q (use 1..%d or all)", v, maxTail)
+		}
+		tail = n
+	}
+	if tail > 0 {
+		opts.TailLines = &tail
+	}
+	return opts, nil
+}
 
 // StreamPodLogs follows a pod container's logs and streams them as SSE.
 // GET /api/pods/logs?namespace=<ns>&name=<pod>&container=<name>
@@ -25,6 +71,12 @@ func StreamPodLogs(client kubernetes.Interface) http.HandlerFunc {
 			http.Error(w, "missing namespace or name", http.StatusBadRequest)
 			return
 		}
+		opts, err := logOptionsFromQuery(q)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		opts.Container = container // "" = first container
 
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
@@ -37,12 +89,7 @@ func StreamPodLogs(client kubernetes.Interface) http.HandlerFunc {
 			return
 		}
 
-		tailLines := int64(500)
-		req := client.CoreV1().Pods(ns).GetLogs(name, &v1.PodLogOptions{
-			Container: container, // "" = first container, which is what we want
-			Follow:    true,
-			TailLines: &tailLines,
-		})
+		req := client.CoreV1().Pods(ns).GetLogs(name, opts)
 
 		stream, err := req.Stream(ctx)
 		if err != nil {

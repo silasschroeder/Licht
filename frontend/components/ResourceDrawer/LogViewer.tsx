@@ -17,6 +17,10 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
   const [follow, setFollow] = useState(true);
   const [wrap, setWrap] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previous, setPrevious] = useState(false);
+  const [timestamps, setTimestamps] = useState(false);
+  const [since, setSince] = useState("all");
+  const [tail, setTail] = useState("500");
 
   const outputRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(follow);
@@ -55,6 +59,10 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
 
     const params = new URLSearchParams({ namespace, name });
     if (container) params.set("container", container);
+    if (previous) params.set("previous", "true");
+    if (timestamps) params.set("timestamps", "true");
+    if (since !== "all") params.set("since", since);
+    params.set("tail", tail);
     const es = new EventSource(`${API_BASE}/api/pods/logs?${params}`);
 
     es.addEventListener("log", (ev) => {
@@ -71,6 +79,8 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     });
     es.addEventListener("error", (ev) => {
       const data = (ev as MessageEvent).data;
+      // A non-following (previous) stream ends by closing; do not reconnect.
+      if (previous && !data) es.close();
       if (data) {
         try {
           setError(JSON.parse(data));
@@ -81,7 +91,7 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     });
 
     return () => es.close();
-  }, [namespace, name, container]);
+  }, [namespace, name, container, previous, timestamps, since, tail]);
 
   // Auto-scroll to bottom while following.
   useEffect(() => {
@@ -105,6 +115,17 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     setFollow(true);
   };
 
+  const download = () => {
+    const url = URL.createObjectURL(
+      new Blob([lines.join("\n") + "\n"], { type: "text/plain" })
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${name}${container ? `-${container}` : ""}${previous ? "-previous" : ""}.log`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className={styles.logsPane}>
       <div className={styles.toolbar}>
@@ -122,6 +143,50 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
             ))}
           </select>
         )}
+        <button
+          className={`${styles.toggle} ${previous ? styles.toggleOn : ""}`}
+          onClick={() => setPrevious((p) => !p)}
+          title="Logs of the previous (crashed/restarted) container instance"
+        >
+          previous
+        </button>
+        <button
+          className={`${styles.toggle} ${timestamps ? styles.toggleOn : ""}`}
+          onClick={() => setTimestamps((t) => !t)}
+        >
+          timestamps
+        </button>
+        <select
+          className={styles.select}
+          value={since}
+          onChange={(e) => setSince(e.target.value)}
+          aria-label="Since"
+        >
+          <option value="all">since: all</option>
+          <option value="5m">last 5m</option>
+          <option value="15m">last 15m</option>
+          <option value="1h">last 1h</option>
+          <option value="6h">last 6h</option>
+        </select>
+        <select
+          className={styles.select}
+          value={tail}
+          onChange={(e) => setTail(e.target.value)}
+          aria-label="Tail lines"
+        >
+          {["100", "500", "1000", "5000", "all"].map((t) => (
+            <option key={t} value={t}>
+              {t === "all" ? "all lines" : `tail ${t}`}
+            </option>
+          ))}
+        </select>
+        <button
+          className={styles.toggle}
+          onClick={download}
+          disabled={lines.length === 0}
+        >
+          download
+        </button>
         <button
           className={`${styles.toggle} ${wrap ? styles.toggleOn : ""}`}
           onClick={() => setWrap((w) => !w)}

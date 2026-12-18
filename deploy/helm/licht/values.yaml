@@ -25,6 +25,11 @@ serviceAccount:
   create: true
   name: ""
 
+# Read-only mode: the API rejects every write (scale, restart, rollback, delete,
+# apply, create, exec) with 403 and the UI hides those controls. Also narrows
+# the ClusterRole to get/list/watch and drops pods/exec and */scale.
+readOnly: false
+
 rbac:
   create: true
   # Verbs granted on every managed resource type (core, apps, batch).

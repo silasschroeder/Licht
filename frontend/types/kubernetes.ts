@@ -217,6 +217,31 @@ export interface Secret {
   createdAt?: string | null;
 }
 
+export interface ServiceAccount {
+  name: string;
+  namespace: string;
+  secrets: number;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface Role {
+  name: string;
+  namespace?: string; // absent for ClusterRole
+  rules: number;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface RoleBinding {
+  name: string;
+  namespace?: string; // absent for ClusterRoleBinding
+  role: string;
+  subjects: string;
+  age: string;
+  createdAt?: string | null;
+}
+
 export interface ResourceData {
   pods: Pod[];
   services: Service[];
@@ -232,6 +257,11 @@ export interface ResourceData {
   horizontalPodAutoscalers: HorizontalPodAutoscaler[];
   configMaps: ConfigMap[];
   secrets: Secret[];
+  serviceAccounts: ServiceAccount[];
+  roles: Role[];
+  clusterRoles: Role[];
+  roleBindings: RoleBinding[];
+  clusterRoleBindings: RoleBinding[];
 }
 
 export type ResourceType =
@@ -248,7 +278,12 @@ export type ResourceType =
   | "ingresses"
   | "horizontalPodAutoscalers"
   | "configMaps"
-  | "secrets";
+  | "secrets"
+  | "serviceAccounts"
+  | "roles"
+  | "clusterRoles"
+  | "roleBindings"
+  | "clusterRoleBindings";
 
 export type ResourceItem =
   | Pod
@@ -264,4 +299,7 @@ export type ResourceItem =
   | Ingress
   | HorizontalPodAutoscaler
   | ConfigMap
-  | Secret;
+  | Secret
+  | ServiceAccount
+  | Role
+  | RoleBinding;

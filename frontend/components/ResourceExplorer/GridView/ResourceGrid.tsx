@@ -98,6 +98,11 @@ function getResourceKind(type: ResourceType): string {
     horizontalPodAutoscalers: "HorizontalPodAutoscaler",
     configMaps: "ConfigMap",
     secrets: "Secret",
+    serviceAccounts: "ServiceAccount",
+    roles: "Role",
+    clusterRoles: "ClusterRole",
+    roleBindings: "RoleBinding",
+    clusterRoleBindings: "ClusterRoleBinding",
   };
   return kindMap[type] || "Resource";
 }
@@ -134,7 +139,7 @@ export function ResourceCard({
   const handleYaml = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      onYamlClick(kind, namespace, resource.name);
+      onYamlClick(kind, namespace ?? null, resource.name);
     },
     [kind, namespace, resource.name, onYamlClick]
   );

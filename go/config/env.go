@@ -9,6 +9,9 @@ type Config struct {
 	APIPort  string
 	LogLevel string
 
+	// ReadOnly (READ_ONLY=true) rejects every mutating API call with 403.
+	ReadOnly bool
+
 	// AI assistant (optional; off unless AI_ENABLED=true and a base URL + model
 	// are set). Any OpenAI-compatible endpoint works — cloud or local.
 	AIEnabled   bool
@@ -26,6 +29,7 @@ func Load() (*Config, error) {
 	return &Config{
 		APIPort:     getEnvOrDefault("API_PORT", "8080"),
 		LogLevel:    getEnvOrDefault("LOG_LEVEL", "info"),
+		ReadOnly:    os.Getenv("READ_ONLY") == "true",
 		AIEnabled:   os.Getenv("AI_ENABLED") == "true",
 		AIBaseURL:   getEnvOrDefault("AI_BASE_URL", ""),
 		AIModel:     getEnvOrDefault("AI_MODEL", ""),

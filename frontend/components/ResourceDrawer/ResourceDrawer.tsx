@@ -1,5 +1,7 @@
 "use client";
 
+import { RolloutHistory } from "./RolloutHistory";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -284,8 +286,17 @@ export function ResourceDrawer({
     });
   }, [kind, name, namespace, runAction]);
 
-  const canScale = ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
-  const canRestart = ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
+  // RBAC objects are browse-only in Licht.
+  const { readOnly } = useCapabilities();
+  const kindWritable = !readOnly && ![
+    "ServiceAccount",
+    "Role",
+    "ClusterRole",
+    "RoleBinding",
+    "ClusterRoleBinding",
+  ].includes(kind);
+  const canScale = !readOnly && ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
+  const canRestart = !readOnly && ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
 
   const getResourceStatus = (): string => {
     if (!resource) return "Unknown";
@@ -374,13 +385,15 @@ export function ResourceDrawer({
                   Restart
                 </button>
               )}
-              <button
-                className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-                onClick={handleDelete}
-                disabled={actionBusy}
-              >
-                Delete
-              </button>
+              {kindWritable && (
+                <button
+                  className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+                  onClick={handleDelete}
+                  disabled={actionBusy}
+                >
+                  Delete
+                </button>
+              )}
             </div>
             {actionError && <div className={styles.actionError}>{actionError}</div>}
 
@@ -420,7 +433,7 @@ export function ResourceDrawer({
                   Logs
                 </button>
               )}
-              {kind === "Pod" && (
+              {kind === "Pod" && !readOnly && (
                 <button
                   className={`${styles.tab} ${
                     activeTab === "exec" ? styles.tabActive : ""
@@ -548,6 +561,13 @@ export function ResourceDrawer({
                           </div>
                         </div>
                       </div>
+                      {namespace && (
+                        <RolloutHistory
+                          namespace={namespace}
+                          name={name}
+                          onRolledBack={onClose}
+                        />
+                      )}
                     </>
                   )}
 
@@ -610,13 +630,15 @@ export function ResourceDrawer({
                       </button>
                     </div>
                     <div className={styles.yamlActions}>
-                      <button
-                        className={styles.yamlActionButton}
-                        onClick={() => setIsEditing(!isEditing)}
-                        title={isEditing ? "Cancel edit" : "Edit"}
-                      >
-                        <EditIcon />
-                      </button>
+                      {kindWritable && (
+                        <button
+                          className={styles.yamlActionButton}
+                          onClick={() => setIsEditing(!isEditing)}
+                          title={isEditing ? "Cancel edit" : "Edit"}
+                        >
+                          <EditIcon />
+                        </button>
+                      )}
                       <button
                         className={styles.yamlActionButton}
                         onClick={handleCopy}
@@ -665,7 +687,7 @@ export function ResourceDrawer({
                 <EventsView kind={kind} name={name} namespace={namespace} />
               )}
 
-              {activeTab === "exec" && (
+              {activeTab === "exec" && !readOnly && (
                 <ExecTerminal namespace={namespace} name={name} />
               )}
             </div>

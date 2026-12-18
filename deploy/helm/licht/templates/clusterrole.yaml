@@ -1,4 +1,5 @@
 {{- if .Values.rbac.create -}}
+{{- $verbs := ternary (list "get" "list" "watch") .Values.rbac.verbs .Values.readOnly -}}
 # Cluster-wide access to the resource types Licht manages.
 #
 # WARNING: this grants read AND write (including create/delete) on these types
@@ -15,31 +16,42 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [pods, nodes, namespaces, services, configmaps, secrets, events, persistentvolumeclaims, persistentvolumes]
-    verbs: {{ .Values.rbac.verbs | toJson }}
+    verbs: {{ $verbs | toJson }}
   # Pod logs are a subresource with their own RBAC; always read-only.
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]
+  {{- if not .Values.readOnly }}
   # Exec opens an interactive shell; it is a create on the subresource.
   - apiGroups: [""]
     resources: [pods/exec]
     verbs: [create]
+  {{- end }}
   - apiGroups: ["apps"]
     resources: [deployments, replicasets, statefulsets, daemonsets]
-    verbs: {{ .Values.rbac.verbs | toJson }}
+    verbs: {{ $verbs | toJson }}
+  {{- if not .Values.readOnly }}
   # Scale is a subresource; the UI's scale action patches it.
   - apiGroups: ["apps"]
     resources: [deployments/scale, replicasets/scale, statefulsets/scale]
     verbs: [get, update, patch]
+  {{- end }}
   - apiGroups: ["batch"]
     resources: [jobs, cronjobs]
-    verbs: {{ .Values.rbac.verbs | toJson }}
+    verbs: {{ $verbs | toJson }}
   - apiGroups: ["networking.k8s.io"]
     resources: [ingresses]
-    verbs: {{ .Values.rbac.verbs | toJson }}
+    verbs: {{ $verbs | toJson }}
   - apiGroups: ["autoscaling"]
     resources: [horizontalpodautoscalers]
-    verbs: {{ .Values.rbac.verbs | toJson }}
+    verbs: {{ $verbs | toJson }}
+  # RBAC browsing is strictly read-only, independent of rbac.verbs.
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    verbs: [get, list, watch]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: [roles, clusterroles, rolebindings, clusterrolebindings]
+    verbs: [get, list, watch]
   # Pod metrics (CPU/memory) via metrics-server; always read-only.
   - apiGroups: ["metrics.k8s.io"]
     resources: [pods, nodes]
