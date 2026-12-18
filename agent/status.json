@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T14:10:43.035Z",
+    "updatedAt": "2026-12-18T14:12:02.097Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -362,6 +362,64 @@
           "detail": "0s"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T14:11:53.632Z",
+      "commit": "e520dd2",
+      "branch": "agent/integration",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "8s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "92s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "6s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "0s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "PASS",
+          "detail": "0s"
+        }
+      ]
     }
   ],
   "perf": [
@@ -573,6 +631,11 @@
       "ts": "2026-12-18T14:10:43.035Z",
       "who": "orchestrator",
       "text": "Merged qa-parity-3 (B-021), qa-ui-integrate (B-017/B-025), qa-ai-ops-3 (B-006/7/8) into integration; verify running"
+    },
+    {
+      "ts": "2026-12-18T14:12:02.097Z",
+      "who": "orchestrator",
+      "text": "VERIFY PASS on integration after 3 merges (10/10 checks)"
     }
   ]
 }
