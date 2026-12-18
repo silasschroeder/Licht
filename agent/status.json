@@ -1,23 +1,23 @@
 {
   "run": {
-    "cycle": 10,
+    "cycle": 12,
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T15:28:00Z",
     "budgetUsd": 800,
     "spentUsd": 164,
-    "updatedAt": "2026-12-18T15:25:41Z",
+    "updatedAt": "2026-12-18T15:26:59Z",
     "pushOk": true,
     "notice": "Everything is merged into agent/integration (VERIFY PASS). Local branches are cleaned up. ACTION FOR USER: the guard blocks deleting remote branches. Run once from the repo: git push origin --delete $(git for-each-ref --format=\"%(refname:lstrip=3)\" refs/remotes/origin/agent | grep -v \"^integration$\" | sed \"s|^|agent/|\")",
-    "updated": "2026-12-18T15:25:59Z"
+    "updated": "2026-12-18T15:26:59Z"
   },
   "agents": [
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 7: run finished, no new feedback, no new work",
+      "task": "Cycle 12: run finished, no new feedback, no new work",
       "branch": "agent/integration",
       "status": "done",
-      "lastActivity": "2026-12-18T15:24:55.000Z"
+      "lastActivity": "2026-12-18T15:26:59Z"
     },
     {
       "name": "builder-ai",
@@ -166,25 +166,25 @@
     {
       "name": "qa-hardening",
       "role": "qa-perf",
-      "task": "QA B-027/B-028 on agent/qa-hardening",
+      "task": "QA B-027/B-028 on agent/qa-hardening (merged in cycle 4)",
       "branch": "agent/qa-hardening",
-      "status": "running",
+      "status": "done",
       "lastActivity": "2026-12-18T14:18:42.459Z"
     },
     {
       "name": "qa-persist",
       "role": "qa-perf",
-      "task": "QA B-018 on agent/qa-ai-ops-persist",
+      "task": "QA B-018 on agent/qa-ai-ops-persist (merged in cycle 4)",
       "branch": "agent/qa-ai-ops-persist",
-      "status": "running",
+      "status": "done",
       "lastActivity": "2026-12-18T14:26:12.707Z"
     },
     {
       "name": "builder-parity-apps",
       "role": "builder-parity",
-      "task": "B-029 Apps grouping on agent/parity-apps",
+      "task": "B-029 Apps grouping on agent/parity-apps (merged in cycle 4)",
       "branch": "agent/parity-apps",
-      "status": "running",
+      "status": "done",
       "lastActivity": "2026-12-18T14:26:37.101Z"
     },
     {
