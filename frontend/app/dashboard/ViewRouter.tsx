@@ -85,6 +85,14 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         </ul>
       )}
 
+      {isResourceKind && s.unavailable?.[activeView] !== undefined && (
+        <div className={styles.permNote} role="status" data-testid="no-permission-note">
+          No permission to list {viewTitle(activeView, s.crds).toLowerCase()}
+          {s.unavailable[activeView] ? ` (HTTP ${s.unavailable[activeView]})` : ""}. This
+          view is empty because the cluster did not allow it, not because none exist.
+        </div>
+      )}
+
       {isResourceKind && (
         <ResourceExplorer
           resourceType={activeView as ResourceType}

@@ -15,8 +15,18 @@ describe("loadCapabilities", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back to writable defaults when the endpoint fails", async () => {
+  it("treats a failed response as unknown (writes hidden) and does not cache it", async () => {
     globalThis.fetch = vi.fn(() => Promise.reject(new Error("down")));
-    expect((await loadCapabilities()).readOnly).toBe(false);
+    const bad = await loadCapabilities();
+    expect(bad).toMatchObject({ known: false, readOnly: true });
+
+    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 500 } as Response));
+    expect((await loadCapabilities()).known).toBe(false);
+
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve({ readOnly: false }) } as Response)
+    );
+    const good = await loadCapabilities();
+    expect(good).toMatchObject({ known: true, readOnly: false });
   });
 });

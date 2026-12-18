@@ -87,7 +87,7 @@
 }
 
 .error {
-  color: #e5484d;
+  color: var(--status-failed);
   font-size: var(--text-sm);
   margin-bottom: var(--space-2);
 }
