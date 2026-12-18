@@ -47,6 +47,15 @@ resources:
 
 logLevel: info
 
+# AI-ops audit log (JSONL of every agent/user write). The root filesystem is
+# read-only, so it is written to an emptyDir mounted here. EPHEMERAL: the log
+# is lost when the pod is deleted or rescheduled. Ship container stdout or
+# replace the volume with a PVC if you need a durable audit trail. Apply is
+# refused when the log is not writable.
+auditLog:
+  mountPath: /var/lib/licht
+  sizeLimit: 64Mi
+
 # Optional AI assistant. Off by default. Works with any OpenAI-compatible
 # endpoint (OpenAI, Azure, Groq, Together, a local Ollama/LM Studio/vLLM, or a
 # proxy). The assistant explains cluster state and PROPOSES changes the user

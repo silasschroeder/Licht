@@ -27,6 +27,8 @@ spec:
           env:
             - name: LOG_LEVEL
               value: {{ .Values.logLevel | quote }}
+            - name: AUDIT_LOG
+              value: {{ printf "%s/licht-audit.jsonl" .Values.auditLog.mountPath | quote }}
             {{- if .Values.readOnly }}
             - name: READ_ONLY
               value: "true"
@@ -68,5 +70,13 @@ spec:
               port: http
             initialDelaySeconds: 5
             periodSeconds: 20
+          volumeMounts:
+            - name: audit
+              mountPath: {{ .Values.auditLog.mountPath }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        # readOnlyRootFilesystem: the AI-ops audit log needs a writable dir.
+        - name: audit
+          emptyDir:
+            sizeLimit: {{ .Values.auditLog.sizeLimit }}
