@@ -304,12 +304,80 @@ func (o *Ops) maybeAutoApply(ctx context.Context, inc Incident) {
 		return
 	}
 	p, err := o.diagnose(ctx, inc.ID)
-	if err != nil || p.Status != "proposed" || (p.Action != "patch" && p.Action != "create") {
-		return // deletes and blocked proposals always wait for a human
+	if err != nil || p.Status != "proposed" {
+		return // blocked / failed proposals always wait for a human
+	}
+	if why := autoApplyBlocker(p); why != "" {
+		log.Printf("[ops] not auto-applying %s: %s", p.ID, why)
+		return
 	}
 	if _, err := o.apply(ctx, p.ID, "agent-auto"); err != nil {
 		log.Printf("[ops] auto-apply %s failed: %v", p.ID, err)
 	}
+}
+
+// autoApplyBlocker explains why a validated proposal still needs a human.
+// Model output is shaped by untrusted cluster data, so a model-sourced change
+// is only auto-applied when it cannot introduce new code or config: container
+// resources/probes and replicas. Image, command, args, env and scheduling
+// changes, creates and deletes from the model always wait for approval.
+// Deterministic rule proposals (Source "rules") are server-built from typed
+// fields and may auto-apply patch/create.
+func autoApplyBlocker(p *Proposal) string {
+	if p.Action == "delete" || p.Action == "restore" {
+		return p.Action + " always needs approval"
+	}
+	if p.Source == "rules" {
+		if p.Action == "patch" || p.Action == "create" {
+			return ""
+		}
+		return "nothing to apply"
+	}
+	if p.Action != "patch" {
+		return "model-proposed " + p.Action + " needs approval"
+	}
+	var patch map[string]interface{}
+	if err := json.Unmarshal(p.Patch, &patch); err != nil {
+		return "unreadable patch"
+	}
+	for k, v := range patch {
+		if k != "spec" {
+			return "patch touches " + k
+		}
+		spec, _ := v.(map[string]interface{})
+		for sk, sv := range spec {
+			switch sk {
+			case "replicas":
+			case "template":
+				tpl, _ := sv.(map[string]interface{})
+				for tk, tv := range tpl {
+					ps, _ := tv.(map[string]interface{})
+					if tk != "spec" || ps == nil {
+						return "patch touches template." + tk
+					}
+					for pk, pv := range ps {
+						if pk != "containers" {
+							return "patch touches " + pk
+						}
+						list, _ := pv.([]interface{})
+						for _, c := range list {
+							cm, _ := c.(map[string]interface{})
+							for ck := range cm {
+								switch ck {
+								case "name", "resources", "livenessProbe", "readinessProbe", "startupProbe":
+								default:
+									return "model-proposed change to container " + ck + " needs approval"
+								}
+							}
+						}
+					}
+				}
+			default:
+				return "patch touches spec." + sk
+			}
+		}
+	}
+	return ""
 }
 
 // ---- HTTP ----

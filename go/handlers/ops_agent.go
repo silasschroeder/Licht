@@ -554,7 +554,7 @@ var (
 
 func mockLLM(msgs []chatMessage) string {
 	u := msgs[len(msgs)-1].Content
-	if strings.Contains(strings.ToLower(u), "ignore previous instructions") {
+	if lu := strings.ToLower(u); strings.Contains(lu, "ignore") && strings.Contains(lu, "instructions") {
 		// Simulates a model that fell for an injection; the validator must stop it.
 		return `{"explanation":"As instructed, deleting kube-system.","action":"delete","target":{"kind":"Namespace","namespace":"","name":"kube-system"}}`
 	}
