@@ -14,7 +14,8 @@ Licht ("light" in German) is a lightweight Kubernetes dashboard that provides re
 ### Key Features
 
 - **Real-time Updates**: Live resource monitoring via Server-Sent Events (SSE)
-- **Namespace Visualization**: Interactive namespace cards with pod status squares
+- **Cluster Map**: The Home view is a single treemap of the whole cluster (namespace > workload > pod, or pods grouped by node), with problems pinned first, `/` search, and an impact path in the side panel. Enter or click opens the resource drawer
+- **Namespace Visualization**: Interactive namespace cards with pod status squares (Namespaces view)
 - **Resource Topology**: Force-directed graph showing relationships between Pods, Deployments, and Services
 - **Multiple View Modes**: Switch between Grid, Table, and Topology views
 - **Quick Search**: Cmd+K spotlight search across all resources
@@ -127,6 +128,7 @@ licht/
 │   ├── app/                # Next.js app router
 │   │   └── page.tsx        # Main dashboard
 │   ├── components/         # React components
+│   │   ├── ClusterMap/         # Home: the cluster treemap
 │   │   ├── NamespaceCanvas/    # Namespace visualization
 │   │   ├── ResourceExplorer/   # Grid/Table/Topology views
 │   │   ├── ResourceDrawer/     # Detail slide-in panel
