@@ -48,6 +48,7 @@ type Proposal struct {
 	RollbackOf      string          `json:"rollbackOf,omitempty"`
 
 	restore map[string]interface{} // rollback only: pre-change object (nil = delete what was created)
+	live    map[string]interface{} // live object at preview time (auto-apply bounds checks)
 }
 
 type llmProposal struct {
@@ -181,8 +182,76 @@ func (o *Ops) preview(ctx context.Context, p *Proposal) {
 		p.Status = "failed"
 		return
 	}
-	p.Diff = unifiedDiff(displayYAML(before), displayYAML(after), "live", "proposed (dry-run)")
+	p.live = before
+	p.Diff = unifiedDiff(displayYAML(before), displayAfterYAML(after, introducedValues(p, before)), "live", "proposed (dry-run)")
+	if why := hiddenDiff(p); why != "" {
+		p.Status, p.ValidationError = "blocked", why
+		return
+	}
 	p.Status = "proposed"
+}
+
+// hiddenDiff blocks a proposal whose effect the human cannot see: an empty
+// diff, or a changed (+) line whose new value is masked. Restore proposals are
+// exempt from the mask rule: they only write back the audited pre-change
+// state, whose secret values are cluster data and must stay masked.
+func hiddenDiff(p *Proposal) string {
+	if strings.TrimSpace(p.Diff) == "" {
+		return "the proposal makes no visible change"
+	}
+	if p.Action == "restore" {
+		return ""
+	}
+	for _, l := range strings.Split(p.Diff, "\n") {
+		if strings.HasPrefix(l, "+") && !strings.HasPrefix(l, "+++") && strings.Contains(l, redacted) {
+			return "the proposal changes a value that would be shown redacted; it cannot be reviewed"
+		}
+	}
+	return ""
+}
+
+// introducedValues are the string values the proposal itself writes (patch or
+// manifest) that do not already occur anywhere in the live object. Only these
+// are shown unredacted in the diff: the human must see what is being written,
+// and they cannot be pre-existing cluster secrets (the model only ever sees a
+// redacted copy).
+func introducedValues(p *Proposal, before map[string]interface{}) map[string]bool {
+	var src []byte
+	switch p.Action {
+	case "patch":
+		src = p.Patch
+	case "create":
+		src = p.Manifest
+	default:
+		return nil
+	}
+	var v interface{}
+	if json.Unmarshal(src, &v) != nil {
+		return nil
+	}
+	out := map[string]bool{}
+	collectStrings(v, out)
+	existing := map[string]bool{}
+	collectStrings(before, existing)
+	for s := range existing {
+		delete(out, s)
+	}
+	return out
+}
+
+func collectStrings(v interface{}, out map[string]bool) {
+	switch t := v.(type) {
+	case string:
+		out[t] = true
+	case map[string]interface{}:
+		for _, c := range t {
+			collectStrings(c, out)
+		}
+	case []interface{}:
+		for _, c := range t {
+			collectStrings(c, out)
+		}
+	}
 }
 
 // restored is the live object with spec replaced by the pre-change spec.
@@ -209,6 +278,55 @@ func displayYAML(obj map[string]interface{}) string {
 	redactObject(c)
 	y, _ := yaml.Marshal(c)
 	return string(y)
+}
+
+// displayAfterYAML is displayYAML for the proposed object, except that string
+// values in keep (introduced by the proposal) are shown as written.
+func displayAfterYAML(obj map[string]interface{}, keep map[string]bool) string {
+	if obj == nil {
+		return ""
+	}
+	c := deepCopy(obj)
+	cleanObjectMap(c)
+	raw := deepCopy(c)
+	redactObject(c)
+	if len(keep) > 0 {
+		unredact(c, raw, keep)
+	}
+	y, _ := yaml.Marshal(c)
+	return string(y)
+}
+
+// unredact walks the redacted copy r alongside the raw object (same shape,
+// minus keys redaction removed) and restores masked strings found in keep.
+func unredact(r, raw interface{}, keep map[string]bool) {
+	switch t := r.(type) {
+	case map[string]interface{}:
+		rm, _ := raw.(map[string]interface{})
+		for k, c := range t {
+			if s, ok := c.(string); ok {
+				if orig, ok := rm[k].(string); ok && orig != s && keep[orig] {
+					t[k] = orig
+				}
+				continue
+			}
+			unredact(c, rm[k], keep)
+		}
+	case []interface{}:
+		rl, _ := raw.([]interface{})
+		for i, c := range t {
+			if i >= len(rl) {
+				return
+			}
+			if s, ok := c.(string); ok {
+				if orig, ok := rl[i].(string); ok && orig != s && keep[orig] {
+					t[i] = orig
+				}
+				continue
+			}
+			unredact(c, rl[i], keep)
+		}
+	}
 }
 
 // apply executes an approved proposal: re-validate, re-dry-run, require the
@@ -248,6 +366,9 @@ func (o *Ops) apply(ctx context.Context, id, actor string) (*AuditEntry, error) 
 	if !check.DryRunOK {
 		entry.DryRun = check.DryRunError
 		return fail(http.StatusUnprocessableEntity, fmt.Errorf("dry-run failed: %s", check.DryRunError))
+	}
+	if check.Status == "blocked" {
+		return fail(http.StatusUnprocessableEntity, fmt.Errorf("blocked: %s", check.ValidationError))
 	}
 	if check.Diff != p.Diff {
 		return fail(http.StatusConflict, fmt.Errorf("object changed since the diff was shown; diagnose again"))

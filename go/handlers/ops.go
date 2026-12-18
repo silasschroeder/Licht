@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/silasschroeder/licht/go/config"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/informers"
@@ -329,13 +331,27 @@ func (o *Ops) maybeAutoApply(ctx context.Context, inc Incident) {
 	}
 }
 
-var probeTiming = map[string]struct{}{"initialDelaySeconds": {}, "periodSeconds": {}, "timeoutSeconds": {}, "failureThreshold": {}, "successThreshold": {}}
+// Auto-apply bounds for model-proposed changes.
+var (
+	autoMaxFactor = int64(4)                  // new value <= 4x current
+	autoMaxMemory = resource.MustParse("8Gi") // absolute cap per container
+	autoMaxCPU    = resource.MustParse("4")   // absolute cap per container
+	probeDefaults = map[string]int64{"initialDelaySeconds": 0, "periodSeconds": 10, "timeoutSeconds": 1, "failureThreshold": 3}
+	probeMax      = map[string]int64{"initialDelaySeconds": 600, "periodSeconds": 300, "timeoutSeconds": 60, "failureThreshold": 30}
+)
 
 // autoApplyBlocker explains why a validated proposal still needs a human.
 // Model output is shaped by untrusted cluster data, so a model-sourced change
-// is only auto-applied when it cannot introduce new code or config: container
-// resources/probes and replicas. Image, command, args, env and scheduling
-// changes, creates and deletes from the model always wait for approval.
+// is only auto-applied when it is strictly relaxing and bounded, judged
+// against the live object captured at preview (p.live):
+//   - container memory/cpu limits and requests may only increase, to at most
+//     4x the current value and at most 8Gi / 4 cores; a missing current value
+//     cannot be bounded and needs a human;
+//   - probe timing (initialDelay/period/timeout/failureThreshold) may only be
+//     loosened, on a probe that already exists, within fixed caps.
+//
+// Everything else (replicas, image, command, args, env, ports, probe handlers,
+// successThreshold, scheduling, creates, deletes) waits for approval.
 // Deterministic rule proposals (Source "rules") are server-built from typed
 // fields and may auto-apply patch/create.
 func autoApplyBlocker(p *Proposal) string {
@@ -355,49 +371,143 @@ func autoApplyBlocker(p *Proposal) string {
 	if err := json.Unmarshal(p.Patch, &patch); err != nil {
 		return "unreadable patch"
 	}
+	if p.live == nil {
+		return "no live object to compare against"
+	}
 	for k, v := range patch {
 		if k != "spec" {
 			return "patch touches " + k
 		}
 		spec, _ := v.(map[string]interface{})
 		for sk, sv := range spec {
-			switch sk {
-			case "replicas":
-			case "template":
-				tpl, _ := sv.(map[string]interface{})
-				for tk, tv := range tpl {
-					ps, _ := tv.(map[string]interface{})
-					if tk != "spec" || ps == nil {
-						return "patch touches template." + tk
+			if sk != "template" {
+				return "model-proposed change to spec." + sk + " needs approval"
+			}
+			tpl, _ := sv.(map[string]interface{})
+			for tk, tv := range tpl {
+				ps, _ := tv.(map[string]interface{})
+				if tk != "spec" || ps == nil {
+					return "patch touches template." + tk
+				}
+				for pk, pv := range ps {
+					if pk != "containers" {
+						return "model-proposed change to " + pk + " needs approval"
 					}
-					for pk, pv := range ps {
-						if pk != "containers" {
-							return "patch touches " + pk
+					list, _ := pv.([]interface{})
+					for _, c := range list {
+						cm, _ := c.(map[string]interface{})
+						name, _ := cm["name"].(string)
+						cur := findContainer(p.live, name)
+						if cur == nil {
+							return "container " + name + " not found"
 						}
-						list, _ := pv.([]interface{})
-						for _, c := range list {
-							cm, _ := c.(map[string]interface{})
-							for ck := range cm {
-								switch ck {
-								case "name", "resources":
-								case "livenessProbe", "readinessProbe", "startupProbe":
-									// timing only; a new handler (path/port) needs a human
-									pr, _ := cm[ck].(map[string]interface{})
-									for pk := range pr {
-										if _, ok := probeTiming[pk]; !ok {
-											return "model-proposed probe " + pk + " change needs approval"
-										}
-									}
-								default:
-									return "model-proposed change to container " + ck + " needs approval"
-								}
+						for ck, cv := range cm {
+							var why string
+							switch ck {
+							case "name":
+							case "resources":
+								why = resourcesRelaxing(cv, cur)
+							case "livenessProbe", "readinessProbe", "startupProbe":
+								why = probeRelaxing(ck, cv, cur)
+							default:
+								why = "model-proposed change to container " + ck + " needs approval"
+							}
+							if why != "" {
+								return why
 							}
 						}
 					}
 				}
-			default:
-				return "patch touches spec." + sk
 			}
+		}
+	}
+	return ""
+}
+
+// resourcesRelaxing allows only bounded increases of cpu/memory limits/requests.
+func resourcesRelaxing(v interface{}, cur map[string]interface{}) string {
+	res, ok := v.(map[string]interface{})
+	if !ok {
+		return "resources must be an object"
+	}
+	for section, sv := range res {
+		if section != "limits" && section != "requests" {
+			return "model-proposed change to resources." + section + " needs approval"
+		}
+		vals, ok := sv.(map[string]interface{})
+		if !ok {
+			return "resources." + section + " must be an object"
+		}
+		for name, raw := range vals {
+			if name != "cpu" && name != "memory" {
+				return "model-proposed change to " + section + "." + name + " needs approval"
+			}
+			str, ok := raw.(string)
+			if !ok {
+				if n, isNum := raw.(float64); isNum {
+					str = strconv.FormatFloat(n, 'f', -1, 64)
+				} else {
+					return section + "." + name + " removal or non-quantity needs approval"
+				}
+			}
+			next, err := resource.ParseQuantity(str)
+			if err != nil {
+				return section + "." + name + " is not a quantity"
+			}
+			curStr := fmt.Sprint(nested(cur, "resources", section, name))
+			if nested(cur, "resources", section, name) == nil {
+				return "no current " + section + "." + name + " to bound the change; needs approval"
+			}
+			now, err := resource.ParseQuantity(curStr)
+			if err != nil || now.Sign() <= 0 {
+				return "current " + section + "." + name + " unreadable; needs approval"
+			}
+			capQ := autoMaxMemory
+			if name == "cpu" {
+				capQ = autoMaxCPU
+			}
+			nm, cm := next.MilliValue(), now.MilliValue()
+			switch {
+			case nm <= cm:
+				return fmt.Sprintf("%s.%s %s does not increase %s; needs approval", section, name, next.String(), now.String())
+			case nm > cm*autoMaxFactor:
+				return fmt.Sprintf("%s.%s %s is more than %dx the current %s; needs approval", section, name, next.String(), autoMaxFactor, now.String())
+			case next.Cmp(capQ) > 0:
+				return fmt.Sprintf("%s.%s %s exceeds the auto-apply cap %s; needs approval", section, name, next.String(), capQ.String())
+			}
+		}
+	}
+	return ""
+}
+
+// probeRelaxing allows only loosening the timing of an existing probe.
+func probeRelaxing(probe string, v interface{}, cur map[string]interface{}) string {
+	pr, ok := v.(map[string]interface{})
+	if !ok {
+		return probe + " must be an object"
+	}
+	curPr, _ := cur[probe].(map[string]interface{})
+	if curPr == nil {
+		return "model-proposed new " + probe + " needs approval"
+	}
+	for k, raw := range pr {
+		def, timing := probeDefaults[k]
+		if !timing {
+			return "model-proposed probe " + k + " change needs approval"
+		}
+		n, ok := raw.(float64)
+		if !ok || n != float64(int64(n)) {
+			return probe + "." + k + " must be an integer"
+		}
+		now := def
+		if c, ok := curPr[k].(float64); ok {
+			now = int64(c)
+		}
+		if int64(n) < now {
+			return fmt.Sprintf("%s.%s %d tightens the current %d; needs approval", probe, k, int64(n), now)
+		}
+		if int64(n) > probeMax[k] {
+			return fmt.Sprintf("%s.%s %d exceeds the auto-apply cap %d; needs approval", probe, k, int64(n), probeMax[k])
 		}
 	}
 	return ""
@@ -495,12 +605,22 @@ func (o *Ops) handleReject(w http.ResponseWriter, r *http.Request) {
 	}
 	o.mu.Lock()
 	p, ok := o.proposals[req.ProposalID]
-	if ok && p.Status == "proposed" {
-		p.Status = "rejected"
+	status, rejected := "", false
+	if ok {
+		status = p.Status
+		// Only a proposal nothing was written for can be rejected; an
+		// applying/applied (or failed mid-apply) one is rolled back instead.
+		if status == "proposed" || status == "blocked" || status == "info" {
+			p.Status, rejected = "rejected", true
+		}
 	}
 	o.mu.Unlock()
 	if !ok {
 		writeError(w, http.StatusNotFound, "proposal not found")
+		return
+	}
+	if !rejected {
+		writeError(w, http.StatusConflict, fmt.Sprintf("proposal is %s; only a proposal that was not applied can be rejected", status))
 		return
 	}
 	e := o.audit.append(&AuditEntry{Actor: "user", IncidentID: p.IncidentID, ProposalID: p.ID, Action: "reject", Target: p.Target, Diff: p.Diff, Result: "rejected"})
