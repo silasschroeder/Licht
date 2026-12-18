@@ -68,6 +68,7 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	api.Handle("/pods/exec", handlers.ExecPod(client, restCfg)).Methods("GET")
 
 	api.Handle("/events", handlers.GetEvents(client)).Methods("GET")
+	api.Handle("/events/all", handlers.GetClusterEvents(client)).Methods("GET")
 
 	api.Handle("/ai/status", handlers.AIStatus(cfg)).Methods("GET")
 	api.Handle("/ai/chat", handlers.AIChat(client, cfg)).Methods("POST")
