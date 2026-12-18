@@ -1,13 +1,13 @@
 {
   "pods_count": 10022,
-  "pods_api_ms": 486.72,
+  "pods_api_ms": 498.24,
   "pods_api_mb": 1.52,
-  "watch_stream_sync_ms": 668.99,
-  "watch_stream_sync_mb": 38.85,
-  "initial_load_ms": 559.2,
-  "initial_sync_ms": 559.2,
+  "watch_stream_sync_ms": 724.71,
+  "watch_stream_sync_mb": 38.86,
+  "initial_load_ms": 535.5,
+  "initial_sync_ms": 1079.9,
   "home_fps": 60,
-  "pods_view_render_ms": 402.6,
+  "pods_view_render_ms": 423.5,
   "namespaces_view_fps": 60,
-  "js_heap_mb": 15.06
+  "js_heap_mb": 14.86
 }
