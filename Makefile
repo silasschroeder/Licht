@@ -1,7 +1,7 @@
 # pipefail so `go test | tee` in `bench` cannot hide a failing benchmark (make 3.81 on macOS has no .SHELLFLAGS).
 SHELL := /bin/bash -o pipefail
 
-.PHONY: verify build run kind-up kind-reset kind-scale kind-unscale bench perf-record e2e
+.PHONY: verify build run kind-up kind-reset kind-scale kind-unscale bench perf-record e2e faults-seed faults-clear ai-eval
 
 # Full gate: go vet + go test -race, tsc, vitest, build, Playwright smoke, perf budgets.
 verify:
@@ -32,3 +32,12 @@ perf-record: bench
 
 e2e:
 	cd frontend && npx playwright test
+
+# AI-ops eval: seeded failures in namespace licht-faults on kind-licht-dev (deploy/faults).
+faults-seed:
+	cd go && go run ./cmd/ops-eval seed
+faults-clear:
+	cd go && go run ./cmd/ops-eval clear
+# Seed, diagnose (mock provider unless EVAL_PROVIDER=real), apply, score, clean up -> perf/ai-eval.json.
+ai-eval:
+	cd go && go run ./cmd/ops-eval run -provider $${EVAL_PROVIDER:-mock} $(EVAL_ARGS)
