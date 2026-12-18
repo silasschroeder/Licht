@@ -239,3 +239,48 @@
 .collapsed .groupHeader {
   display: none;
 }
+
+/* --- Custom Resources: API-group folders under the section header --- */
+.groupCount {
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.apiGroupHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-5);
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  text-align: left;
+  min-width: 0;
+}
+
+.apiGroupHeader:hover {
+  color: var(--text-primary);
+}
+
+/* API groups are long dotted names: truncate from the end, full name on hover */
+.apiGroupLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.crdItem .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collapsed .apiGroupHeader {
+  display: none;
+}

@@ -18,13 +18,18 @@ export function Overlays({ s }: { s: DashboardState }) {
         namespace={drawerTarget?.namespace || null}
         resourceData={s.resourceData}
         formatAge={s.formatAge}
-        onExplain={(kind, namespace, name) => {
-          s.setYamlOpen(false);
-          s.openAI(
-            { kind, namespace, name },
-            `Explain the current state of this ${kind} and flag any problems.`
-          );
-        }}
+        custom={drawerTarget?.custom}
+        onExplain={
+          drawerTarget?.custom
+            ? undefined
+            : (kind, namespace, name) => {
+                s.setYamlOpen(false);
+                s.openAI(
+                  { kind, namespace, name },
+                  `Explain the current state of this ${kind} and flag any problems.`
+                );
+              }
+        }
       />
 
       <CreateResource
