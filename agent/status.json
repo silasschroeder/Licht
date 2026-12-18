@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 24,
-    "updatedAt": "2026-12-18T13:06:55.055Z",
+    "updatedAt": "2026-12-18T13:07:14.512Z",
     "pushOk": true,
     "notice": ""
   },
@@ -57,6 +57,14 @@
       "branch": "agent/parity-2",
       "status": "running",
       "lastActivity": "2026-12-18T13:00:03.149Z"
+    },
+    {
+      "name": "qa-security",
+      "role": "qa-perf",
+      "task": "Security QA agent/ai-ops (B-006/B-007)",
+      "branch": "agent/qa-ai-ops",
+      "status": "running",
+      "lastActivity": "2026-12-18T13:07:14.295Z"
     }
   ],
   "verify": [
@@ -276,6 +284,11 @@
       "ts": "2026-12-18T13:06:55.055Z",
       "who": "orchestrator",
       "text": "ui-researcher finished /lab (51187fb). Orchestrator decision UI-1: Treemap wins (+Flow path in side panel, Racks toggle). Screenshots on dashboard."
+    },
+    {
+      "ts": "2026-12-18T13:07:14.512Z",
+      "who": "orchestrator",
+      "text": "Dispatched security QA for ai-ops (incl. read-only compliance after parity-1 router merge)"
     }
   ]
 }
