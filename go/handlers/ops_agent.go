@@ -253,6 +253,10 @@ func (o *Ops) preview(ctx context.Context, p *Proposal) {
 	p.live = before
 	keep := introducedValues(p, before)
 	p.Diff = unifiedDiff(displayYAML(before), displayAfterYAML(after, keep), "live", "proposed (dry-run)")
+	if why := loadedRestoreBlock(p, before); why != "" {
+		p.Status, p.ValidationError = "blocked", why
+		return
+	}
 	if why := hiddenDiff(p); why != "" {
 		p.Status, p.ValidationError = "blocked", why
 		return

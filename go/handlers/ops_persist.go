@@ -11,6 +11,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -545,4 +546,107 @@ func (f *fileStore) Save(_ context.Context, data []byte) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), f.path)
+}
+
+// ---- Restores from persisted snapshots (untrusted input) ----
+
+// opsFieldManager is the fieldManager of every agent write (kubeWriter.req).
+const opsFieldManager = "licht-ai-ops"
+
+// loadedRestoreBlock bounds a rollback built from a snapshot read back from
+// persisted state. Anyone able to edit the state Secret could otherwise turn
+// "Rollback" into an arbitrary write (a privileged container, a hostPath
+// volume, a new service account, or deleting any ConfigMap) that a human
+// approves believing it only undoes an agent change. A genuine rollback only
+// reverts what an allowlisted agent change touched, so:
+//   - restore: live and snapshot spec must be identical outside the patch
+//     allowlist (workloadSchema);
+//   - delete of a created ConfigMap: the live object must carry the agent's
+//     fieldManager, i.e. the agent really wrote it.
+//
+// It returns "" when allowed. In-memory snapshots are exempt: they are the
+// object exactly as this process read it.
+func loadedRestoreBlock(p *Proposal, live map[string]interface{}) string {
+	if p.Action != "restore" || !p.restoreLoaded {
+		return ""
+	}
+	if p.restore == nil {
+		if !managedBy(live, opsFieldManager) {
+			return "this rollback comes from saved state and would delete " + p.Target.Kind + " " + p.Target.Name + ", which was not written by the agent; delete it manually if intended"
+		}
+		return ""
+	}
+	kind := strings.ToLower(p.Target.Kind)
+	sc, _ := workloadSchema(kind)["spec"].(map[string]interface{})
+	if sc == nil {
+		return "restore of kind " + p.Target.Kind + " from saved state is not allowed"
+	}
+	l := stripAllowed(deepCopy(map[string]interface{}{"s": live["spec"]})["s"], sc)
+	s := stripAllowed(deepCopy(map[string]interface{}{"s": p.restore["spec"]})["s"], sc)
+	if !reflect.DeepEqual(l, s) {
+		return "this rollback comes from saved state and would change spec fields outside the agent's patch allowlist; it cannot be applied by the agent (roll back manually)"
+	}
+	return ""
+}
+
+// stripAllowed removes every path the schema allowlists, leaving what an
+// agent patch could never have changed. Empty objects left behind are dropped
+// so a field added by the patch (e.g. a new probe) does not count.
+func stripAllowed(v interface{}, schema interface{}) interface{} {
+	switch sc := schema.(type) {
+	case bool:
+		if sc {
+			return nil
+		}
+	case map[string]interface{}:
+		m, ok := v.(map[string]interface{})
+		if !ok {
+			return v
+		}
+		out := make(map[string]interface{}, len(m))
+		for k, child := range m {
+			sub, listed := sc[k]
+			if !listed {
+				out[k] = child
+				continue
+			}
+			r := stripAllowed(child, sub)
+			if r == nil {
+				continue
+			}
+			if rm, ok := r.(map[string]interface{}); ok && len(rm) == 0 {
+				if _, wasMap := child.(map[string]interface{}); wasMap {
+					continue
+				}
+			}
+			out[k] = r
+		}
+		return out
+	case []interface{}:
+		list, ok := v.([]interface{})
+		if !ok || len(sc) == 0 {
+			return v
+		}
+		out := make([]interface{}, 0, len(list))
+		for _, item := range list {
+			r := stripAllowed(item, sc[0])
+			if rm, ok := r.(map[string]interface{}); ok && len(rm) == 0 {
+				continue // fully allowlisted item (e.g. an env var the patch added)
+			}
+			out = append(out, r)
+		}
+		return out
+	}
+	return v
+}
+
+func managedBy(obj map[string]interface{}, manager string) bool {
+	meta, _ := obj["metadata"].(map[string]interface{})
+	mfs, _ := meta["managedFields"].([]interface{})
+	for _, mf := range mfs {
+		if m, _ := mf.(map[string]interface{}); m != nil && m["manager"] == manager {
+			return true
+		}
+	}
+	return false
 }
