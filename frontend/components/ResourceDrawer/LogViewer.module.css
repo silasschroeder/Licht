@@ -113,3 +113,54 @@ a.toggle {
   background: var(--status-pending-bg);
   border-bottom: 1px solid rgba(148, 163, 184, 0.2);
 }
+
+.searchBar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.searchInput {
+  flex: 1 1 12rem;
+  min-width: 8rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--term-text);
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: var(--radius-sm);
+  padding: 2px var(--space-2);
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--color-primary-400);
+}
+
+.searchInvalid,
+.searchInvalid:focus {
+  border-color: var(--status-failed);
+}
+
+.matchCount {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--term-muted);
+}
+
+.searchError {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--status-failed);
+}
+
+.hit {
+  color: var(--term-bg);
+  background: var(--status-pending);
+  border-radius: 2px;
+  padding: 0 1px;
+}
