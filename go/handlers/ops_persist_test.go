@@ -529,7 +529,8 @@ func TestOpsPersistLoadedCreateRollbackProvenance(t *testing.T) {
 			Target: ObjectRef{"ConfigMap", "faults-x", name}, Result: "applied", Rollbackable: true}}
 	}
 	planted, genuine := mk("victim"), mk("made-by-agent")
-	data := gz(t, &opsState{Version: 1, Settings: &OpsSettings{}, Audit: []persistedAudit{planted, genuine}})
+	// delete must be enabled, otherwise the B-027 action gate refuses first and the provenance check is never reached.
+	data := gz(t, &opsState{Version: 1, Settings: &OpsSettings{AutoApplyNamespaces: []string{}, EnabledActions: []string{"patch", "delete"}}, Audit: []persistedAudit{planted, genuine}})
 	if _, err := o.client.CoreV1().Secrets(stateNS).Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "licht-ops-state", Namespace: stateNS}, Data: map[string][]byte{opsStateKey: data}}, metav1.CreateOptions{}); err != nil {
 		t.Fatal(err)
 	}
