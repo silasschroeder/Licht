@@ -18,7 +18,7 @@ before(async () => {
 });
 after(() => server.close());
 
-const post = (body) => fetch(base + '/api/feedback', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) });
+const post = (body) => fetch(base + '/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
 // Raw http.get so the client does not normalise "../" out of the path.
 const rawStatus = (p) => new Promise((res) => http.get({ host: '127.0.0.1', port: server.address().port, path: p }, (x) => { x.resume(); res(x.statusCode); }));
 
@@ -66,4 +66,9 @@ test('/files serves allowed dirs and blocks traversal', async () => {
   for (const p of ['/files/../secret.txt', '/files/docs/../secret.txt', '/files/agent/%2e%2e/secret.txt', '/files/%2e%2e/%2e%2e/etc/passwd']) {
     assert.equal(await rawStatus(p), 404, p);
   }
+});
+
+test('feedback POST without JSON content-type is rejected (CSRF)', async () => {
+  const r = await fetch(base + '/api/feedback', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ type: 'comment', text: 'x' }) });
+  assert.equal(r.status, 415);
 });

@@ -84,6 +84,8 @@ export const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, await state());
     if (req.method === 'GET' && url.pathname.startsWith('/files/')) return serveFile(res, url.pathname.slice(7));
     if (req.method === 'POST' && url.pathname === '/api/feedback') {
+      // Cross-site pages can only send "simple" content types without a CORS preflight; requiring JSON blocks CSRF.
+      if (!/^application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'content-type must be application/json' });
       let body;
       try { body = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.code === 413 ? 413 : 400, { error: e.code === 413 ? 'body too large' : 'invalid JSON' }); }
       const { target = '', type, text } = isObj(body) ? body : {};
