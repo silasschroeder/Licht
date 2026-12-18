@@ -30,6 +30,9 @@ func AIStatus(cfg *config.Config) http.HandlerFunc {
 }
 
 func aiReady(cfg *config.Config) bool {
+	if cfg.AIProvider == "mock" {
+		return true
+	}
 	return cfg.AIEnabled && cfg.AIBaseURL != "" && cfg.AIModel != ""
 }
 
@@ -209,6 +212,9 @@ type llmResponse struct {
 }
 
 func callLLM(ctx context.Context, cfg *config.Config, msgs []chatMessage) (string, error) {
+	if cfg.AIProvider == "mock" {
+		return mockLLM(msgs), nil
+	}
 	body, _ := json.Marshal(llmRequest{Model: cfg.AIModel, Messages: msgs, MaxTokens: cfg.AIMaxTokens})
 	url := strings.TrimRight(cfg.AIBaseURL, "/") + "/chat/completions"
 
