@@ -56,7 +56,9 @@ func drainFixture() *fake.Clientset {
 
 func post(h http.HandlerFunc, body string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	h(rec, httptest.NewRequest("POST", "/", bytes.NewBufferString(body)))
+	req := httptest.NewRequest("POST", "/", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	h(rec, req)
 	return rec
 }
 
@@ -208,4 +210,25 @@ func TestDrainRefusals(t *testing.T) {
 		t.Errorf("refused requests evicted %d pods", got)
 	}
 	_ = schema.GroupResource{}
+}
+
+// A cross-site form/text POST (no preflight) must not be able to cordon or drain.
+func TestNodeWritesRequireJSONContentType(t *testing.T) {
+	c := drainFixture()
+	for _, h := range []http.HandlerFunc{CordonNode(c), DrainNode(c)} {
+		for _, ct := range []string{"", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"} {
+			req := httptest.NewRequest("POST", "/", bytes.NewBufferString(`{"name":"w1","cordon":true}`))
+			if ct != "" {
+				req.Header.Set("Content-Type", ct)
+			}
+			rec := httptest.NewRecorder()
+			h(rec, req)
+			if rec.Code != http.StatusUnsupportedMediaType {
+				t.Errorf("Content-Type %q: code=%d, want 415", ct, rec.Code)
+			}
+		}
+	}
+	if n := len(c.Actions()); n != 0 {
+		t.Errorf("rejected requests touched the cluster (%d actions)", n)
+	}
 }

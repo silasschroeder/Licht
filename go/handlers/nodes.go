@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime"
 	"net/http"
 	"sort"
 
@@ -62,7 +63,16 @@ func isControlPlane(n *corev1.Node) bool {
 	return cp || master
 }
 
+// decodeBody reads a small JSON body. It insists on Content-Type
+// application/json: a cross-site page can send a text/plain POST without a CORS
+// preflight, so without this check any web page the operator visits could
+// cordon or drain nodes through an exposed Licht. application/json from another
+// origin triggers a preflight, which the server never approves.
 func decodeBody(w http.ResponseWriter, r *http.Request, v interface{}) bool {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+		return false
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
