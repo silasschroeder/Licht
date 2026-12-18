@@ -11,3 +11,4 @@
 
 ## Cycle 2 (12:55Z)
 - Cycle-1 agents found dead with uncommitted work; checkpointed as `wip:` commits on agent/{ai-ops,ui-lab,parity-1,qa-baselines}, pushed, old worktrees removed, 4 agents re-dispatched.
+- 12:59Z B-014 merged (VERIFY PASS on integration). Trap: never pkill dashboard broadly; 7777 is served from Licht-run.

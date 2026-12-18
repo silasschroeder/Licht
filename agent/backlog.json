@@ -143,10 +143,15 @@
       "id": "B-014",
       "title": "QA: frontend perf baselines at 10k pods + dashboard browser QA",
       "goal": "infra",
-      "status": "doing",
+      "status": "done",
       "owner": "qa-perf",
       "branch": "agent/qa-baselines",
-      "evidence": [],
+      "evidence": [
+        "docs/evidence/dashboard-light.png",
+        "docs/evidence/dashboard-dark.png",
+        "perf/budgets.json",
+        "perf/last-verify.json"
+      ],
       "notes": ""
     },
     {
