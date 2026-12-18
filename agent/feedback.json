@@ -59,8 +59,8 @@
     "target": "question:Q-2",
     "type": "comment",
     "text": "keep only treemap, classic view can be discarded",
-    "status": "ack",
-    "reply": "Ack: B-026 removes the classic view after B-017 merges; treemap becomes the only cluster view."
+    "status": "done",
+    "reply": "Ack: B-026 removes the classic view after B-017 merges; treemap becomes the only cluster view. Shipped: classic view removed (B-026, merged)."
   },
   {
     "id": "F-17976023997066655",

@@ -237,7 +237,7 @@
       "id": "B-018",
       "title": "Ops: persist settings + rollback snapshots across restarts (ConfigMap or audit-log replay)",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "",
       "branch": "",
       "evidence": [],
@@ -324,10 +324,14 @@
     {
       "id": "B-026",
       "title": "Remove classic cluster view; treemap is the only view (feedback F-17976023884297cf2)",
-      "status": "doing",
+      "status": "done",
       "owner": "",
       "branch": "",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json",
+        "docs/ui/integrated-treemap-light.png",
+        "docs/ui/integrated-treemap-dark.png"
+      ],
       "notes": "after B-017 merge",
       "goal": "G3"
     },
