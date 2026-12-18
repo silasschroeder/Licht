@@ -28,6 +28,7 @@ const STATIC_TITLES: Record<string, string> = {
   home: "Home",
   health: "Health",
   events: "Cluster Events",
+  ops: "AI Ops",
   namespaces: "Namespaces",
   nodes: "Nodes",
   pods: "Pods",

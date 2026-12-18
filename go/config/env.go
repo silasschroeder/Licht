@@ -19,6 +19,10 @@ type Config struct {
 	AIModel     string
 	AIAPIKey    string
 	AIMaxTokens int
+	// AIProvider: "" (OpenAI-compatible, default) or "mock" (canned, offline; used by tests).
+	AIProvider string
+	// AuditLog is the append-only JSONL file for AI-ops writes.
+	AuditLog string
 }
 
 func Load() (*Config, error) {
@@ -31,6 +35,8 @@ func Load() (*Config, error) {
 		AIModel:     getEnvOrDefault("AI_MODEL", ""),
 		AIAPIKey:    os.Getenv("AI_API_KEY"),
 		AIMaxTokens: getEnvIntOrDefault("AI_MAX_TOKENS", 1024),
+		AIProvider:  os.Getenv("AI_PROVIDER"),
+		AuditLog:    getEnvOrDefault("AUDIT_LOG", "./licht-audit.jsonl"),
 	}, nil
 }
 

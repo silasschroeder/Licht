@@ -59,6 +59,7 @@ var knownReadRoutes = map[string]bool{
 	"/api/custom/{group}/{version}/{plural}/{name}/yaml": true, "/api/helm/releases": true, "/api/rollout/history": true, "/api/watch/pods": true, "/api/watch/stream": true,
 	"/api/pods/logs": true, "/api/pods/containers": true, "/api/events": true, "/api/events/all": true,
 	"/api/ai/status": true, "/api/metrics/pods": true, "/api/health/nodes": true,
+	"/api/ops/incidents": true, "/api/ops/audit": true, "/api/ops/settings": true,
 }
 
 // Every non-GET route (and every GET that is not a reviewed read) must be

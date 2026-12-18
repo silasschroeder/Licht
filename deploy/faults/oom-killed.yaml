@@ -1,0 +1,25 @@
+# Fault scenario "oom-killed" (see scenarios.yaml for expectations). Pods schedule on the
+# real kind node: kwok fake nodes carry a NoSchedule taint we do not tolerate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oom-killed
+  namespace: licht-faults
+  labels:
+    licht.dev/fault: oom-killed
+spec:
+  replicas: 1
+  selector: {matchLabels: {licht.dev/fault: oom-killed}}
+  template:
+    metadata: {labels: {licht.dev/fault: oom-killed}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: worker
+        image: busybox:1.36
+        imagePullPolicy: IfNotPresent
+        # Buffers ~20MB in memory, then idles. 16Mi is too small; 32Mi is enough.
+        command: ["sh", "-c", "head -c 20m /dev/zero | tail >/dev/null; echo warmed up; exec sleep 3600"]
+        resources:
+          requests: {memory: 8Mi}
+          limits: {memory: 16Mi}

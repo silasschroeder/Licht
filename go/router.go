@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"net/http"
+
 	"github.com/gorilla/mux"
 	"github.com/silasschroeder/licht/go/config"
 	"github.com/silasschroeder/licht/go/handlers"
@@ -76,6 +79,12 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 
 	api.Handle("/ai/status", handlers.AIStatus(cfg)).Methods("GET")
 	api.Handle("/ai/chat", handlers.AIChat(client, cfg)).Methods("POST")
+	// AI-ops agent: watcher + validated, dry-run, audited proposals.
+	ops := handlers.NewOps(client, cfg, handlers.NewKubeWriter(client))
+	if client != nil { // router_test walks routes with nil clients; no watcher there
+		go ops.Start(context.Background())
+	}
+	ops.Register(func(p string, h http.HandlerFunc, m ...string) { api.Handle(p, h).Methods(m...) })
 	api.Handle("/metrics/pods", handlers.GetPodMetrics(metricsClient)).Methods("GET")
 	api.Handle("/health/nodes", handlers.NodeHealth(client, metricsClient)).Methods("GET")
 

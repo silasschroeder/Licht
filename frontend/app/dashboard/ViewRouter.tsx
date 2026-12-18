@@ -7,6 +7,7 @@ import { Home } from "../../components/Home";
 import { ClusterMap, OverviewSwitch, useOverviewMode } from "../../components/ClusterMap";
 import mapStyles from "../../components/ClusterMap/ClusterMap.module.css";
 import { HealthView } from "../../components/HealthView";
+import { OpsAgent } from "../../components/OpsAgent";
 import type { ResourceType } from "@/types/kubernetes";
 import styles from "../page.module.css";
 import { CustomResourceView } from "../../components/CustomResources";
@@ -122,6 +123,7 @@ export function ViewRouter({ s }: { s: DashboardState }) {
       {activeView === "events" && (
         <EventsFeed namespace={s.selectedNamespace} onOpen={s.openDrawer} />
       )}
+      {activeView === "ops" && <OpsAgent />}
 
       {activeView === "namespaces" && (
         <NamespaceCanvas

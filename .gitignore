@@ -15,6 +15,7 @@ bin/
 frontend/test-results/
 frontend/playwright-report/
 perf/last-verify.json
+licht-audit.jsonl
 perf/out/
 perf/frontend-metrics.json
 perf/go-bench.txt
