@@ -81,7 +81,7 @@
       "id": "B-007",
       "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
       "evidence": [
@@ -90,7 +90,7 @@
         "go/handlers/ops_test.go",
         "frontend/e2e/ops.spec.ts"
       ],
-      "notes": "Security QA REJECT: 2 High (auto-apply of replicas:0/limit shrink; redacted diff hides model-supplied values) + 3 Med. Fix on agent/ai-ops-fix"
+      "notes": "6 QA findings fixed on agent/ai-ops-fix c8e207d (+ai-eval merged); security re-QA running"
     },
     {
       "id": "B-008",
@@ -219,10 +219,14 @@
       "id": "B-017",
       "title": "Integrate winning /lab view into main app, old view reachable",
       "goal": "G3",
-      "status": "doing",
+      "status": "qa",
       "owner": "ui-researcher",
       "branch": "agent/ui-integrate",
-      "evidence": [],
+      "evidence": [
+        "docs/ui/integrated-treemap-light.png",
+        "docs/ui/integrated-treemap-dark.png",
+        "frontend/e2e/cluster-map.spec.ts"
+      ],
       "notes": ""
     },
     {
@@ -259,7 +263,7 @@
       "id": "B-021",
       "title": "Parity batch 3: log search, label selectors, cluster events feed, node cordon/drain, StorageClasses",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-3",
       "evidence": [],
@@ -291,17 +295,19 @@
       "id": "B-024",
       "title": "verify deletes tracked perf/frontend-metrics.json + rewrites evidence PNGs; move lab metrics to perf/lab-metrics.json",
       "goal": "infra",
-      "status": "doing",
+      "status": "done",
       "owner": "",
       "branch": "",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": "QA low finding"
     },
     {
       "id": "B-025",
       "title": "Lab topology correctness gaps (init containers, sidecar masking, services w/o listed controllers)",
       "goal": "G3",
-      "status": "todo",
+      "status": "qa",
       "owner": "",
       "branch": "",
       "evidence": [],
