@@ -178,9 +178,10 @@ The AI-ops agent (incident watcher that proposes fixes) may only use a write ver
 all three caps allow it:
 
 1. **Ops settings** in the UI (enabled actions, auto-apply namespaces).
-2. **`ops.verbs`** in the Helm values (env `OPS_VERBS`, comma-separated). The chart
-   grants exactly these verbs on the agent's kinds (deployments, statefulsets,
-   daemonsets, pods, configmaps) and the server refuses any other verb. Default
+2. **`ops.verbs`** in the Helm values (env `OPS_VERBS`, comma-separated), intersected
+   with `rbac.verbs`. The server refuses any other verb on the agent's kinds
+   (deployments, statefulsets, daemonsets, pods, configmaps). It never adds RBAC: the
+   agent shares Licht's ServiceAccount, so a read-only `rbac.verbs` leaves it no writes. Default
    `[patch, update]`: patch fixes workloads, update rolls an agent change back. Add
    `create` (missing ConfigMaps) or `delete` (pods) only if you want them; `[]`
    disables agent writes. Unset locally means no extra cap.

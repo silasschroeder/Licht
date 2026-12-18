@@ -64,8 +64,10 @@ logLevel: info
 ops:
   # Write verbs the agent may use on the kinds it manages (deployments,
   # statefulsets, daemonsets, pods, configmaps). Licht sets OPS_VERBS to this
-  # list, and the ClusterRole grants exactly these verbs on those kinds (in
-  # addition to rbac.verbs). Allowed: patch, create, update, delete.
+  # list INTERSECTED with rbac.verbs and the server refuses any other verb.
+  # It never adds RBAC: the agent shares Licht's ServiceAccount, so a read-only
+  # rbac.verbs ([get, list, watch]) leaves the agent no writes at all.
+  # Allowed: patch, create, update, delete.
   #   patch  - fix a Deployment/StatefulSet/DaemonSet (image, resources, probes)
   #   update - roll back an agent change to its audited pre-change state
   #   create - create a ConfigMap an incident reports missing

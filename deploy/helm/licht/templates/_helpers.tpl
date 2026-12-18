@@ -32,7 +32,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{/*
-AI-ops agent write verbs (ops.verbs), validated, as a JSON list.
+AI-ops agent write verbs as a JSON list: ops.verbs (validated) intersected with
+rbac.verbs, empty when readOnly. The agent never gets a verb the ClusterRole
+does not already grant Licht.
 */}}
 {{- define "licht.opsVerbs" -}}
 {{- $verbs := list -}}
@@ -41,7 +43,9 @@ AI-ops agent write verbs (ops.verbs), validated, as a JSON list.
 {{- if not (has . (list "patch" "create" "update" "delete")) -}}
 {{- fail (printf "ops.verbs: %q is not one of patch, create, update, delete" .) -}}
 {{- end -}}
+{{- if and (has . $.Values.rbac.verbs) (not $.Values.readOnly) -}}
 {{- $verbs = append $verbs . -}}
+{{- end -}}
 {{- end -}}
 {{- $verbs | uniq | toJson -}}
 {{- end -}}

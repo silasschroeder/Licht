@@ -45,16 +45,9 @@ rules:
   - apiGroups: ["autoscaling"]
     resources: [horizontalpodautoscalers]
     verbs: {{ $verbs | toJson }}
-  {{- $opsVerbs := include "licht.opsVerbs" . | fromJsonArray }}
-  {{- if and (not .Values.readOnly) $opsVerbs }}
-  # AI-ops agent writes (ops.verbs), on the kinds the agent manages only.
-  - apiGroups: ["apps"]
-    resources: [deployments, statefulsets, daemonsets]
-    verbs: {{ $opsVerbs | toJson }}
-  - apiGroups: [""]
-    resources: [pods, configmaps]
-    verbs: {{ $opsVerbs | toJson }}
-  {{- end }}
+  # The AI-ops agent gets no extra rule: it shares this ServiceAccount, so its
+  # verbs are ops.verbs intersected with rbac.verbs (OPS_VERBS, enforced by the
+  # server) and can never widen what rbac.verbs grants the rest of Licht.
   # RBAC browsing is strictly read-only, independent of rbac.verbs.
   - apiGroups: [""]
     resources: [serviceaccounts]
