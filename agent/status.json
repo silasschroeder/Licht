@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 43,
-    "updatedAt": "2026-12-18T13:28:33.881Z",
+    "updatedAt": "2026-12-18T13:28:57.704Z",
     "pushOk": true,
     "notice": ""
   },
@@ -45,10 +45,10 @@
     {
       "name": "qa-perf",
       "role": "qa-perf",
-      "task": "QA parity-1: sign-off B-005/011/012/013, reject B-010 (c684a6c)",
+      "task": "B-024 verify leaves tree clean (agent/verify-hygiene)",
       "branch": "agent/qa-baselines",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:10:37.329Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:28:57.600Z"
     },
     {
       "name": "builder-parity-2",
@@ -416,6 +416,11 @@
       "ts": "2026-12-18T13:28:33.729Z",
       "who": "orchestrator",
       "text": "MERGED into agent/integration (75d2e2b): ui-lab + parity-1 + parity-2 + parity-fix + QA fixes. VERIFY PASS. Parity 25/36."
+    },
+    {
+      "ts": "2026-12-18T13:28:57.704Z",
+      "who": "orchestrator",
+      "text": "Dispatched B-024 verify hygiene"
     }
   ]
 }

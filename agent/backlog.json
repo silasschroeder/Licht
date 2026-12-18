@@ -291,7 +291,7 @@
       "id": "B-024",
       "title": "verify deletes tracked perf/frontend-metrics.json + rewrites evidence PNGs; move lab metrics to perf/lab-metrics.json",
       "goal": "infra",
-      "status": "todo",
+      "status": "doing",
       "owner": "",
       "branch": "",
       "evidence": [],
