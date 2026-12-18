@@ -1,6 +1,6 @@
 {
   "run": {
-    "cycle": 25,
+    "cycle": 26,
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T15:28:00Z",
     "budgetUsd": 800,
@@ -1044,6 +1044,6 @@
       "text": "Cycle 21: no new feedback; run stays finished."
     }
   ],
-  "updated": "2026-12-18T15:32:10.227761+00:00",
+  "updated": "2026-12-18T15:33:36.989605+00:00",
   "cycle": 23
 }
