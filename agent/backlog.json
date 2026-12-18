@@ -95,11 +95,15 @@
       "id": "B-008",
       "title": "AI fault eval suite on kind (licht-ai-faults)",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-ai",
       "branch": "agent/ai-eval",
-      "evidence": [],
-      "notes": "after B-006; creates licht-ai-faults skill"
+      "evidence": [
+        ".claude/skills/licht-ai-faults/SKILL.md",
+        "deploy/faults/scenarios.yaml",
+        "perf/ai-eval.json"
+      ],
+      "notes": "mock 8/8 (scenario-aware mock: proves harness, not model quality; real-provider run = B-020). Merging into agent/ai-ops-fix."
     },
     {
       "id": "B-009",
