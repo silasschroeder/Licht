@@ -219,6 +219,19 @@ func detectIncidents(pods []*corev1.Pod, rss []*appsv1.ReplicaSet, deps []*appsv
 			}
 		}
 	}
+	// A stuck rollout is usually the symptom of a pod-level problem on the same
+	// workload; report the root cause once instead of twice.
+	for id, inc := range out {
+		if inc.Kind != "RolloutFailed" {
+			continue
+		}
+		for _, other := range out {
+			if other.Kind != "RolloutFailed" && other.Object == inc.Object {
+				delete(out, id)
+				break
+			}
+		}
+	}
 	return out
 }
 
@@ -406,7 +419,14 @@ func (o *Ops) handleIncidents(w http.ResponseWriter, r *http.Request) {
 		if list[i].Status != list[j].Status {
 			return list[i].Status == "open"
 		}
-		return list[i].FirstSeen.After(list[j].FirstSeen)
+		if !list[i].FirstSeen.Equal(list[j].FirstSeen) {
+			return list[i].FirstSeen.After(list[j].FirstSeen)
+		}
+		a, b := list[i].Object, list[j].Object
+		if a.Namespace+"/"+a.Name != b.Namespace+"/"+b.Name {
+			return a.Namespace+"/"+a.Name < b.Namespace+"/"+b.Name
+		}
+		return list[i].Kind < list[j].Kind
 	})
 	writeJSON(w, http.StatusOK, map[string]interface{}{"incidents": list, "updatedAt": updated})
 }

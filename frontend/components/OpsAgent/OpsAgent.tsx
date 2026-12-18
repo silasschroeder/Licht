@@ -134,7 +134,6 @@ export function OpsAgent() {
   return (
     <div className={styles.page} data-testid="ops-panel">
       <header className={styles.intro}>
-        <h2 className={styles.title}>Ops agent</h2>
         <p className={styles.lede}>
           Watches the cluster for crash loops, OOM kills, image pull failures, unschedulable pods,
           stuck rollouts and failing probes. Every fix is dry-run on the server and shown as a diff
@@ -416,7 +415,7 @@ function ProposalView({
                   .map((l, i) => (
                     <div key={i} className={styles[`d_${l.type}`]}>
                       <span className={styles.gutter}>
-                        {l.type === "add" ? "+" : l.type === "del" ? "−" : l.type === "hunk" ? "@" : " "}
+                        {l.type === "add" ? "+" : l.type === "del" ? "−" : " "}
                       </span>
                       {l.text}
                     </div>

@@ -89,7 +89,13 @@ func (o *Ops) diagnose(ctx context.Context, incidentID string) (*Proposal, error
 		if err == nil {
 			cand := &Proposal{Source: src, Explanation: lp.Explanation, Action: lp.Action, Target: lp.Target, Patch: lp.Patch, Manifest: lp.Manifest}
 			if err = o.validate(ctx, cand, inc, settings); err == nil {
-				p = cand
+				if cand.Action == "none" && p.Action != "none" {
+					// The model found no fix but the rules have one: keep the
+					// actionable rule proposal and add the model's notes.
+					p.Explanation += " Model notes: " + truncate(cand.Explanation, 600)
+				} else {
+					p = cand
+				}
 			}
 		}
 		if err != nil {

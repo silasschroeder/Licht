@@ -10,7 +10,7 @@ export default defineConfig({
   retries: 0,
   use: { baseURL: `http://localhost:${PORT}`, colorScheme: "dark" },
   webServer: {
-    command: `cd ../go && go build -o ../bin/licht . && cd .. && FRONTEND_DIR=frontend/out API_PORT=${PORT} ./bin/licht`,
+    command: `cd ../go && go build -o ../bin/licht . && cd .. && FRONTEND_DIR=frontend/out API_PORT=${PORT} AI_PROVIDER=mock AUDIT_LOG=$(mktemp -t licht-e2e-audit) ./bin/licht`,
     url: `http://localhost:${PORT}/api/namespaces`,
     reuseExistingServer: false,
     timeout: 120_000,

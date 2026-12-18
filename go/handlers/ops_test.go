@@ -756,3 +756,19 @@ func TestMockProviderEnablesChat(t *testing.T) {
 		t.Errorf("mock chat reply: %q", r)
 	}
 }
+
+func TestRolloutFailedFoldedIntoPodCause(t *testing.T) {
+	pod := rsOwned("web-a", "web-1", waiting("ImagePullBackOff", "Back-off"))
+	d := deploy("web", "nginx:bad")
+	d.Status.Conditions = []appsv1.DeploymentCondition{{Type: appsv1.DeploymentProgressing, Status: corev1.ConditionFalse, Reason: "ProgressDeadlineExceeded"}}
+	other := deploy("api", "nginx:1")
+	other.Status.Conditions = d.Status.Conditions
+	got := detectIncidents([]*corev1.Pod{pod}, []*appsv1.ReplicaSet{rs("web-1", "web")}, []*appsv1.Deployment{d, other})
+	kinds := map[string]string{}
+	for _, inc := range got {
+		kinds[inc.Object.Name] += inc.Kind + ","
+	}
+	if kinds["web"] != "ImagePullBackOff," || kinds["api"] != "RolloutFailed," {
+		t.Errorf("got %v", kinds)
+	}
+}
