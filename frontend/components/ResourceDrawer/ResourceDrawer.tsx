@@ -13,6 +13,7 @@ import {
   Deployment,
   Service,
   ResourceData,
+  CustomRef,
 } from "@/types/kubernetes";
 import { slideRightVariants, backdropVariants, transitions } from "@/lib/animations";
 import styles from "./ResourceDrawer.module.css";
@@ -31,6 +32,8 @@ interface ResourceDrawerProps {
   resourceData?: ResourceData;
   formatAge?: (createdAt: string | null | undefined) => string;
   onExplain?: (kind: string, namespace: string | null, name: string) => void;
+  /** Custom resource: read-only, YAML from /api/custom, no Overview tab. */
+  custom?: CustomRef;
 }
 
 // Icons
@@ -96,6 +99,7 @@ export function ResourceDrawer({
   resourceData,
   formatAge,
   onExplain,
+  custom,
 }: ResourceDrawerProps) {
   const [activeTab, setActiveTab] = useState<DrawerTab>("overview");
   const [yamlSource, setYamlSource] = useState<"live" | "last-applied">("live");
@@ -153,7 +157,14 @@ export function ResourceDrawer({
         });
         if (namespace) params.set("namespace", namespace);
 
-        const res = await fetch(`/api/yaml?${params}`, {
+        let url = `/api/yaml?${params}`;
+        if (custom) {
+          const q = namespace ? `?namespace=${encodeURIComponent(namespace)}` : "";
+          url = `/api/custom/${encodeURIComponent(custom.group)}/${encodeURIComponent(
+            custom.version
+          )}/${encodeURIComponent(custom.plural)}/${encodeURIComponent(name)}/yaml${q}`;
+        }
+        const res = await fetch(url, {
           credentials: "include",
         });
 
@@ -172,7 +183,18 @@ export function ResourceDrawer({
     };
 
     fetchYaml();
-  }, [isOpen, activeTab, kind, name, namespace, yamlSource]);
+  }, [isOpen, activeTab, kind, name, namespace, yamlSource, custom]);
+
+  // Custom resources have no Overview: land on YAML.
+  useEffect(() => {
+    if (isOpen && custom) {
+      setActiveTab((t) => (t === "overview" || t === "logs" || t === "exec" ? "yaml" : t));
+      setIsEditing(false);
+    } else if (isOpen && kind !== "Pod") {
+      // Logs/Exec belong to Pods only; do not carry the tab (and a shell) over to a same-named object.
+      setActiveTab((t) => (t === "logs" || t === "exec" ? "overview" : t));
+    }
+  }, [isOpen, custom, kind, name]);
 
   // Fetch pod metrics (CPU/memory) when the drawer opens on a Pod.
   useEffect(() => {
@@ -288,15 +310,15 @@ export function ResourceDrawer({
 
   // RBAC objects are browse-only in Licht.
   const { readOnly } = useCapabilities();
-  const kindWritable = !readOnly && ![
+  const kindWritable = !readOnly && !custom && ![
     "ServiceAccount",
     "Role",
     "ClusterRole",
     "RoleBinding",
     "ClusterRoleBinding",
   ].includes(kind);
-  const canScale = !readOnly && ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
-  const canRestart = !readOnly && ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
+  const canScale = !readOnly && !custom && ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
+  const canRestart = !readOnly && !custom && ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
 
   const getResourceStatus = (): string => {
     if (!resource) return "Unknown";
@@ -399,14 +421,16 @@ export function ResourceDrawer({
 
             {/* Tabs */}
             <div className={styles.tabs}>
-              <button
-                className={`${styles.tab} ${
-                  activeTab === "overview" ? styles.tabActive : ""
-                }`}
-                onClick={() => setActiveTab("overview")}
-              >
-                Overview
-              </button>
+              {!custom && (
+                <button
+                  className={`${styles.tab} ${
+                    activeTab === "overview" ? styles.tabActive : ""
+                  }`}
+                  onClick={() => setActiveTab("overview")}
+                >
+                  Overview
+                </button>
+              )}
               <button
                 className={`${styles.tab} ${
                   activeTab === "yaml" ? styles.tabActive : ""
@@ -447,7 +471,7 @@ export function ResourceDrawer({
 
             {/* Content */}
             <div className={styles.content}>
-              {activeTab === "overview" && (
+              {activeTab === "overview" && !custom && (
                 <>
                   {/* Status */}
                   <div className={styles.overviewSection}>
@@ -607,6 +631,9 @@ export function ResourceDrawer({
               {activeTab === "yaml" && (
                 <div className={styles.yamlWrapper}>
                   <div className={styles.yamlToolbar}>
+                    {custom ? (
+                      <div />
+                    ) : (
                     <div className={styles.yamlSourceToggle}>
                       <button
                         className={`${styles.yamlSourceButton} ${
@@ -629,6 +656,7 @@ export function ResourceDrawer({
                         Last Applied
                       </button>
                     </div>
+                    )}
                     <div className={styles.yamlActions}>
                       {kindWritable && (
                         <button
@@ -679,7 +707,7 @@ export function ResourceDrawer({
                 </div>
               )}
 
-              {activeTab === "logs" && (
+              {activeTab === "logs" && kind === "Pod" && (
                 <LogViewer namespace={namespace} name={name} />
               )}
 
@@ -687,7 +715,7 @@ export function ResourceDrawer({
                 <EventsView kind={kind} name={name} namespace={namespace} />
               )}
 
-              {activeTab === "exec" && !readOnly && (
+              {activeTab === "exec" && !readOnly && kind === "Pod" && !custom && (
                 <ExecTerminal namespace={namespace} name={name} />
               )}
             </div>

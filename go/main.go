@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/silasschroeder/licht/go/config"
+	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
@@ -61,6 +62,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to create Kubernetes client: %v", err)
 	}
+	dynClient, err := dynamic.NewForConfig(restCfg)
+	if err != nil {
+		log.Fatalf("Failed to create dynamic client: %v", err)
+	}
 	// Metrics client is optional: if metrics-server is absent the handler
 	// degrades to "unavailable" at request time, so a build error here is fatal
 	// but a missing metrics-server is not.
@@ -73,7 +78,7 @@ func main() {
 	if frontendDir == "" {
 		frontendDir = "./static"
 	}
-	r := newRouter(appCfg, client, metricsClient, restCfg, frontendDir)
+	r := newRouter(appCfg, client, dynClient, metricsClient, restCfg, frontendDir)
 
 	port := appCfg.APIPort
 	log.Printf("Licht listening on :%s", port)
@@ -86,6 +91,11 @@ func spaFileServer(dir string) http.Handler {
 	fs := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := filepath.Join(dir, filepath.Clean(r.URL.Path))
+		// Next static export writes /lab/treemap as lab/treemap.html (and /lab as lab.html next to the lab/ dir).
+		if _, err := os.Stat(path + ".html"); err == nil && path != filepath.Clean(dir) {
+			http.ServeFile(w, r, path+".html")
+			return
+		}
 		if _, err := os.Stat(path); os.IsNotExist(err) {
 			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
 			return

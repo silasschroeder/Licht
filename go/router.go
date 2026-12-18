@@ -7,6 +7,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/silasschroeder/licht/go/config"
 	"github.com/silasschroeder/licht/go/handlers"
+	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	metricsv "k8s.io/metrics/pkg/client/clientset/versioned"
@@ -14,7 +15,7 @@ import (
 
 // newRouter wires every route. It is separate from main() so tests can walk the
 // route table (see router_test.go) and prove the read-only guard covers it.
-func newRouter(cfg *config.Config, client kubernetes.Interface, metricsClient metricsv.Interface, restCfg *rest.Config, frontendDir string) *mux.Router {
+func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Interface, metricsClient metricsv.Interface, restCfg *rest.Config, frontendDir string) *mux.Router {
 	r := mux.NewRouter()
 	r.Use(recovery)
 	r.Use(logging)
@@ -25,6 +26,7 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, metricsClient me
 	api.Handle("/capabilities", handlers.Capabilities(cfg, metricsClient)).Methods("GET")
 
 	api.Handle("/pods", handlers.MakeResourceHandler(client, handlers.FetchPods)).Methods("GET")
+	api.Handle("/topology", handlers.MakeResourceHandler(client, handlers.FetchTopology)).Methods("GET")
 	api.Handle("/nodes", handlers.MakeResourceHandler(client, handlers.FetchNodes)).Methods("GET")
 	api.Handle("/namespaces", handlers.MakeResourceHandler(client, handlers.FetchNamespaces)).Methods("GET")
 	api.Handle("/services", handlers.MakeResourceHandler(client, handlers.FetchServices)).Methods("GET")
@@ -45,6 +47,13 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, metricsClient me
 	api.Handle("/clusterroles", handlers.MakeResourceHandler(client, handlers.FetchClusterRoles)).Methods("GET")
 	api.Handle("/rolebindings", handlers.MakeResourceHandler(client, handlers.FetchRoleBindings)).Methods("GET")
 	api.Handle("/clusterrolebindings", handlers.MakeResourceHandler(client, handlers.FetchClusterRoleBindings)).Methods("GET")
+
+	// Custom resources (read-only, dynamic client) and Helm releases (decoded
+	// from release Secrets; metadata only).
+	api.Handle("/crds", handlers.ListCRDs(dyn)).Methods("GET")
+	api.Handle("/custom/{group}/{version}/{plural}", handlers.ListCustomResources(dyn)).Methods("GET")
+	api.Handle("/custom/{group}/{version}/{plural}/{name}/yaml", handlers.GetCustomResourceYAML(dyn)).Methods("GET")
+	api.Handle("/helm/releases", handlers.ListHelmReleases(client)).Methods("GET")
 
 	api.Handle("/yaml", handlers.GetYAML(client)).Methods("GET")
 	api.Handle("/yaml", handlers.ApplyYAML(client)).Methods("PUT")

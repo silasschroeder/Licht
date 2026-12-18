@@ -303,3 +303,55 @@ export type ResourceItem =
   | ServiceAccount
   | Role
   | RoleBinding;
+
+// --- Custom resources (CRD browsing, read-only) ---
+
+export interface CRDColumn {
+  name: string;
+  type: string;
+  jsonPath: string;
+}
+
+export interface CRDInfo {
+  name: string; // plural.group
+  group: string;
+  version: string;
+  kind: string;
+  plural: string;
+  scope: "Namespaced" | "Cluster";
+  shortNames: string[];
+  columns: CRDColumn[];
+}
+
+export interface CustomResourceRow {
+  name: string;
+  namespace: string;
+  createdAt: string;
+  cells: Record<string, string>;
+}
+
+export interface CustomResourceList {
+  columns: CRDColumn[];
+  scope: "Namespaced" | "Cluster";
+  items: CustomResourceRow[];
+}
+
+/** Locates a custom resource type for the API (/api/custom/{group}/{version}/{plural}). */
+export interface CustomRef {
+  group: string;
+  version: string;
+  plural: string;
+}
+
+// --- Helm releases (read-only metadata) ---
+
+export interface HelmRelease {
+  name: string;
+  namespace: string;
+  chart: string;
+  version: string;
+  appVersion: string;
+  status: string;
+  revision: number;
+  updated: string;
+}

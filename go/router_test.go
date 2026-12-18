@@ -18,7 +18,7 @@ type route struct{ method, path string }
 // request through (which is what the tests assert must not happen).
 func apiRoutes(t *testing.T, cfg *config.Config) (*mux.Router, []route) {
 	t.Helper()
-	r := newRouter(cfg, nil, nil, nil, t.TempDir())
+	r := newRouter(cfg, nil, nil, nil, nil, t.TempDir())
 	var out []route
 	err := r.Walk(func(rt *mux.Route, _ *mux.Router, _ []*mux.Route) error {
 		path, perr := rt.GetPathTemplate()
@@ -48,14 +48,15 @@ func apiRoutes(t *testing.T, cfg *config.Config) (*mux.Router, []route) {
 // kind) forces an explicit decision here: either list it as read-only, or add it
 // to handlers.readOnlyBlockedGET.
 var knownReadRoutes = map[string]bool{
-	"/api/capabilities": true, "/api/pods": true, "/api/nodes": true, "/api/namespaces": true,
+	"/api/capabilities": true, "/api/pods": true, "/api/topology": true, "/api/nodes": true, "/api/namespaces": true,
 	"/api/services": true, "/api/deployments": true, "/api/replicasets": true,
 	"/api/statefulsets": true, "/api/daemonsets": true, "/api/jobs": true, "/api/cronjobs": true,
 	"/api/persistentvolumeclaims": true, "/api/persistentvolumes": true, "/api/ingresses": true,
 	"/api/horizontalpodautoscalers": true, "/api/configmaps": true, "/api/secrets": true,
 	"/api/serviceaccounts": true, "/api/roles": true, "/api/clusterroles": true,
 	"/api/rolebindings": true, "/api/clusterrolebindings": true,
-	"/api/yaml": true, "/api/rollout/history": true, "/api/watch/pods": true, "/api/watch/stream": true,
+	"/api/yaml": true, "/api/crds": true, "/api/custom/{group}/{version}/{plural}": true,
+	"/api/custom/{group}/{version}/{plural}/{name}/yaml": true, "/api/helm/releases": true, "/api/rollout/history": true, "/api/watch/pods": true, "/api/watch/stream": true,
 	"/api/pods/logs": true, "/api/pods/containers": true, "/api/events": true,
 	"/api/ai/status": true, "/api/metrics/pods": true, "/api/health/nodes": true,
 	"/api/ops/incidents": true, "/api/ops/audit": true, "/api/ops/settings": true,

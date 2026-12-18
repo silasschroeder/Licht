@@ -4,8 +4,8 @@
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
-    "spentUsd": 24,
-    "updatedAt": "2026-12-18T13:06:55.055Z",
+    "spentUsd": 43,
+    "updatedAt": "2026-12-18T13:28:57.704Z",
     "pushOk": true,
     "notice": ""
   },
@@ -13,50 +13,74 @@
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 2: 4 agents active (ui-lab, parity-2, qa parity-1, ai-eval)",
+      "task": "Cycle 2: 4 agents (qa-lab, ui-integrate, ai-ops-fix, parity-3)",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T13:05:46.905Z"
+      "lastActivity": "2026-12-18T13:25:37.385Z"
     },
     {
       "name": "builder-ai",
       "role": "builder-ai",
-      "task": "B-008 kind fault eval suite (mock) on agent/ai-eval",
+      "task": "B-008 eval suite 6407563: mock 8/8, licht-ai-faults skill",
       "branch": "agent/ai-ops",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:05:26.572Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:20:25.568Z"
     },
     {
       "name": "ui-researcher",
       "role": "ui-researcher",
-      "task": "B-009 delivered 51187fb (VERIFY PASS), awaiting QA",
+      "task": "B-017 integrate Treemap as default cluster view (agent/ui-integrate)",
       "branch": "agent/ui-lab",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:06:54.978Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:16:39.943Z"
     },
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "B-005,B-010..B-013 delivered on agent/parity-1 f0ab8e5 (VERIFY PASS), in QA",
+      "task": "B-021 parity batch 3 (agent/parity-3)",
       "branch": "agent/parity-1",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:03:03.531Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:20:52.879Z"
     },
     {
       "name": "qa-perf",
       "role": "qa-perf",
-      "task": "QA agent/parity-1 (adversarial, read-only bypass, rollback on kind)",
+      "task": "B-024 verify leaves tree clean (agent/verify-hygiene)",
       "branch": "agent/qa-baselines",
       "status": "running",
-      "lastActivity": "2026-12-18T13:03:03.605Z"
+      "lastActivity": "2026-12-18T13:28:57.600Z"
     },
     {
       "name": "builder-parity-2",
       "role": "builder-parity",
-      "task": "B-015 CRD browsing + B-016 Helm releases",
+      "task": "B-015/B-016 delivered ed2e799 (VERIFY PASS), parity 69%, in QA",
       "branch": "agent/parity-2",
+      "status": "done",
+      "lastActivity": "2026-12-18T13:08:58.281Z"
+    },
+    {
+      "name": "qa-security",
+      "role": "qa-perf",
+      "task": "ai-ops: B-006 sign-off, B-007 reject (2 High)",
+      "branch": "agent/qa-ai-ops",
+      "status": "done",
+      "lastActivity": "2026-12-18T13:18:02.659Z"
+    },
+    {
+      "name": "qa-lab",
+      "role": "qa-lab",
+      "task": "QA sign-off B-009/B-010/B-015/B-016 (5851479); fixed helm RBAC wildcard default, drawer tab carry-over, treemap labels",
+      "branch": "",
+      "status": "done",
+      "lastActivity": "2026-12-18T13:28:33.650Z"
+    },
+    {
+      "name": "builder-ai-fix",
+      "role": "builder-ai-fix",
+      "task": "Fix B-007 security findings (agent/ai-ops-fix)",
+      "branch": "",
       "status": "running",
-      "lastActivity": "2026-12-18T13:00:03.149Z"
+      "lastActivity": "2026-12-18T13:18:02.745Z"
     }
   ],
   "verify": [
@@ -155,6 +179,59 @@
           "detail": "0s"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T13:28:21.383Z",
+      "commit": "75d2e2b",
+      "branch": "agent/integration",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "4s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "4s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "5s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "10s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "67s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "5s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "0s"
+        }
+      ]
     }
   ],
   "perf": [
@@ -187,7 +264,15 @@
     "covered": 20.5,
     "total": 36
   },
-  "aiEval": [],
+  "aiEval": [
+    {
+      "ts": "2026-12-18T13:20:25.325Z",
+      "commit": "6407563",
+      "provider": "mock",
+      "passed": 8,
+      "total": 8
+    }
+  ],
   "uiDecisions": [
     {
       "id": "UI-1",
@@ -224,6 +309,16 @@
       "id": "Q-1",
       "text": "Default AI_PROVIDER when no AI_BASE_URL is set?",
       "default": "Keep OpenAI-compatible default; diagnosis falls back to built-in rules when no model is configured"
+    },
+    {
+      "id": "Q-2",
+      "text": "Make Treemap the default landing view?",
+      "default": "Yes, with a persistent switch to the classic view; classic stays until user feedback"
+    },
+    {
+      "id": "Q-3",
+      "text": "Helm rbac.customResources.apiGroups default changed from [*] to [] (security). CR browsing in Helm installs now needs explicit groups.",
+      "default": "Keep [] (safe); operators list groups"
     }
   ],
   "activity": [
@@ -276,6 +371,56 @@
       "ts": "2026-12-18T13:06:55.055Z",
       "who": "orchestrator",
       "text": "ui-researcher finished /lab (51187fb). Orchestrator decision UI-1: Treemap wins (+Flow path in side panel, Racks toggle). Screenshots on dashboard."
+    },
+    {
+      "ts": "2026-12-18T13:07:14.512Z",
+      "who": "orchestrator",
+      "text": "Dispatched security QA for ai-ops (incl. read-only compliance after parity-1 router merge)"
+    },
+    {
+      "ts": "2026-12-18T13:08:58.497Z",
+      "who": "orchestrator",
+      "text": "builder-parity-2 done (ed2e799): CRDs + Helm releases, parity 25/36. Dispatched QA for ui-lab + parity-2 (flag: helm rbac.customResources apiGroups=* default)"
+    },
+    {
+      "ts": "2026-12-18T13:10:37.531Z",
+      "who": "orchestrator",
+      "text": "QA parity-1: 4 signed off (rollback verified on kind, no READ_ONLY bypass; fixed READ_ONLY=TRUE fail-open), B-010 rejected. Merge deferred: parity-1 lands via parity-2 + parity-fix."
+    },
+    {
+      "ts": "2026-12-18T13:16:40.186Z",
+      "who": "orchestrator",
+      "text": "parity-fix done (ce04141), re-QA added to qa-lab. Dispatched B-017 Treemap integration."
+    },
+    {
+      "ts": "2026-12-18T13:18:02.828Z",
+      "who": "orchestrator",
+      "text": "Security QA ai-ops: B-006 signed off; B-007 REJECTED (2 High: unattended scale-to-0 via auto-apply; redacted diff hides model values). Dispatched fixer."
+    },
+    {
+      "ts": "2026-12-18T13:20:25.649Z",
+      "who": "orchestrator",
+      "text": "B-008 eval suite done: 8 seeded scenarios incl. prompt-injection, mock 8/8. Folded into ai-ops-fix for one G2 merge."
+    },
+    {
+      "ts": "2026-12-18T13:20:52.969Z",
+      "who": "orchestrator",
+      "text": "Dispatched parity batch 3 (B-021). Cut low-score gaps (B-022: port-forward, kubectl shell, plugins, MCP, Prometheus)."
+    },
+    {
+      "ts": "2026-12-18T13:25:46.200Z",
+      "who": "orchestrator",
+      "text": "Feedback F-1797..: acked; consolidation into agent/integration tracked as B-023"
+    },
+    {
+      "ts": "2026-12-18T13:28:33.729Z",
+      "who": "orchestrator",
+      "text": "MERGED into agent/integration (75d2e2b): ui-lab + parity-1 + parity-2 + parity-fix + QA fixes. VERIFY PASS. Parity 25/36."
+    },
+    {
+      "ts": "2026-12-18T13:28:57.704Z",
+      "who": "orchestrator",
+      "text": "Dispatched B-024 verify hygiene"
     }
   ]
 }

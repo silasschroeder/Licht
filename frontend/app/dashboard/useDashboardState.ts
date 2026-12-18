@@ -3,13 +3,16 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useKubernetesData } from "../../hooks/useKubernetesData";
 import { useTheme } from "../../hooks/useTheme";
+import { useCrds } from "../../hooks/useCustomResources";
 import type { RailView } from "../../components/AppShell";
-import type { Pod, ResourceType } from "@/types/kubernetes";
+import type { CRDInfo, CustomRef, Pod, ResourceType } from "@/types/kubernetes";
 
 export type ObjectRef = {
   kind: string;
   namespace: string | null;
   name: string;
+  /** Set for custom resources: read-only, YAML served by /api/custom. */
+  custom?: CustomRef;
 };
 
 export function useDashboardState() {
@@ -54,10 +57,24 @@ export function useDashboardState() {
   }
 
   const data = useKubernetesData();
+  const crds = useCrds();
 
   const openDrawer = useCallback(
     (kind: string, namespace: string | null, name: string) => {
       setDrawerTarget({ kind, namespace, name });
+      setYamlOpen(true);
+    },
+    []
+  );
+
+  const openCustomDrawer = useCallback(
+    (crd: CRDInfo, namespace: string | null, name: string) => {
+      setDrawerTarget({
+        kind: crd.kind,
+        namespace,
+        name,
+        custom: { group: crd.group, version: crd.version, plural: crd.plural },
+      });
       setYamlOpen(true);
     },
     []
@@ -118,6 +135,7 @@ export function useDashboardState() {
 
   return {
     ...data,
+    crds,
     activeView,
     setActiveView,
     selectedNamespace,
@@ -141,6 +159,7 @@ export function useDashboardState() {
     now,
     formatAge,
     openDrawer,
+    openCustomDrawer,
     openAI,
     handlePodSelect,
     handleQuickFilterSelect,

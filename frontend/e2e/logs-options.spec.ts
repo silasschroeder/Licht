@@ -9,7 +9,7 @@ test("pod logs toolbar sends previous/timestamps/since/tail and offers download"
   const toolbar = page.locator("select[aria-label='Since']");
   await expect(toolbar).toBeVisible();
   await expect(page.locator("select[aria-label='Tail lines']")).toBeVisible();
-  await expect(page.getByRole("button", { name: "download" })).toBeVisible();
+  await expect(page.getByTestId("log-download")).toBeVisible();
 
   const ts = page.waitForRequest((r) => /\/api\/pods\/logs\?/.test(r.url()) && r.url().includes("timestamps=true"));
   await page.getByRole("button", { name: "timestamps" }).click();
@@ -33,8 +33,8 @@ test("log download produces a .log file", async ({ page }) => {
   await openView(page, "Pods", "shop");
   await openDrawer(page, /View YAML for web-/);
   await page.getByRole("button", { name: "Logs", exact: true }).click();
-  const dl = page.getByRole("button", { name: "download" });
-  await expect(dl).toBeEnabled({ timeout: 15_000 });
+  const dl = page.getByTestId("log-download");
+  await expect(dl).not.toHaveAttribute("aria-disabled", "true", { timeout: 15_000 });
   const [file] = await Promise.all([page.waitForEvent("download"), dl.click()]);
   expect(file.suggestedFilename()).toMatch(/^web-.*\.log$/);
 });

@@ -21,3 +21,12 @@ test("ServiceAccounts list the namespace's accounts", async ({ page }) => {
   await openView(page, "ServiceAccounts", "shop");
   await expect(page.getByRole("button", { name: /View YAML for default/ })).toBeVisible();
 });
+
+test("a 403 on RBAC lists degrades to an empty view with a note, the rest of the UI loads", async ({ page }) => {
+  await page.route("**/api/clusterroles", (r) => r.fulfill({ status: 403, body: "forbidden" }));
+  await openView(page, "ClusterRoles");
+  await expect(page.getByTestId("no-permission-note")).toContainText("No permission");
+  // Core data still loaded: Pods view works.
+  await page.getByText("Pods", { exact: true }).first().click();
+  await expect(page.getByRole("button", { name: /View YAML for web-/ }).first()).toBeVisible();
+});

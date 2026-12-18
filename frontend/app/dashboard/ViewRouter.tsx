@@ -8,18 +8,21 @@ import { HealthView } from "../../components/HealthView";
 import { OpsAgent } from "../../components/OpsAgent";
 import type { ResourceType } from "@/types/kubernetes";
 import styles from "../page.module.css";
-import { RESOURCE_KINDS, VIEW_TITLES } from "./viewConfig";
+import { CustomResourceView } from "../../components/CustomResources";
+import { HelmReleases } from "../../components/HelmReleases";
+import { RESOURCE_KINDS, viewTitle, crdForView } from "./viewConfig";
 import type { DashboardState } from "./useDashboardState";
 
 export function ViewRouter({ s }: { s: DashboardState }) {
   const { activeView, resourceData, nodes, namespaces } = s;
+  const activeCrd = crdForView(activeView, s.crds);
   const isResourceKind = RESOURCE_KINDS.includes(activeView as ResourceType);
 
   return (
     <>
       {activeView !== "home" && activeView !== "health" && (
         <div className={styles.viewHeader}>
-          <h1 className={styles.viewTitle}>{VIEW_TITLES[activeView]}</h1>
+          <h1 className={styles.viewTitle}>{viewTitle(activeView, s.crds)}</h1>
         </div>
       )}
 
@@ -85,6 +88,14 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         </ul>
       )}
 
+      {isResourceKind && s.unavailable?.[activeView] !== undefined && (
+        <div className={styles.permNote} role="status" data-testid="no-permission-note">
+          No permission to list {viewTitle(activeView, s.crds).toLowerCase()}
+          {s.unavailable[activeView] ? ` (HTTP ${s.unavailable[activeView]})` : ""}. This
+          view is empty because the cluster did not allow it, not because none exist.
+        </div>
+      )}
+
       {isResourceKind && (
         <ResourceExplorer
           resourceType={activeView as ResourceType}
@@ -103,6 +114,24 @@ export function ViewRouter({ s }: { s: DashboardState }) {
             />
           )}
         />
+      )}
+      {activeView === "helm" && (
+        <HelmReleases namespace={s.selectedNamespace} formatAge={s.formatAge} />
+      )}
+
+      {activeCrd && (
+        <CustomResourceView
+          key={activeCrd.name}
+          crd={activeCrd}
+          namespace={s.selectedNamespace}
+          formatAge={s.formatAge}
+          onOpen={s.openCustomDrawer}
+        />
+      )}
+      {activeView.startsWith("crd:") && !activeCrd && (
+        <div className={styles.emptyView}>
+          This custom resource definition is no longer available.
+        </div>
       )}
       {/* Topology view disabled for now (not shown on any view). */}
     </>

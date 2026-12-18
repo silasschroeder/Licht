@@ -29,7 +29,7 @@ func Load() (*Config, error) {
 	return &Config{
 		APIPort:     getEnvOrDefault("API_PORT", "8080"),
 		LogLevel:    getEnvOrDefault("LOG_LEVEL", "info"),
-		ReadOnly:    os.Getenv("READ_ONLY") == "true",
+		ReadOnly:    envBool("READ_ONLY"), // fail closed: accepts true/TRUE/1/t, not just "true"
 		AIEnabled:   os.Getenv("AI_ENABLED") == "true",
 		AIBaseURL:   getEnvOrDefault("AI_BASE_URL", ""),
 		AIModel:     getEnvOrDefault("AI_MODEL", ""),
@@ -54,4 +54,10 @@ func getEnvIntOrDefault(key string, defaultVal int) int {
 		}
 	}
 	return defaultVal
+}
+
+// envBool parses a boolean env var with strconv.ParseBool (true, TRUE, 1, t...).
+func envBool(key string) bool {
+	b, err := strconv.ParseBool(os.Getenv(key))
+	return err == nil && b
 }

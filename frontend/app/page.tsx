@@ -12,6 +12,7 @@ export default function Dashboard() {
     <AppShell
       activeView={s.activeView}
       counts={s.counts}
+      crds={s.crds}
       onViewSelect={s.setActiveView}
       railCollapsed={s.railCollapsed}
       onToggleRail={() => s.setRailCollapsed((c) => !c)}

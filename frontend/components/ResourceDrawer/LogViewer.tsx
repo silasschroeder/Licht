@@ -10,8 +10,36 @@ interface LogViewerProps {
 
 const API_BASE = "";
 
+/** Query for /api/pods/logs; shared by the stream and the full-log download. */
+export function logParams(o: {
+  namespace: string;
+  name: string;
+  container?: string;
+  previous?: boolean;
+  timestamps?: boolean;
+  since?: string;
+  tail: string;
+}): URLSearchParams {
+  const params = new URLSearchParams({ namespace: o.namespace, name: o.name });
+  if (o.container) params.set("container", o.container);
+  if (o.previous) params.set("previous", "true");
+  if (o.timestamps) params.set("timestamps", "true");
+  if (o.since && o.since !== "all") params.set("since", o.since);
+  params.set("tail", o.tail);
+  return params;
+}
+
+/** URL of the non-streaming full-log download (same options, no screen cap). */
+export function logDownloadUrl(o: Parameters<typeof logParams>[0]): string {
+  const params = logParams(o);
+  params.set("download", "1");
+  return `${API_BASE}/api/pods/logs?${params}`;
+}
+
 export function LogViewer({ namespace, name }: LogViewerProps) {
   const [lines, setLines] = useState<string[]>([]);
+  // Lines received for the current stream, including ones trimmed from `lines`.
+  const [received, setReceived] = useState(0);
   const [containers, setContainers] = useState<string[]>([]);
   const [container, setContainer] = useState<string>("");
   const [follow, setFollow] = useState(true);
@@ -55,19 +83,16 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
   useEffect(() => {
     if (!namespace || !name) return;
     setLines([]);
+    setReceived(0);
     setError(null);
 
-    const params = new URLSearchParams({ namespace, name });
-    if (container) params.set("container", container);
-    if (previous) params.set("previous", "true");
-    if (timestamps) params.set("timestamps", "true");
-    if (since !== "all") params.set("since", since);
-    params.set("tail", tail);
+    const params = logParams({ namespace, name, container, previous, timestamps, since, tail });
     const es = new EventSource(`${API_BASE}/api/pods/logs?${params}`);
 
     es.addEventListener("log", (ev) => {
       try {
         const line = JSON.parse((ev as MessageEvent).data);
+        setReceived((n) => n + 1);
         setLines((prev) => {
           // Cap retained lines so a long-running follow does not grow unbounded.
           const next = prev.length > 5000 ? prev.slice(-4000) : prev;
@@ -115,16 +140,13 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     setFollow(true);
   };
 
-  const download = () => {
-    const url = URL.createObjectURL(
-      new Blob([lines.join("\n") + "\n"], { type: "text/plain" })
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${name}${container ? `-${container}` : ""}${previous ? "-previous" : ""}.log`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  // The on-screen buffer is capped, so download asks the server for the full
+  // log with the same options instead of saving what is on screen.
+  const downloadHref =
+    namespace && name
+      ? logDownloadUrl({ namespace, name, container, previous, timestamps, since, tail })
+      : "";
+  const hidden = received - lines.length;
 
   return (
     <div className={styles.logsPane}>
@@ -180,13 +202,17 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
             </option>
           ))}
         </select>
-        <button
+        <a
           className={styles.toggle}
-          onClick={download}
-          disabled={lines.length === 0}
+          href={downloadHref}
+          download
+          aria-label="Download full log"
+          title="Download the full log from the server (not just what is shown)"
+          aria-disabled={lines.length === 0}
+          data-testid="log-download"
         >
           download
-        </button>
+        </a>
         <button
           className={`${styles.toggle} ${wrap ? styles.toggleOn : ""}`}
           onClick={() => setWrap((w) => !w)}
@@ -200,6 +226,13 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
           {follow ? "following" : "follow"}
         </button>
       </div>
+
+      {hidden > 0 && !error && (
+        <div className={styles.truncNote} role="status" data-testid="log-truncated-note">
+          Showing last {lines.length.toLocaleString()} of {received.toLocaleString()} lines.{" "}
+          {hidden.toLocaleString()} earlier lines are not shown; use download for the full log.
+        </div>
+      )}
 
       <div
         ref={outputRef}

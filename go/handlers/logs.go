@@ -3,13 +3,16 @@ package handlers
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	v1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
@@ -78,6 +81,11 @@ func StreamPodLogs(client kubernetes.Interface) http.HandlerFunc {
 		}
 		opts.Container = container // "" = first container
 
+		if q.Get("download") == "1" {
+			downloadPodLogs(w, r, client, ns, name, opts)
+			return
+		}
+
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Connection", "keep-alive")
@@ -112,6 +120,43 @@ func StreamPodLogs(client kubernetes.Interface) http.HandlerFunc {
 			flusher.Flush()
 		}
 	}
+}
+
+var unsafeFilenameChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
+
+// downloadPodLogs serves the full log (same container/previous/timestamps/since/
+// tail options as the stream) as one non-streaming text/plain attachment. It is
+// independent of any on-screen buffer: the client is just handed the file.
+func downloadPodLogs(w http.ResponseWriter, r *http.Request, client kubernetes.Interface, ns, name string, opts *v1.PodLogOptions) {
+	opts.Follow = false
+	stream, err := client.CoreV1().Pods(ns).GetLogs(name, opts).Stream(r.Context())
+	if err != nil {
+		code := http.StatusInternalServerError
+		switch {
+		case apierrors.IsForbidden(err):
+			code = http.StatusForbidden
+		case apierrors.IsNotFound(err):
+			code = http.StatusNotFound
+		case apierrors.IsBadRequest(err):
+			code = http.StatusBadRequest
+		}
+		http.Error(w, err.Error(), code)
+		return
+	}
+	defer stream.Close()
+
+	file := name
+	if opts.Container != "" {
+		file += "-" + opts.Container
+	}
+	if opts.Previous {
+		file += "-previous"
+	}
+	file = unsafeFilenameChars.ReplaceAllString(file, "_") + ".log"
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+file+`"`)
+	w.Header().Set("Cache-Control", "no-store")
+	io.Copy(w, stream) // headers are sent; a mid-copy error just truncates
 }
 
 // ListPodContainers returns the container names of a pod, for the log viewer's
