@@ -1,5 +1,5 @@
 // Graph index over a Topology: ids, status classification (via deriveProblems), broken order, blast radius.
-import { deriveProblems, CRITICAL_POD_STATUSES } from "@/lib/health";
+import { deriveProblems, CRITICAL_POD_STATUSES, type Problem } from "@/lib/health";
 import type { ResourceData, Node } from "@/types/kubernetes";
 import type { Labels, Topology, TopoPod, TopoWorkload } from "./topology";
 
@@ -47,7 +47,10 @@ const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => { const a = m.get(k); if (a) 
 // podStatusString matches what kubectl's STATUS column (and deriveProblems) expects.
 export const podStatusString = (p: TopoPod) => (p.reason && CRITICAL_POD_STATUSES.has(p.reason) ? p.reason : p.phase);
 
-export function buildGraph(topo: Topology): Graph {
+// buildGraph indexes a Topology. `problems` lets a caller that holds the real ResourceData (the main app)
+// pass deriveProblems(resourceData, nodes) directly so the map and HealthView agree item for item;
+// without it (the /lab snapshot) problems are derived from a projection of the topology.
+export function buildGraph(topo: Topology, problems?: Problem[]): Graph {
   const g: Graph = {
     topo, entities: new Map(), podWorkload: new Map(), workloadPods: new Map(), nodePods: new Map(), nsWorkloads: new Map(),
     serviceWorkloads: new Map(), workloadServices: new Map(), podPvcs: new Map(), pvcPods: new Map(), pvcPv: new Map(), broken: [],
@@ -55,14 +58,16 @@ export function buildGraph(topo: Topology): Graph {
   const E = g.entities;
 
   // deriveProblems is the single source of truth for "broken" (shared with HealthView).
-  const data = {
-    pods: topo.pods.map((p) => ({ name: p.name, namespace: p.ns, status: podStatusString(p), ready: p.ready, restart: p.restarts })),
-    deployments: topo.workloads.filter((w) => w.kind === "Deployment").map((w) => ({ name: w.name, namespace: w.ns, ready: `${w.ready}/${w.desired}` })),
-    statefulSets: topo.workloads.filter((w) => w.kind === "StatefulSet").map((w) => ({ name: w.name, namespace: w.ns, ready: `${w.ready}/${w.desired}` })),
-    daemonSets: topo.workloads.filter((w) => w.kind === "DaemonSet").map((w) => ({ name: w.name, namespace: w.ns, desired: String(w.desired), ready: String(w.ready) })),
-  } as unknown as ResourceData;
-  const nodes = topo.nodes.map((n) => ({ name: n.name, status: n.ready ? "Ready" : "NotReady" })) as Node[];
-  const problems = deriveProblems(data, nodes);
+  if (!problems) {
+    const data = {
+      pods: topo.pods.map((p) => ({ name: p.name, namespace: p.ns, status: podStatusString(p), ready: p.ready, restart: p.restarts })),
+      deployments: topo.workloads.filter((w) => w.kind === "Deployment").map((w) => ({ name: w.name, namespace: w.ns, ready: `${w.ready}/${w.desired}` })),
+      statefulSets: topo.workloads.filter((w) => w.kind === "StatefulSet").map((w) => ({ name: w.name, namespace: w.ns, ready: `${w.ready}/${w.desired}` })),
+      daemonSets: topo.workloads.filter((w) => w.kind === "DaemonSet").map((w) => ({ name: w.name, namespace: w.ns, desired: String(w.desired), ready: String(w.ready) })),
+    } as unknown as ResourceData;
+    const nodes = topo.nodes.map((n) => ({ name: n.name, status: n.ready ? "Ready" : "NotReady" })) as Node[];
+    problems = deriveProblems(data, nodes);
+  }
   const sev = new Map<string, { s: Status; reason: string }>();
   for (const pr of problems) {
     const id = pr.kind === "Pod" ? podId(pr.namespace!, pr.name) : pr.kind === "Node" ? nodeId(pr.name) : wlId(pr.kind, pr.namespace!, pr.name);

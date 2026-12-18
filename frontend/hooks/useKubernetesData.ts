@@ -8,6 +8,23 @@ const API_BASE = "";
 
 const RECENT_CAP = 20;
 
+// Structural refs from full watch objects (see StructureRefs in types/kubernetes.ts).
+const controllerOf = (o: any): { ownerKind?: string; ownerName?: string } => {
+  const ref = (o?.metadata?.ownerReferences || []).find((r: any) => r.controller);
+  return ref ? { ownerKind: ref.kind, ownerName: ref.name } : {};
+};
+const nonEmpty = (m: any) => (m && Object.keys(m).length ? (m as Record<string, string>) : undefined);
+
+// podReason mirrors kubectl's STATUS column (and go/handlers/topology.go podReason).
+const podReason = (o: any): string | undefined => {
+  for (const cs of o.status?.containerStatuses || []) {
+    if (cs.state?.waiting?.reason) return cs.state.waiting.reason;
+    if (cs.state?.terminated?.reason && o.status?.phase !== "Succeeded") return cs.state.terminated.reason;
+  }
+  if (o.status?.reason) return o.status.reason;
+  return undefined;
+};
+
 export interface ActivityEntry {
   kind: string;
   type: string;
@@ -244,6 +261,15 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           node: o.spec?.nodeName || "",
           createdAt,
         };
+        const owner = controllerOf(o);
+        if (owner.ownerKind) Object.assign(item, owner);
+        else item.labels = nonEmpty(o.metadata?.labels);
+        const pvcs = (o.spec?.volumes || [])
+          .map((v: any) => v.persistentVolumeClaim?.claimName)
+          .filter(Boolean);
+        if (pvcs.length) item.pvcs = pvcs;
+        const reason = podReason(o);
+        if (reason && reason !== item.status) item.reason = reason;
         setResourceData((prev) => {
           const pods = [...(prev.pods || [])];
           const same = (x: Pod) =>
@@ -273,6 +299,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           ports,
           age: "",
           createdAt,
+          selector: nonEmpty(o.spec?.selector),
         };
         setResourceData((prev) => {
           const services = [...(prev.services || [])];
@@ -298,6 +325,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           available: `${available}`,
           age: "",
           createdAt,
+          templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
         setResourceData((prev) => {
           const deployments = [...(prev.deployments || [])];
@@ -322,6 +350,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           ready: `${ready}`,
           age: "",
           createdAt,
+          ...controllerOf(o),
         };
         setResourceData((prev) => {
           const replicaSets = [...(prev.replicaSets || [])];
@@ -343,6 +372,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           ready: `${ready}/${specRep}`,
           age: "",
           createdAt,
+          templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
         setResourceData((prev) => {
           const statefulSets = [...(prev.statefulSets || [])];
@@ -367,6 +397,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           ready: `${ready}`,
           age: "",
           createdAt,
+          templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
         setResourceData((prev) => {
           const daemonSets = [...(prev.daemonSets || [])];
@@ -390,6 +421,8 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           duration,
           age: "",
           createdAt,
+          ...controllerOf(o),
+          templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
         setResourceData((prev) => {
           const jobs = [...(prev.jobs || [])];
@@ -429,7 +462,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           name: o.metadata?.name || "",
           age: "",
           createdAt,
-          status: "",
+          // same rule as FetchNodes: Ready condition True -> Ready, else NotReady, none -> Unknown
+          status: (() => {
+            const c = (o.status?.conditions || []).find((x: any) => x.type === "Ready");
+            return c ? (c.status === "True" ? "Ready" : "NotReady") : "Unknown";
+          })(),
           roles: "",
           version: "",
         };

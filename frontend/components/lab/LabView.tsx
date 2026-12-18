@@ -1,10 +1,13 @@
 "use client";
-// Shared shell for the /lab prototypes: data load, Canvas 2D renderer, camera, keyboard model, side panel, hidden a11y mirror.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// Shared shell for the /lab prototypes and the main app's cluster map: data load, Canvas 2D renderer, camera,
+// keyboard model, side panel (with the impact path), hidden a11y mirror.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTheme } from "@/hooks/useTheme";
 import { loadTopology } from "@/lib/lab/topology";
-import { buildGraph, blastRadius, isBroken, type Blast, type Graph, type Status } from "@/lib/lab/graph";
+import { buildGraph, blastRadius, isBroken, type Blast, type Entity, type Graph, type Status } from "@/lib/lab/graph";
+import { ImpactPath } from "./ImpactPath";
+import { Swatch } from "./Swatch";
 import type { Layout, LayoutFn, Mark } from "@/lib/lab/layouts";
 import { readTheme, statusColor, shapePath, kindDetail, glyphPath, hatch, notch, qmark, paintLeaf, STATUS_LABEL, type Theme } from "@/lib/lab/draw";
 import s from "./LabView.module.css";
@@ -17,30 +20,34 @@ const KIND_NAME: Record<string, string> = { ns: "Namespace", node: "Node", Pod: 
 interface LabStats { firstRenderMs?: number; draws: number[]; focusId?: string; focusAt?: number; broken: string[]; level: number; pan: (dx: number, dy: number) => void; zoom: (f: number) => void; marks: number }
 declare global { interface Window { __lab?: LabStats } }
 
-function Swatch({ kind, status, theme }: { kind: string; status: Status; theme: Theme | null }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current; if (!c || !theme) return;
-    const d = window.devicePixelRatio || 1; c.width = c.height = 14 * d;
-    const ctx = c.getContext("2d")!; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, 14, 14);
-    if (kind === "ns" || kind === "node") {
-      ctx.setLineDash(kind === "ns" ? [2, 1.5] : []); ctx.strokeStyle = theme.text2; ctx.lineWidth = 1; ctx.strokeRect(1.5, 2.5, 11, 9);
-      if (kind === "node") { ctx.fillStyle = theme.text2; ctx.fillRect(1.5, 2.5, 11, 2.5); }
-    } else paintLeaf(ctx, theme, kind, status, 1.5, 1.5, 11, 11);
-  }, [kind, status, theme]);
-  return <canvas ref={ref} className={s.swatch} aria-hidden />;
+
+interface LabViewProps {
+  name: string; layout: LayoutFn; legendKinds: string[];
+  /** live graph supplied by the caller (main app); undefined -> load the /api/topology snapshot (lab) */
+  graph?: Graph | null;
+  /** render inside the app shell: no lab tabs or theme button, `toolbar` in their place */
+  embedded?: boolean;
+  toolbar?: ReactNode;
+  /** open the resource drawer for an entity (Enter on a leaf, click on a pod, `o`, panel button) */
+  onOpen?: (e: Entity) => void;
 }
 
-export default function LabView({ name, layout: layoutFn, legendKinds }: { name: string; layout: LayoutFn; legendKinds: string[] }) {
+export default function LabView({ name, layout: layoutFn, legendKinds, graph: liveGraph, embedded, toolbar, onOpen }: LabViewProps) {
   const { theme: themeName, toggle } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [graph, setGraph] = useState<Graph | null>(null);
+  const [loaded, setLoaded] = useState<Graph | null>(null);
+  const graph = liveGraph !== undefined ? liveGraph : loaded;
   const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [theme, setTheme] = useState<Theme | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
-  const [blast, setBlast] = useState<Blast | null>(null);
+  // the blast radius is keyed by its root so it is recomputed against every live graph update
+  const [blastRoot, setBlastRoot] = useState<string | null>(null);
+  const blast: Blast | null = useMemo(() => (graph && blastRoot && graph.entities.has(blastRoot) ? blastRadius(graph, blastRoot) : null), [graph, blastRoot]);
+  const setBlast = (b: Blast | null) => setBlastRoot(b ? b.root : null);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const [level, setLevel] = useState(1);
   const cam = useRef<Cam>({ x: 0, y: 0, k: 1 });
   const fitK = useRef(1);
@@ -49,8 +56,9 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
   const stats = useRef<LabStats>({ draws: [], broken: [], level: 1, pan: () => {}, zoom: () => {}, marks: 0 });
 
   useEffect(() => {
-    loadTopology(window.location.search).then((t) => setGraph(buildGraph(t))).catch((e) => setError(String(e.message || e)));
-  }, []);
+    if (liveGraph !== undefined) return;
+    loadTopology(window.location.search).then((t) => setLoaded(buildGraph(t))).catch((e) => setError(String(e.message || e)));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Canvas cannot read CSS variables: re-read tokens whenever data-theme flips.
   useEffect(() => {
@@ -70,6 +78,18 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
   const layout: Layout | null = useMemo(() => (graph && size ? layoutFn(graph, size.w, size.h) : null), [graph, size, layoutFn]);
   const byId = useMemo(() => new Map((layout?.marks || []).map((m) => [m.id, m])), [layout]);
   const brokenMarks = useMemo(() => (graph && layout ? graph.broken.filter((id) => byId.has(id)) : []), [graph, layout, byId]);
+  // `/` search: marks whose name (or namespace) contains the query; everything else is dimmed
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q || !layout || !graph) return null;
+    const out: Mark[] = [];
+    for (const m of layout.marks) {
+      const e = graph.entities.get(m.id);
+      if ((e?.name || m.label || "").toLowerCase().includes(q) || (!m.container && (e?.ns || "").toLowerCase() === q)) out.push(m);
+    }
+    return out;
+  }, [query, layout, graph]);
+  const matchIds = useMemo(() => (matches ? new Set(matches.map((m) => m.id)) : null), [matches]);
 
   const [l2, l3] = layout?.levels || [2.5, 10];
   const levelOf = (k: number) => (k / fitK.current < l2 ? 1 : k / fitK.current < l3 ? 2 : 3);
@@ -162,6 +182,13 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
       ctx.beginPath(); kindDetail(ctx, m.kind, m.x + m.header! * 0.15, m.y + m.header! * 0.1, hs, hs); ctx.stroke();
     }
 
+    // 4b. search: dim leaves that do not match (containers stay so the structure is still readable)
+    if (matchIds) {
+      ctx.beginPath();
+      for (const m of layout.marks) if (!m.container && visible(m) && !matchIds.has(m.id) && !(m.parent && matchIds.has(m.parent))) ctx.rect(m.x - px, m.y - px, m.w + 2 * px, m.h + 2 * px);
+      ctx.globalAlpha = 0.78; ctx.fillStyle = t.bg; ctx.fill(); ctx.globalAlpha = 1;
+    }
+
     // 5. blast radius: affected marks outlined in failed colour (static; no pulse so reduced-motion is respected)
     if (affected) {
       ctx.beginPath();
@@ -205,7 +232,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     const st = stats.current;
     st.draws.push(dt); if (st.draws.length > 2000) st.draws.shift();
     if (st.firstRenderMs === undefined) st.firstRenderMs = performance.now();
-  }, [theme, layout, size, blast, focus, byId]);
+  }, [theme, layout, size, blast, focus, byId, matchIds]);
 
   // the rAF loop must always paint with the latest focus/blast/theme, not the closure it started with
   const drawRef = useRef(draw);
@@ -245,11 +272,14 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     moveCam({ k, x: box.x + box.w / 2 - size.w / 2 / k, y: box.y + box.h / 2 - size.h / 2 / k }, animate);
   }, [size, layout, moveCam]);
 
-  // initial fit when layout appears
+  // fit when the layout first appears, the viewport resizes or the layout kind changes; a live data update
+  // relayouts in place and keeps the camera, so the view does not jump under the user's pointer
+  const fitted = useRef<string>("");
   useEffect(() => {
     if (!layout || !size) return;
     fitK.current = layout.fit === "width" ? size.w / (layout.width * 1.04) : Math.min(size.w / (layout.width * 1.04), size.h / (layout.height * 1.04));
-    fitTo(null, false);
+    const key = `${name}:${size.w}x${size.h}`;
+    if (fitted.current !== key) { fitted.current = key; fitTo(null, false); } else request();
   }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = useCallback((f: number, sx: number, sy: number) => {
@@ -314,10 +344,14 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     if (!graph || !layout) return;
     const cur = focus ? byId.get(focus) : null;
     if (e.key.startsWith("Arrow")) { e.preventDefault(); step(e.key as "ArrowLeft"); }
+    else if (e.key === "/" && embedded) { e.preventDefault(); searchRef.current?.focus(); }
+    else if (e.key === "o" && onOpen && cur) { const en = graph.entities.get(cur.id); if (en) onOpen(en); }
     else if (e.key === "Enter") {
       e.preventDefault();
       if (!cur) { focusOn(layout.marks.find((m) => m.depth === 1)?.id || null); return; }
       const kids = children(cur.id);
+      // a leaf (pod, service, volume) has nothing to zoom into: Enter opens its resource drawer
+      if (!kids.length && onOpen) { const en = graph.entities.get(cur.id); if (en) onOpen(en); return; }
       fitTo(cur);
       if (kids.length) focusOn((kids.find((m) => isBroken(m.status)) || kids[0]).id);
     } else if (e.key === "Escape" || e.key === "Backspace") {
@@ -363,6 +397,8 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     for (const m of layout.marks) if (wx >= m.x && wx <= m.x + m.w && wy >= m.y && wy <= m.y + m.h && (!hit || m.w * m.h < hit.w * hit.h)) hit = m;
     focusOn(hit?.id || null);
     if (hit && graph && isBroken(hit.status)) setBlast(blastRadius(graph, hit.id)); else setBlast(null);
+    // clicking a leaf opens it; containers only select, so the map can still be explored by clicking
+    if (hit && !hit.container && onOpen && graph) { const en = graph.entities.get(hit.id); if (en) onOpen(en); }
   };
 
   useEffect(() => { request(); }, [focus, blast, request]);
@@ -378,18 +414,35 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     return `${KIND_NAME[m.kind] || m.kind} ${e?.name || m.label}${parent ? ` in ${KIND_NAME[parent.kind] || parent.kind} ${graph?.entities.get(parent.id)?.name || parent.label}` : ""}, status ${e?.reason || STATUS_LABEL[m.status]}`;
   };
   const brokenCount = graph?.broken.length || 0, brokenHere = brokenMarks.length;
+  // the flow prototype's Service -> Workload -> Pod -> PVC -> PV path, as text, for the selected item
+  const impact = useMemo(() => (embedded && graph && focus && graph.entities.has(focus) ? blastRadius(graph, focus) : null), [embedded, graph, focus]);
 
   return (
-    <div className={s.root}>
+    <div className={embedded ? s.embedded : s.root} data-testid={embedded ? "cluster-map" : undefined}>
       <header className={s.bar}>
-        <Link href="/lab" className={s.brand}>Licht lab</Link>
-        <nav className={s.tabs} aria-label="Prototypes">
-          {PROTOS.map((p) => <Link key={p.href} href={p.href} className={p.name === name ? s.tabOn : s.tab} aria-current={p.name === name ? "page" : undefined}>{p.name}</Link>)}
-        </nav>
+        {embedded ? toolbar : <>
+          <Link href="/lab" className={s.brand}>Licht lab</Link>
+          <nav className={s.tabs} aria-label="Prototypes">
+            {PROTOS.map((p) => <Link key={p.href} href={p.href} className={p.name === name ? s.tabOn : s.tab} aria-current={p.name === name ? "page" : undefined}>{p.name}</Link>)}
+          </nav>
+        </>}
         <p className={s.summary} role="status" data-testid="broken-summary">
           {!graph ? (error ? "" : "Loading cluster...") : brokenCount ? <><b className={s.loud}>{brokenCount} broken</b> <span>{brokenHere < brokenCount ? `${brokenHere} drawn in this view. ` : ""}Press <kbd>n</kbd> to jump to the worst</span></> : "Nothing broken"}
         </p>
-        <button className={s.themeBtn} onClick={toggle} aria-label={`Switch to ${themeName === "dark" ? "light" : "dark"} theme`}>{themeName === "dark" ? "Light" : "Dark"}</button>
+        {embedded ? (
+          <label className={s.search}>
+            <span className={s.srOnly}>Search the map</span>
+            <input
+              ref={searchRef} type="search" value={query} placeholder="Search  /" data-testid="map-search"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") { setQuery(""); canvasRef.current?.focus(); }
+                else if (e.key === "Enter" && matches?.length) { e.preventDefault(); canvasRef.current?.focus(); focusOn((matches.find((m) => !m.container) || matches[0]).id, "parent"); }
+              }}
+            />
+            {matches && <span className={s.searchCount} aria-live="polite">{matches.length} match{matches.length === 1 ? "" : "es"}</span>}
+          </label>
+        ) : <button className={s.themeBtn} onClick={toggle} aria-label={`Switch to ${themeName === "dark" ? "light" : "dark"} theme`}>{themeName === "dark" ? "Light" : "Dark"}</button>}
       </header>
       <div className={s.body}>
         <div className={s.main}>
@@ -419,8 +472,10 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
                 {ent.workload && <><dt>Ready</dt><dd>{ent.workload.ready}/{ent.workload.desired}</dd><dt>Pods</dt><dd>{graph?.workloadPods.get(ent.id)?.length || 0}</dd></>}
                 {ent.kind === "node" && <><dt>Pods</dt><dd>{graph?.nodePods.get(ent.id)?.length || 0}</dd></>}
               </dl>
+              {onOpen && <button className={s.openBtn} onClick={() => onOpen(ent)} data-testid="map-open">Open details <kbd>o</kbd></button>}
               {blast ? <p className={s.blast} data-testid="blast"><b>Blast radius</b> {blast.sentence}. {blast.affected.size} related items outlined.</p>
-                : <p className={s.hint}>Press <kbd>b</kbd> to show what this affects.</p>}
+                : <p className={s.hint}>Press <kbd>b</kbd> to outline what this affects.</p>}
+              {impact && graph && <ImpactPath graph={graph} impact={impact} onPick={(id) => focusOn(id, "parent")} theme={theme} />}
             </>
           ) : (
             <p className={s.hint}>{graph ? <>Press <kbd>n</kbd> to jump to the worst problem, or click any mark. Arrows move between neighbours, <kbd>Enter</kbd> zooms in, <kbd>Esc</kbd> zooms out.</> : null}</p>

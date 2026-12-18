@@ -1,4 +1,22 @@
-export interface Pod {
+/** Structural fields the watch stream fills from full objects (REST summaries lack them).
+ * Used by the cluster map (lib/clusterMap) to build containment and dependency edges. */
+export interface StructureRefs {
+  /** controller owner (pods: ReplicaSet/StatefulSet/DaemonSet/Job/Node; ReplicaSets: Deployment; Jobs: CronJob) */
+  ownerKind?: string;
+  ownerName?: string;
+  /** pod labels, kept only for pods without a controller (owned pods match via their workload) */
+  labels?: Record<string, string>;
+  /** service spec.selector */
+  selector?: Record<string, string>;
+  /** workload pod template labels */
+  templateLabels?: Record<string, string>;
+  /** PVC claim names mounted by a pod */
+  pvcs?: string[];
+  /** kubectl-style pod reason (CrashLoopBackOff, ImagePullBackOff, ...) when it differs from the phase */
+  reason?: string;
+}
+
+export interface Pod extends StructureRefs {
   name: string;
   namespace: string;
   ready: string;
@@ -28,7 +46,7 @@ export interface Pod {
   };
 }
 
-export interface Service {
+export interface Service extends StructureRefs {
   name: string;
   namespace: string;
   type: string;
@@ -44,7 +62,7 @@ export interface Service {
   };
 }
 
-export interface Deployment {
+export interface Deployment extends StructureRefs {
   name: string;
   namespace: string;
   ready: string;
@@ -85,7 +103,7 @@ export interface Namespace {
   Name?: string;
 }
 
-export interface ReplicaSet {
+export interface ReplicaSet extends StructureRefs {
   name: string;
   namespace: string;
   desired: string;
@@ -100,7 +118,7 @@ export interface ReplicaSet {
   };
 }
 
-export interface StatefulSet {
+export interface StatefulSet extends StructureRefs {
   name: string;
   namespace: string;
   ready: string;
@@ -113,7 +131,7 @@ export interface StatefulSet {
   };
 }
 
-export interface DaemonSet {
+export interface DaemonSet extends StructureRefs {
   name: string;
   namespace: string;
   desired: string;
@@ -128,7 +146,7 @@ export interface DaemonSet {
   };
 }
 
-export interface Job {
+export interface Job extends StructureRefs {
   name: string;
   namespace: string;
   completions: string;
