@@ -53,8 +53,9 @@ func main() {
 	restCfg, err := rest.InClusterConfig()
 	if err != nil {
 		// Default loading rules honour $KUBECONFIG, then ~/.kube/config.
+		// KUBE_CONTEXT pins the context (e2e/perf set it to kind-licht-dev) instead of trusting current-context.
 		restCfg, err = clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
-			clientcmd.NewDefaultClientConfigLoadingRules(), &clientcmd.ConfigOverrides{}).ClientConfig()
+			clientcmd.NewDefaultClientConfigLoadingRules(), &clientcmd.ConfigOverrides{CurrentContext: os.Getenv("KUBE_CONTEXT")}).ClientConfig()
 		if err != nil {
 			log.Fatalf("Failed to load Kubernetes config (in-cluster and kubeconfig both failed): %v", err)
 		}

@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync, existsSync, appendFileSync } from 
 import { join } from "node:path";
 import { execSync } from "node:child_process";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = process.env.PERF_ROOT || new URL("..", import.meta.url).pathname; // PERF_ROOT: tests only
 const out = join(root, "frontend/out");
 const budgets = JSON.parse(readFileSync(join(root, "perf/budgets.json"), "utf8"));
 
@@ -33,6 +33,14 @@ const extra = join(root, "perf/frontend-metrics.json"); // written by the Playwr
 if (existsSync(extra)) Object.assign(metrics, JSON.parse(readFileSync(extra, "utf8")));
 
 let fail = false;
+// A budgeted metric that was not measured is a failure, never a silent pass.
+// Budgets marked "e2e": true come from the opt-in Playwright perf spec and are SKIPped unless PERF_E2E=1.
+for (const [k, b] of Object.entries(budgets)) {
+  if (k.startsWith("_") || k in metrics) continue;
+  if (b.e2e && !process.env.PERF_E2E) { console.log(`  skip ${k} (e2e metric; set PERF_E2E=1)`); continue; }
+  fail = true;
+  console.log(`  MISSING ${k} (budgeted but not measured)`);
+}
 for (const [k, v] of Object.entries(metrics)) {
   if (k.startsWith("_")) continue;
   const b = budgets[k];
