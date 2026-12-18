@@ -210,3 +210,5 @@ P1 and P3 tie on points, and P1 wins on the requirement that breaks the tie: nei
 Remaining gaps before integration: live updates are not wired (the lab loads one compact snapshot from `/api/topology` and needs a delta stream in the same slim shape); `/` search and `?` help are missing; find-broken still needs a timed session with real users.
 
 The pre-build guess that racks plus a flow panel would win was refuted: the treemap overview with the flow path as text scored higher, because racks hide impact and flow hides neighbours.
+
+Classic view removed after user feedback (2026-12-18).

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
 
-// The cluster map (treemap on live ResourceData) is the default Home overview.
+// The cluster map (treemap on live ResourceData) is the only Home overview.
 // LAB_RECORD=1 also writes docs/ui/integrated-treemap-{light,dark}.png.
 const SHOTS = path.resolve(__dirname, "../../docs/ui");
 const RECORD = process.env.LAB_RECORD === "1";
@@ -9,8 +9,7 @@ const RECORD = process.env.LAB_RECORD === "1";
 test.use({ viewport: { width: 1440, height: 900 } });
 
 async function openMap(page: Page, theme: "light" | "dark" = "dark") {
-  // each test gets a fresh context, so licht-overview starts unset (= map)
-  await page.addInitScript((t) => localStorage.setItem("licht-theme", t), theme);
+    await page.addInitScript((t) => localStorage.setItem("licht-theme", t), theme);
   await page.goto("/");
   await expect(page.getByTestId("cluster-map")).toBeVisible();
   // marks appear once the live graph has been built from REST + the watch stream
@@ -45,15 +44,13 @@ test("cluster map loads, n focuses a broken item, Enter opens the drawer", async
   expect(errors).toEqual([]);
 });
 
-test("switch to classic overview persists, and back to the map", async ({ page }) => {
+test("no classic switch; stale licht-overview key is ignored and cleared", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("licht-overview", "classic"));
   await openMap(page);
-  await page.getByTestId("overview-switch").getByRole("radio", { name: "Classic" }).click();
-  await expect(page.getByTestId("cluster-map")).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId("overview-switch").getByRole("radio", { name: "Classic" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("cluster-map")).toHaveCount(0);
-  await page.getByTestId("overview-switch").getByRole("radio", { name: "Map" }).click();
   await expect(page.getByTestId("cluster-map")).toBeVisible();
+  await expect(page.getByTestId("overview-switch")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Classic" })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("licht-overview"))).toBeNull();
 });
 
 test("group by nodes and / search", async ({ page }) => {
