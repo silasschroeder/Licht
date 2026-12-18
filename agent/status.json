@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T13:54:37.762Z",
+    "updatedAt": "2026-12-18T14:10:43.035Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -101,34 +101,58 @@
     {
       "name": "qa-security-3",
       "role": "qa-perf",
-      "task": "Security re-QA B-006/007/008 on agent/qa-ai-ops-3",
+      "task": "B-006/007/008 SIGN-OFF 0ceffe7 (+5 security fixes), eval 8/8 mock, merged",
       "branch": "agent/qa-ai-ops-3",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:54:37.191Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:42.120Z"
     },
     {
       "name": "qa-ui-3",
       "role": "qa-perf",
-      "task": "QA B-017/B-025 treemap integration on agent/qa-ui-integrate",
+      "task": "B-017/B-025 SIGN-OFF 918b993, merged",
       "branch": "agent/qa-ui-integrate",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:54:37.275Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:42.033Z"
     },
     {
       "name": "qa-parity3-3",
       "role": "qa-perf",
-      "task": "QA B-021 + security-review cordon/drain on agent/qa-parity-3",
+      "task": "B-021 SIGN-OFF 09a60af, merged",
       "branch": "agent/qa-parity-3",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:54:37.356Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:41.945Z"
     },
     {
       "name": "builder-ai-rbac",
       "role": "builder-ai",
-      "task": "B-019 SSAR verb cap (+B-018 persistence) on agent/ai-ops-rbac",
+      "task": "B-019 4f22ad9 ready for QA (B-018 not started)",
       "branch": "agent/ai-ops-rbac",
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:42.207Z"
+    },
+    {
+      "name": "qa-rbac",
+      "role": "qa-perf",
+      "task": "QA B-019 on agent/qa-ai-ops-rbac",
+      "branch": "agent/qa-ai-ops-rbac",
       "status": "running",
-      "lastActivity": "2026-12-18T13:54:37.437Z"
+      "lastActivity": "2026-12-18T14:10:42.290Z"
+    },
+    {
+      "name": "builder-ui",
+      "role": "ui-researcher",
+      "task": "B-026 treemap-only on agent/ui-treemap-only",
+      "branch": "agent/ui-treemap-only",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:10:42.380Z"
+    },
+    {
+      "name": "builder-hardening",
+      "role": "builder-parity",
+      "task": "B-027 CSRF/eviction + B-028 fake-secret fixtures on agent/hardening",
+      "branch": "agent/hardening",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:10:42.466Z"
     }
   ],
   "verify": [
@@ -544,6 +568,11 @@
       "ts": "2026-12-18T13:54:37.762Z",
       "who": "orchestrator",
       "text": "Dispatched 4 agents (2 opus, 2 sonnet)"
+    },
+    {
+      "ts": "2026-12-18T14:10:43.035Z",
+      "who": "orchestrator",
+      "text": "Merged qa-parity-3 (B-021), qa-ui-integrate (B-017/B-025), qa-ai-ops-3 (B-006/7/8) into integration; verify running"
     }
   ]
 }
