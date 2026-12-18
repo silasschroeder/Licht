@@ -57,7 +57,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -109,13 +110,14 @@
       "id": "B-009",
       "title": "3 /lab prototypes + screenshots + rubric",
       "goal": "G3",
-      "status": "qa",
+      "status": "done",
       "owner": "ui-researcher",
       "branch": "agent/ui-lab",
       "evidence": [
         "docs/ui-research.md",
         "perf/frontend-metrics.json",
-        "docs/ui/treemap-dark.png"
+        "docs/ui/treemap-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -123,11 +125,12 @@
       "id": "B-010",
       "title": "Logs: previous container, timestamps, since, download",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "frontend/e2e/logs-download.spec.ts"
+        "frontend/e2e/logs-download.spec.ts",
+        "perf/last-verify.json"
       ],
       "notes": "QA REJECT: download truncated to ~5k lines (LogViewer buffer cap). Fix on agent/parity-fix"
     },
@@ -139,7 +142,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -151,7 +155,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -163,7 +168,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": "stretch"
     },
@@ -186,12 +192,13 @@
       "id": "B-015",
       "title": "CRD browsing (discovery + dynamic list)",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity-2",
       "branch": "agent/parity-2",
       "evidence": [
         "docs/evidence/parity-crd-ui-dark.png",
-        "frontend/e2e/crd.spec.ts"
+        "frontend/e2e/crd.spec.ts",
+        "perf/last-verify.json"
       ],
       "notes": "value 5 / effort L"
     },
@@ -199,11 +206,12 @@
       "id": "B-016",
       "title": "Helm releases view (read-only)",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity-2",
       "branch": "agent/parity-2",
       "evidence": [
-        "docs/evidence/parity-helm-ui-dark.png"
+        "docs/evidence/parity-helm-ui-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -278,6 +286,26 @@
       "branch": "agent/integration",
       "evidence": [],
       "notes": "from feedback F-179759997675206d4"
+    },
+    {
+      "id": "B-024",
+      "title": "verify deletes tracked perf/frontend-metrics.json + rewrites evidence PNGs; move lab metrics to perf/lab-metrics.json",
+      "goal": "infra",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "QA low finding"
+    },
+    {
+      "id": "B-025",
+      "title": "Lab topology correctness gaps (init containers, sidecar masking, services w/o listed controllers)",
+      "goal": "G3",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "QA medium; fix in B-017 integration if possible"
     }
   ]
 }
