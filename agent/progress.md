@@ -29,4 +29,3 @@
 - Traps: `git push` with -q is blocked by the guard (use the plain form). `make verify` rewrites perf/frontend-metrics.json and evidence PNGs, so run `git checkout --` on them afterwards (until B-024 lands). Shell functions are fine; heredocs that contain blocked words make the whole command fail.
 - 13:57Z Cycle 3: API limit cleared (F-17976019402268388 ack). Dispatched qa-security-3, qa-ui-3, qa-parity3-3, builder-ai-rbac (B-019/B-018).
 - TRAP (14:10Z): never `git checkout -- agent/feedback.json`; the dashboard writes user feedback there live. One entry was lost and re-added by hand.
-- 14:12Z Merged into integration: agent/qa-parity-3 (B-021), agent/qa-ui-integrate (B-017, B-025), agent/qa-ai-ops-3 (B-006/007/008, mock eval 8/8, 5 extra security fixes). Fixed flaky drain e2e (picks populated kwok node). Dispatched qa-rbac (B-019), builder-ui (B-026), builder-hardening (B-027/B-028).
