@@ -8,6 +8,7 @@ import styles from "./ResourceRail.module.css";
 export type RailView =
   | "home"
   | "health"
+  | "ops"
   | "namespaces"
   | "nodes"
   | "pods"
@@ -39,6 +40,7 @@ interface RailItem {
 const ITEMS: RailItem[] = [
   { key: "home", label: "Home", mark: "ho" },
   { key: "health", label: "Health", mark: "he", group: "troubleshooting" },
+  { key: "ops", label: "AI Ops", mark: "ai", group: "troubleshooting" },
   { key: "namespaces", label: "Namespaces", mark: "ns", group: "resources" },
   { key: "nodes", label: "Nodes", mark: "no", group: "resources" },
   { key: "pods", label: "Pods", mark: "po", group: "resources" },

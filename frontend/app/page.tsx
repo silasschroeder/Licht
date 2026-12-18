@@ -11,6 +11,7 @@ import { AIAssistant } from "../components/AIAssistant";
 import { AppShell, RailView } from "../components/AppShell";
 import { Home } from "../components/Home";
 import { HealthView } from "../components/HealthView";
+import { OpsAgent } from "../components/OpsAgent";
 import { useKubernetesData } from "../hooks/useKubernetesData";
 import { useTheme } from "../hooks/useTheme";
 import { Pod, ResourceType } from "@/types/kubernetes";
@@ -36,6 +37,7 @@ const RESOURCE_KINDS: ResourceType[] = [
 const VIEW_TITLES: Record<RailView, string> = {
   home: "Home",
   health: "Health",
+  ops: "AI Ops",
   namespaces: "Namespaces",
   nodes: "Nodes",
   pods: "Pods",
@@ -229,6 +231,8 @@ export default function Dashboard() {
           onExplain={(context, seed) => openAI(context, seed)}
         />
       )}
+
+      {activeView === "ops" && <OpsAgent />}
 
       {activeView === "namespaces" && (
         <NamespaceCanvas
