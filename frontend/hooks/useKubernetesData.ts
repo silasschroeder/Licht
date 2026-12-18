@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { ResourceData, Pod, Node, Namespace } from "@/types/kubernetes";
 import { loadInitial } from "@/lib/initialLoad";
+import { appOf } from "@/lib/lab/apps";
 
 const API_BASE = "";
 
@@ -340,6 +341,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           upToDate: `${updated}`,
           available: `${available}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
@@ -365,6 +367,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           current: `${current}`,
           ready: `${ready}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           ...controllerOf(o),
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
@@ -388,6 +391,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           namespace: o.metadata?.namespace || "",
           ready: `${ready}/${specRep}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
@@ -413,6 +417,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           current: `${current}`,
           ready: `${ready}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
         };
@@ -437,6 +442,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           completions: `${completions}`,
           duration,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           ...controllerOf(o),
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
@@ -461,6 +467,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           active: (o.status?.active || []).length || 0,
           lastSchedule: o.status?.lastScheduleTime || "",
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
         };
         setResourceData((prev) => {

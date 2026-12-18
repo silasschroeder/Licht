@@ -15,7 +15,7 @@ import s from "./LabView.module.css";
 interface Cam { x: number; y: number; k: number }
 const STATUSES: Status[] = ["ok", "warn", "pending", "failed", "succeeded", "unknown"];
 const PROTOS = [{ href: "/lab/treemap", name: "Treemap" }, { href: "/lab/racks", name: "Racks" }, { href: "/lab/flow", name: "Flow" }];
-const KIND_NAME: Record<string, string> = { ns: "Namespace", node: "Node", Pod: "Pod" };
+const KIND_NAME: Record<string, string> = { ns: "Namespace", app: "Application", node: "Node", Pod: "Pod" };
 
 interface LabStats { firstRenderMs?: number; draws: number[]; focusId?: string; focusAt?: number; broken: string[]; level: number; pan: (dx: number, dy: number) => void; zoom: (f: number) => void; marks: number }
 declare global { interface Window { __lab?: LabStats } }
@@ -30,6 +30,14 @@ interface LabViewProps {
   toolbar?: ReactNode;
   /** open the resource drawer for an entity (Enter on a leaf, click on a pod, `o`, panel button) */
   onOpen?: (e: Entity) => void;
+}
+
+// An app spans namespaces: list its workload count, pod count and namespaces in the side panel.
+function AppFacts({ graph, app }: { graph: Graph; app: string }) {
+  const wids = graph.appWorkloads.get(app) || [];
+  const nss = new Set<string>(); let pods = 0;
+  for (const w of wids) { nss.add(graph.entities.get(w)!.ns || ""); pods += graph.workloadPods.get(w)?.length || 0; }
+  return <><dt>Workloads</dt><dd>{wids.length}</dd><dt>Pods</dt><dd>{pods}</dd><dt>Namespaces</dt><dd>{[...nss].sort().join(", ")}</dd></>;
 }
 
 export default function LabView({ name, layout: layoutFn, legendKinds, graph: liveGraph, embedded, toolbar, onOpen }: LabViewProps) {
@@ -117,7 +125,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
       if (!m.container || !visible(m) || m.w * k < 2) continue;
       const broken = isBroken(m.status);
       ctx.beginPath();
-      if (m.kind === "ns") {
+      if (m.kind === "ns" || m.kind === "app") {
         ctx.rect(m.x, m.y, m.w, m.h); ctx.setLineDash([4 * px, 3 * px]); ctx.lineWidth = px; ctx.strokeStyle = t.borderStrong; ctx.stroke(); ctx.setLineDash([]);
       } else if (m.kind === "node") {
         ctx.roundRect(m.x, m.y, m.w, m.h, 4); ctx.fillStyle = t.card; ctx.fill();
@@ -177,7 +185,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
 
     // 4. kind glyph in workload headers (treemap): hexagon / triangle etc. so form says what the box is
     for (const m of labels) {
-      if (!m.container || m.kind === "ns" || m.kind === "node") continue;
+      if (!m.container || m.kind === "ns" || m.kind === "app" || m.kind === "node") continue;
       const hs = m.header! * 0.8;
       ctx.beginPath(); shapePath(ctx, m.kind, m.x + m.header! * 0.15, m.y + m.header! * 0.1, hs, hs);
       ctx.strokeStyle = isBroken(m.status) ? statusColor(t, m.status) : t.text2; ctx.lineWidth = 1.25 * px; ctx.stroke();
@@ -214,8 +222,8 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
       const sx = (m.x - cx) * k, sy = (m.y - cy) * k, sw = m.w * k, sh = m.h * k;
       if (m.container) {
         const hh = m.header! * k, fs = Math.min(12, hh * 0.75);
-        const gx = m.kind === "ns" || m.kind === "node" ? 4 : hh + 2;
-        ctx.font = `${m.kind === "ns" ? 600 : 500} ${fs}px ${t.sans}`; ctx.fillStyle = m.kind === "ns" ? t.text : t.text2;
+        const grp = m.kind === "ns" || m.kind === "app", gx = grp || m.kind === "node" ? 4 : hh + 2;
+        ctx.font = `${grp ? 600 : 500} ${fs}px ${t.sans}`; ctx.fillStyle = grp ? t.text : t.text2;
         let text = m.label; const maxW = sw - gx - 6;
         if (maxW < 20) continue;
         if (ctx.measureText(text).width > maxW) { while (text.length > 2 && ctx.measureText(text + "...").width > maxW) text = text.slice(0, -1); text += "..."; }
@@ -471,12 +479,13 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
         <aside className={s.panel} aria-label="Details">
           {ent && fm ? (
             <>
-              <h2 className={s.title}><Swatch kind={fm.kind === "ns" ? "Pod" : fm.kind} status={fm.status} theme={theme} />{ent.name}</h2>
+              <h2 className={s.title}><Swatch kind={fm.kind === "ns" || fm.kind === "app" ? "Pod" : fm.kind} status={fm.status} theme={theme} />{ent.name}</h2>
               <p className={s.meta}>{KIND_NAME[ent.kind] || ent.kind}{ent.ns ? ` in ${ent.ns}` : ""}</p>
               <dl className={s.facts}>
                 <dt>Status</dt><dd className={isBroken(ent.status) ? s.loud : undefined}>{ent.reason || STATUS_LABEL[ent.status]}</dd>
                 {ent.pod && <><dt>Node</dt><dd>{ent.pod.node || "not scheduled"}</dd><dt>Ready</dt><dd>{ent.pod.ready}</dd><dt>Restarts</dt><dd>{ent.pod.restarts}</dd><dt>Owner</dt><dd>{ent.pod.ownerKind ? `${ent.pod.ownerKind} ${ent.pod.ownerName}` : "none"}</dd></>}
                 {ent.workload && <><dt>Ready</dt><dd>{ent.workload.ready}/{ent.workload.desired}</dd><dt>Pods</dt><dd>{graph?.workloadPods.get(ent.id)?.length || 0}</dd></>}
+                {ent.kind === "app" && graph && <AppFacts graph={graph} app={ent.name} />}
                 {ent.kind === "node" && <><dt>Pods</dt><dd>{graph?.nodePods.get(ent.id)?.length || 0}</dd></>}
               </dl>
               {onOpen && <button className={s.openBtn} onClick={() => onOpen(ent)} data-testid="map-open">Open details <kbd>o</kbd></button>}

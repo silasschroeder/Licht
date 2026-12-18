@@ -144,3 +144,13 @@ describe("podReason (watch stream -> kubectl STATUS)", () => {
     expect(podReason({ status: { phase: "Pending", initContainerStatuses: [st({ terminated: { exitCode: 1 } })] } })).toBe("Error");
   });
 });
+
+describe("toTopology carries the app onto workloads", () => {
+  it("copies app from each summary kind (REST and watch rows agree)", () => {
+    const { d, nodes, namespaces } = fixture();
+    d.deployments[0].app = "storefront"; d.statefulSets[0].app = "storefront"; d.cronJobs[0].app = "batch";
+    const t = toTopology(d, nodes, namespaces);
+    expect(t.workloads.map((w) => `${w.kind}/${w.name}=${w.app}`).sort()).toEqual(["CronJob/nightly=batch", "Deployment/cart=storefront", "StatefulSet/db=storefront"]);
+  });
+});
+
