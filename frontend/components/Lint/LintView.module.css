@@ -108,6 +108,9 @@
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
+.sevBtn[aria-pressed="true"] .sevCount {
+  color: var(--text-secondary);
+}
 .note {
   margin-left: auto;
   font-size: var(--text-xs);
