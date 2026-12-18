@@ -1,7 +1,7 @@
 "use client";
 // Cluster map: the /lab treemap on the app's live ResourceData, with the impact path in the side panel and
 // the racks layout (pods grouped by node) as a toggle. Enter / click opens the existing resource drawer.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import LabView from "@/components/lab/LabView";
 import { appsLayout, racksLayout, treemapLayout } from "@/lib/lab/layouts";
 import type { Entity } from "@/lib/lab/graph";
@@ -30,6 +30,7 @@ interface Props {
 
 export function ClusterMap({ resourceData, nodes, namespaces, onOpenDrawer }: Props) {
   const graph = useClusterGraph(resourceData, nodes, namespaces);
+  const refocusSegment = useRef(false);
   const [group, setGroupState] = useState<Group>("workloads");
   useEffect(() => { localStorage.removeItem(STALE_OVERVIEW_KEY); const saved = localStorage.getItem(GROUP_KEY); if (saved === "nodes" || saved === "apps") setGroupState(saved); }, []);
   const setGroup = (g: Group) => { setGroupState(g); localStorage.setItem(GROUP_KEY, g); };
@@ -47,8 +48,14 @@ export function ClusterMap({ resourceData, nodes, namespaces, onOpenDrawer }: Pr
     e.preventDefault();
     const next = keys[(keys.indexOf(group) + d + keys.length) % keys.length];
     setGroup(next);
-    requestAnimationFrame(() => e.currentTarget.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus());
+    refocusSegment.current = true;
   };
+  // LabView is keyed by group, so the toolbar remounts: put focus back on the selected option after the commit
+  useEffect(() => {
+    if (!refocusSegment.current) return;
+    refocusSegment.current = false;
+    document.querySelector<HTMLButtonElement>('[data-testid="map-group"] [aria-checked="true"]')?.focus();
+  }, [group]);
 
   const toolbar = (
     <div className={s.toolbar}>

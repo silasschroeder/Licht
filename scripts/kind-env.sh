@@ -61,7 +61,7 @@ Y
     cat <<Y | $K apply -f - >/dev/null
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: fake-app, namespace: $ns }
+metadata: { name: fake-app, namespace: $ns, labels: { app.kubernetes.io/part-of: fleet-$((n % 4)) } }
 spec:
   replicas: $PODS_PER_NS
   selector: { matchLabels: { app: fake-app } }

@@ -87,9 +87,10 @@ test("group by apps: radiogroup keys, cross-namespace app, pods nested in worklo
   await group.getByRole("radio", { name: "Workloads" }).click();
 });
 
-test("screenshots apps light + dark", async ({ page }) => {
+test("screenshots apps light + dark", async ({ context }) => {
   test.skip(!RECORD, "set LAB_RECORD=1 to write docs/ui/integrated-apps-*.png");
   for (const theme of ["light", "dark"] as const) {
+    const page = await context.newPage(); // a fresh page: init scripts of an earlier theme would otherwise still run
     await openMap(page, theme);
     await page.getByTestId("map-group").getByRole("radio", { name: "Apps" }).click();
     await page.waitForFunction(() => (window.__lab?.marks || 0) > 0);
@@ -101,10 +102,11 @@ test("screenshots apps light + dark", async ({ page }) => {
       await page.waitForTimeout(600);
     }
     await page.screenshot({ path: path.join(SHOTS, `integrated-apps-${theme}.png`) });
+    await page.close();
   }
 });
 
-test("screenshots light + dark"
+test("screenshots light + dark", async ({ page }) => {
   test.skip(!RECORD, "set LAB_RECORD=1 to write docs/ui/integrated-treemap-*.png");
   for (const theme of ["light", "dark"] as const) {
     await openMap(page, theme);
