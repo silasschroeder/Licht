@@ -2,12 +2,12 @@
   "run": {
     "cycle": 4,
     "startedAt": "2026-12-18T12:32:00Z",
-    "deadline": "2026-12-18T16:32:00Z",
+    "deadline": "2026-12-18T15:28:00Z",
     "budgetUsd": 800,
     "spentUsd": 154,
-    "updatedAt": "2026-12-18T15:13:43.899Z",
+    "updatedAt": "2026-12-18T15:14:00.059Z",
     "pushOk": true,
-    "notice": "Cycle 4 started 14:36Z: previous cycle's agents ended with it; WIP checkpointed and pushed, 4 agents re-dispatched."
+    "notice": "Wrap-up (user feedback 15:08Z): finishing by ~15:28Z, writing docs/RUN_REPORT.md."
   },
   "agents": [
     {

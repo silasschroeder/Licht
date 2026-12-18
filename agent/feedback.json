@@ -131,6 +131,7 @@
     "target": "agent:orchestrator",
     "type": "comment",
     "text": "reduce the time to 20 minutes. Finish up what needs finishing",
-    "status": "new"
+    "status": "ack",
+    "reply": "Ack 15:17Z: no new work. Running agents told to push within 5 min; final report docs/RUN_REPORT.md and push by ~15:28Z. Unverified branches stay unmerged and are listed in the report."
   }
 ]
