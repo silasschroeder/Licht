@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T14:12:21.785Z",
+    "updatedAt": "2026-12-18T14:15:36.605Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -149,10 +149,10 @@
     {
       "name": "builder-hardening",
       "role": "builder-parity",
-      "task": "B-027 CSRF/eviction + B-028 fake-secret fixtures on agent/hardening",
+      "task": "B-027/B-028 security-review clean (e71b360); running verify + push",
       "branch": "agent/hardening",
       "status": "running",
-      "lastActivity": "2026-12-18T14:10:42.466Z"
+      "lastActivity": "2026-12-18T14:15:36.524Z"
     },
     {
       "name": "builder-ai-persist",
@@ -644,6 +644,11 @@
       "ts": "2026-12-18T14:12:02.097Z",
       "who": "orchestrator",
       "text": "VERIFY PASS on integration after 3 merges (10/10 checks)"
+    },
+    {
+      "ts": "2026-12-18T14:15:36.605Z",
+      "who": "orchestrator",
+      "text": "builder-hardening: security review of CSRF middleware, exec Origin check, eviction gating: no findings"
     }
   ]
 }
