@@ -98,16 +98,17 @@ static frontend on port 8080.
 
 ### Local development
 
-The backend requires an in-cluster ServiceAccount, so it does not run standalone on your
-machine. For frontend work, run the Next.js dev server and point `/api` at a running
-backend (for example a `kubectl port-forward` to an in-cluster Licht):
+Outside a cluster the backend falls back to your kubeconfig (`$KUBECONFIG`, then
+`~/.kube/config`), so it runs locally against any cluster you can reach. The repo ships a
+kind setup:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+make kind-up      # kind cluster "licht-dev" + demo workloads (deploy/demo/demo.yaml)
+make kind-scale   # optional: 100 kwok fake nodes + 10k fake pods
+make run          # build static frontend + Go binary, serve on http://localhost:8080
 ```
 
+The frontend calls the API same-origin, so UI changes are viewed through `make run`.
 
 ## Project Structure
 
@@ -176,13 +177,8 @@ Helm values (image, replicas, Service type, Ingress, resources, RBAC) are in
 ### Running Tests
 
 ```bash
-# Backend tests
-cd go
-go test ./handlers -v
-
-# Frontend tests
-cd frontend
-npm test
+make verify   # go vet, go test -race, tsc, vitest, build, Playwright smoke, perf budgets
+make bench    # Go benchmarks (10k-pod fixtures)
 ```
 
 ### Building for Production
