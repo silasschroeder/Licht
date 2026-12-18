@@ -29,8 +29,12 @@ if (existsSync(bench)) {
     metrics[`go_${m[1]}_ms`] = +(Number(m[2]) / 1e6).toFixed(3);
   }
 }
-const extra = join(root, "perf/frontend-metrics.json"); // written by the Playwright perf spec
-if (existsSync(extra)) Object.assign(metrics, JSON.parse(readFileSync(extra, "utf8")));
+// perf/lab-metrics.json: tracked record of /lab prototype numbers (written only with LAB_RECORD=1); fresh run output wins.
+// perf/out/frontend-metrics.json: untracked, written by the Playwright perf spec (PERF_E2E=1); verify clears it first.
+for (const f of ["perf/lab-metrics.json", "perf/out/frontend-metrics.json"]) {
+  const p = join(root, f);
+  if (existsSync(p)) Object.assign(metrics, JSON.parse(readFileSync(p, "utf8")));
+}
 
 let fail = false;
 // A budgeted metric that was not measured is a failure, never a silent pass.
