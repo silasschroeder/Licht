@@ -219,10 +219,14 @@
       "id": "B-017",
       "title": "Integrate winning /lab view into main app, old view reachable",
       "goal": "G3",
-      "status": "doing",
+      "status": "qa",
       "owner": "ui-researcher",
       "branch": "agent/ui-integrate",
-      "evidence": [],
+      "evidence": [
+        "docs/ui/integrated-treemap-light.png",
+        "docs/ui/integrated-treemap-dark.png",
+        "frontend/e2e/cluster-map.spec.ts"
+      ],
       "notes": ""
     },
     {
@@ -303,7 +307,7 @@
       "id": "B-025",
       "title": "Lab topology correctness gaps (init containers, sidecar masking, services w/o listed controllers)",
       "goal": "G3",
-      "status": "todo",
+      "status": "qa",
       "owner": "",
       "branch": "",
       "evidence": [],
