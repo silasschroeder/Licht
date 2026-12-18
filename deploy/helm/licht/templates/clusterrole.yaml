@@ -45,6 +45,16 @@ rules:
   - apiGroups: ["autoscaling"]
     resources: [horizontalpodautoscalers]
     verbs: {{ $verbs | toJson }}
+  {{- $opsVerbs := include "licht.opsVerbs" . | fromJsonArray }}
+  {{- if and (not .Values.readOnly) $opsVerbs }}
+  # AI-ops agent writes (ops.verbs), on the kinds the agent manages only.
+  - apiGroups: ["apps"]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: {{ $opsVerbs | toJson }}
+  - apiGroups: [""]
+    resources: [pods, configmaps]
+    verbs: {{ $opsVerbs | toJson }}
+  {{- end }}
   # RBAC browsing is strictly read-only, independent of rbac.verbs.
   - apiGroups: [""]
     resources: [serviceaccounts]

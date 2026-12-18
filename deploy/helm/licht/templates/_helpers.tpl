@@ -30,3 +30,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- default "default" .Values.serviceAccount.name -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+AI-ops agent write verbs (ops.verbs), validated, as a JSON list.
+*/}}
+{{- define "licht.opsVerbs" -}}
+{{- $verbs := list -}}
+{{- range (.Values.ops | default dict).verbs | default list -}}
+{{- if eq . "" -}}{{- continue -}}{{- end -}}
+{{- if not (has . (list "patch" "create" "update" "delete")) -}}
+{{- fail (printf "ops.verbs: %q is not one of patch, create, update, delete" .) -}}
+{{- end -}}
+{{- $verbs = append $verbs . -}}
+{{- end -}}
+{{- $verbs | uniq | toJson -}}
+{{- end -}}

@@ -66,6 +66,7 @@ type Ops struct {
 	cfg    *config.Config
 	w      opsWriter
 	audit  *auditLog
+	access accessReviewer // RBAC check (SelfSubjectAccessReview, cached)
 
 	mu        sync.Mutex
 	incidents map[string]*Incident
@@ -91,7 +92,7 @@ type Ops struct {
 
 func NewOps(client kubernetes.Interface, cfg *config.Config, w opsWriter) *Ops {
 	return &Ops{
-		client: client, cfg: cfg, w: w, audit: newAuditLog(cfg.AuditLog),
+		client: client, cfg: cfg, w: w, audit: newAuditLog(cfg.AuditLog), access: newSSARCache(client),
 		incidents: map[string]*Incident{}, proposals: map[string]*Proposal{},
 		settings: defaultOpsSettings(), autoTried: map[string]bool{},
 		autoRetry: map[string]autoRetryState{}, applied: map[string][]string{},
@@ -760,7 +761,7 @@ func (o *Ops) handleAudit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (o *Ops) handleGetSettings(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, o.getSettings())
+	writeJSON(w, http.StatusOK, o.settingsView(r.Context(), o.getSettings()))
 }
 
 func (o *Ops) handlePutSettings(w http.ResponseWriter, r *http.Request) {
@@ -795,7 +796,7 @@ func (o *Ops) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	o.autoTried = map[string]bool{} // re-evaluate open incidents under the new settings
 	o.mu.Unlock()
 	o.audit.append(&AuditEntry{Actor: "user", Action: "settings", Result: fmt.Sprintf("autoApply=%v enabled=%v", s.AutoApplyNamespaces, s.EnabledActions)})
-	writeJSON(w, http.StatusOK, s)
+	writeJSON(w, http.StatusOK, o.settingsView(r.Context(), s))
 }
 
 // opsError carries an HTTP status with a message.

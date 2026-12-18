@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
 )
 
 type Config struct {
@@ -23,6 +24,10 @@ type Config struct {
 	AIProvider string
 	// AuditLog is the append-only JSONL file for AI-ops writes.
 	AuditLog string
+	// OpsVerbs caps the write verbs the AI-ops agent may use (OPS_VERBS,
+	// comma-separated subset of patch,create,update,delete). nil = unset (no
+	// extra cap; RBAC and settings still apply). Set but empty = no writes.
+	OpsVerbs []string
 }
 
 func Load() (*Config, error) {
@@ -37,6 +42,7 @@ func Load() (*Config, error) {
 		AIMaxTokens: getEnvIntOrDefault("AI_MAX_TOKENS", 1024),
 		AIProvider:  os.Getenv("AI_PROVIDER"),
 		AuditLog:    getEnvOrDefault("AUDIT_LOG", "./licht-audit.jsonl"),
+		OpsVerbs:    envList("OPS_VERBS"),
 	}, nil
 }
 
@@ -60,4 +66,20 @@ func getEnvIntOrDefault(key string, defaultVal int) int {
 func envBool(key string) bool {
 	b, err := strconv.ParseBool(os.Getenv(key))
 	return err == nil && b
+}
+
+// envList parses a comma-separated env var. Unset returns nil; set (even to
+// "") returns a non-nil, possibly empty slice of trimmed, lower-cased items.
+func envList(key string) []string {
+	v, ok := os.LookupEnv(key)
+	if !ok {
+		return nil
+	}
+	out := []string{}
+	for _, item := range strings.Split(v, ",") {
+		if item = strings.ToLower(strings.TrimSpace(item)); item != "" {
+			out = append(out, item)
+		}
+	}
+	return out
 }
