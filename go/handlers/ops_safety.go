@@ -21,7 +21,8 @@ const redacted = "[REDACTED]"
 var tokenRe = regexp.MustCompile(`sha256:[0-9a-fA-F]{64}` +
 	`|eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}` + // JWT
 	`|(?i:bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}` +
-	`|(?i:password|passwd|token|secret|api[_-]?key|credential|auth|private[_-]?key)["']?\s*[=:]\s*["']?[^\s"',;]+` +
+	`|(?i:[A-Za-z0-9_-]*(?:password|passwd|pwd|token|secret|api[_-]?key|access[_-]?key|credential|auth|private[_-]?key)(?:[_-][A-Za-z0-9_-]*)?)["']?\s*[=:]\s*["']?[^\s"',;]+` +
+	`|AKIA[0-9A-Z]{16}` + // AWS access key id
 	`|[A-Za-z0-9+/]{40,}={0,2}` + // long base64
 	`|\b[0-9a-fA-F]{32,}\b`) // long hex
 
