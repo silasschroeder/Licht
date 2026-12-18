@@ -397,6 +397,7 @@ func validatePersistedAudit(pa *persistedAudit) (*AuditEntry, error) {
 		return nil, errors.New("bad fingerprint")
 	}
 	e.fingerprint = pa.Fingerprint
+	e.loaded = true
 	if e.Rollbackable {
 		if e.Result != "applied" {
 			return nil, errors.New("rollbackable entry was not applied")

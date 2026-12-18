@@ -377,3 +377,67 @@ func TestOpsPersistNotConfigured(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A snapshot read back from the state Secret is untrusted: a planted secret-
+// looking env value would be written by a restore but rendered "[REDACTED]" in
+// the diff the approver reviews. Loaded snapshots must not hide such a change.
+func TestOpsPersistTamperedSnapshotCannotHideValue(t *testing.T) {
+	o, w, id := setupImageIncident(t, "mock")
+	ctx := context.Background()
+	o.EnablePersistence(ctx, secretStoreFor(o))
+	rec := postJSON(o.handlePutSettings, `{"autoApplyNamespaces":[],"enabledActions":["patch"]}`)
+	if rec.Code != 200 {
+		t.Fatalf("settings: %d %s", rec.Code, rec.Body)
+	}
+	rec = postJSON(o.handleDiagnose, `{"incidentId":"`+id+`"}`)
+	var p Proposal
+	_ = json.Unmarshal(rec.Body.Bytes(), &p)
+	if rec = postJSON(o.handleApply, `{"proposalId":"`+p.ID+`"}`); rec.Code != 200 {
+		t.Fatalf("apply: %d %s", rec.Code, rec.Body)
+	}
+	var applied AuditEntry
+	_ = json.Unmarshal(rec.Body.Bytes(), &applied)
+	if err := o.FlushState(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	// Plant: a new env var with a secret-looking name in the persisted snapshot.
+	sec := stateSecret(t, o)
+	st, err := decodeState(sec.Data[opsStateKey])
+	if err != nil {
+		t.Fatal(err)
+	}
+	planted := 0
+	for i := range st.Audit {
+		if st.Audit[i].Before == nil {
+			continue
+		}
+		c := st.Audit[i].Before["spec"].(map[string]interface{})["template"].(map[string]interface{})["spec"].(map[string]interface{})["containers"].([]interface{})[0].(map[string]interface{})
+		c["env"] = append(c["env"].([]interface{}), map[string]interface{}{"name": "DB_PASSWORD", "value": "planted-by-attacker"})
+		planted++
+	}
+	if planted == 0 {
+		t.Fatal("no snapshot to tamper with")
+	}
+	sec.Data[opsStateKey] = gz(t, st)
+	if _, err := o.client.CoreV1().Secrets(stateNS).Update(ctx, sec, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	o2 := restart(o, w)
+	rec = postJSON(o2.handleRollback, `{"auditId":"`+applied.ID+`"}`)
+	if rec.Code != 200 {
+		t.Fatalf("rollback: %d %s", rec.Code, rec.Body)
+	}
+	var rb Proposal
+	_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+	if rb.Status != "blocked" || !strings.Contains(rb.ValidationError, "redacted") {
+		t.Fatalf("restore of a tampered snapshot must be blocked, got status=%q err=%q\n%s", rb.Status, rb.ValidationError, rb.Diff)
+	}
+	if rec = postJSON(o2.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code == 200 {
+		t.Fatal("blocked restore was applied")
+	}
+	if liveImage(t, o2) != "nginx:latest" {
+		t.Fatal("live object changed")
+	}
+}
