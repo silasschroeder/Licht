@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T13:53:43.726Z",
+    "updatedAt": "2026-12-18T14:10:43.035Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -97,6 +97,62 @@
       "branch": "",
       "status": "stale",
       "lastActivity": "2026-12-18T13:53:43.561Z"
+    },
+    {
+      "name": "qa-security-3",
+      "role": "qa-perf",
+      "task": "B-006/007/008 SIGN-OFF 0ceffe7 (+5 security fixes), eval 8/8 mock, merged",
+      "branch": "agent/qa-ai-ops-3",
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:42.120Z"
+    },
+    {
+      "name": "qa-ui-3",
+      "role": "qa-perf",
+      "task": "B-017/B-025 SIGN-OFF 918b993, merged",
+      "branch": "agent/qa-ui-integrate",
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:42.033Z"
+    },
+    {
+      "name": "qa-parity3-3",
+      "role": "qa-perf",
+      "task": "B-021 SIGN-OFF 09a60af, merged",
+      "branch": "agent/qa-parity-3",
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:41.945Z"
+    },
+    {
+      "name": "builder-ai-rbac",
+      "role": "builder-ai",
+      "task": "B-019 4f22ad9 ready for QA (B-018 not started)",
+      "branch": "agent/ai-ops-rbac",
+      "status": "done",
+      "lastActivity": "2026-12-18T14:10:42.207Z"
+    },
+    {
+      "name": "qa-rbac",
+      "role": "qa-perf",
+      "task": "QA B-019 on agent/qa-ai-ops-rbac",
+      "branch": "agent/qa-ai-ops-rbac",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:10:42.290Z"
+    },
+    {
+      "name": "builder-ui",
+      "role": "ui-researcher",
+      "task": "B-026 treemap-only on agent/ui-treemap-only",
+      "branch": "agent/ui-treemap-only",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:10:42.380Z"
+    },
+    {
+      "name": "builder-hardening",
+      "role": "builder-parity",
+      "task": "B-027 CSRF/eviction + B-028 fake-secret fixtures on agent/hardening",
+      "branch": "agent/hardening",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:10:42.466Z"
     }
   ],
   "verify": [
@@ -367,39 +423,9 @@
   ],
   "openQuestions": [
     {
-      "id": "Q1",
-      "text": "A pre-existing kind cluster named 'licht' (no dash) exists; it is not touched. All work uses 'licht-dev'.",
-      "default": "leave it alone"
-    },
-    {
       "id": "Q2",
       "text": "Parity matrix: WebSearch was unavailable, many cells are ? (unverified from official pages fetched). Treat 57% as conservative.",
       "default": "accept; revisit if time permits"
-    },
-    {
-      "id": "Q3",
-      "text": "Licht has no auth; dashboard binds 127.0.0.1 only.",
-      "default": "keep local-only"
-    },
-    {
-      "id": "Q-1",
-      "text": "Default AI_PROVIDER when no AI_BASE_URL is set?",
-      "default": "Keep OpenAI-compatible default; diagnosis falls back to built-in rules when no model is configured"
-    },
-    {
-      "id": "Q-2",
-      "text": "Make Treemap the default landing view?",
-      "default": "Yes, with a persistent switch to the classic view; classic stays until user feedback"
-    },
-    {
-      "id": "Q-3",
-      "text": "Helm rbac.customResources.apiGroups default changed from [*] to [] (security). CR browsing in Helm installs now needs explicit groups.",
-      "default": "Keep [] (safe); operators list groups"
-    },
-    {
-      "id": "Q-4",
-      "text": "Proxy daily limit (EUR 50) blocks the run at ~1/16 of the  run budget. Raise the limit?",
-      "default": "Run paused until reset or limit raised; resume from handoff in agent/progress.md"
     }
   ],
   "activity": [
@@ -537,6 +563,16 @@
       "ts": "2026-12-18T13:53:43.726Z",
       "who": "orchestrator",
       "text": "Cycle 3 start: ack F-17976019402268388, re-dispatching QA for G2 (qa-ai-ops-2), B-017 (ui-integrate), B-021 (parity-3); builder-ai on B-019"
+    },
+    {
+      "ts": "2026-12-18T13:54:37.762Z",
+      "who": "orchestrator",
+      "text": "Dispatched 4 agents (2 opus, 2 sonnet)"
+    },
+    {
+      "ts": "2026-12-18T14:10:43.035Z",
+      "who": "orchestrator",
+      "text": "Merged qa-parity-3 (B-021), qa-ui-integrate (B-017/B-025), qa-ai-ops-3 (B-006/7/8) into integration; verify running"
     }
   ]
 }

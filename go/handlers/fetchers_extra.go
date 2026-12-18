@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -29,6 +28,16 @@ type PVInfo struct {
 	Claim        string `json:"claim"`
 	StorageClass string `json:"storageClass"`
 	Age          string `json:"age"`
+}
+
+type StorageClassInfo struct {
+	Name              string `json:"name"`
+	Provisioner       string `json:"provisioner"`
+	ReclaimPolicy     string `json:"reclaimPolicy"`
+	VolumeBindingMode string `json:"volumeBindingMode"`
+	AllowExpansion    bool   `json:"allowExpansion"`
+	IsDefault         bool   `json:"isDefault"`
+	Age               string `json:"age"`
 }
 
 type IngressInfo struct {
@@ -65,7 +74,7 @@ type SecretInfo struct {
 }
 
 func FetchPVCs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().PersistentVolumeClaims("").List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().PersistentVolumeClaims("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +102,7 @@ func FetchPVCs(ctx context.Context, client kubernetes.Interface) (interface{}, e
 }
 
 func FetchPVs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().PersistentVolumes().List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().PersistentVolumes().List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +137,7 @@ func FetchPVs(ctx context.Context, client kubernetes.Interface) (interface{}, er
 }
 
 func FetchIngresses(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.NetworkingV1().Ingresses("").List(ctx, metav1.ListOptions{})
+	list, err := client.NetworkingV1().Ingresses("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +166,7 @@ func FetchIngresses(ctx context.Context, client kubernetes.Interface) (interface
 }
 
 func FetchHPAs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.AutoscalingV2().HorizontalPodAutoscalers("").List(ctx, metav1.ListOptions{})
+	list, err := client.AutoscalingV2().HorizontalPodAutoscalers("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +190,7 @@ func FetchHPAs(ctx context.Context, client kubernetes.Interface) (interface{}, e
 }
 
 func FetchConfigMaps(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().ConfigMaps("").List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().ConfigMaps("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +211,7 @@ func FetchConfigMaps(ctx context.Context, client kubernetes.Interface) (interfac
 }
 
 func FetchSecrets(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().Secrets("").List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().Secrets("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -218,6 +227,32 @@ func FetchSecrets(ctx context.Context, client kubernetes.Interface) (interface{}
 			Type:      string(s.Type),
 			Keys:      keys,
 			Age:       calculateAge(s.CreationTimestamp.Time),
+		})
+	}
+	return out, nil
+}
+
+// FetchStorageClasses lists StorageClasses (read-only).
+func FetchStorageClasses(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
+	list, err := client.StorageV1().StorageClasses().List(ctx, listOpts(ctx))
+	if err != nil {
+		return nil, err
+	}
+	out := []StorageClassInfo{}
+	for _, sc := range list.Items {
+		reclaim, binding := "Delete", "Immediate"
+		if sc.ReclaimPolicy != nil {
+			reclaim = string(*sc.ReclaimPolicy)
+		}
+		if sc.VolumeBindingMode != nil {
+			binding = string(*sc.VolumeBindingMode)
+		}
+		def := sc.Annotations["storageclass.kubernetes.io/is-default-class"] == "true" ||
+			sc.Annotations["storageclass.beta.kubernetes.io/is-default-class"] == "true"
+		out = append(out, StorageClassInfo{
+			Name: sc.Name, Provisioner: sc.Provisioner, ReclaimPolicy: reclaim, VolumeBindingMode: binding,
+			AllowExpansion: sc.AllowVolumeExpansion != nil && *sc.AllowVolumeExpansion,
+			IsDefault:      def, Age: calculateAge(sc.CreationTimestamp.Time),
 		})
 	}
 	return out, nil

@@ -12,7 +12,7 @@ import (
 // ---- Redaction (runs on everything that goes into a prompt or the UI diff) ----
 
 // secretNameRe matches env var names whose values must never leave the server.
-var secretNameRe = regexp.MustCompile(`(?i)PASSWORD|PASSWD|TOKEN|SECRET|KEY|CREDENTIAL|AUTH|PRIVATE`)
+var secretNameRe = regexp.MustCompile(`(?i)PASS|PWD|TOKEN|SECRET|KEY|CREDENTIAL|AUTH|PRIVATE|DSN|SALT|COOKIE`)
 
 const redacted = "[REDACTED]"
 
@@ -21,7 +21,7 @@ const redacted = "[REDACTED]"
 var tokenRe = regexp.MustCompile(`sha256:[0-9a-fA-F]{64}` +
 	`|eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}` + // JWT
 	`|(?i:bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}` +
-	`|(?i:[A-Za-z0-9_-]*(?:password|passwd|pwd|token|secret|api[_-]?key|access[_-]?key|credential|auth|private[_-]?key)(?:[_-][A-Za-z0-9_-]*)?)["']?\s*[=:]\s*["']?[^\s"',;]+` +
+	`|(?i:[A-Za-z0-9_-]*(?:password|passwd|passphrase|pass|pwd|token|secret|api[_-]?key|access[_-]?key|credential|auth|private[_-]?key)(?:[_-][A-Za-z0-9_-]*)?)["']?\s*[=:]\s*["']?[^\s"',;]+` +
 	`|AKIA[0-9A-Z]{16}` + // AWS access key id
 	`|[A-Za-z0-9+/]{40,}={0,2}` + // long base64
 	`|\b[0-9a-fA-F]{32,}\b`) // long hex

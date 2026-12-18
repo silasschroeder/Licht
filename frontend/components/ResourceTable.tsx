@@ -92,6 +92,15 @@ const TABLE_CONFIGS: Record<ResourceType, [string, string][]> = {
     ["storageClass", "Storage Class"],
     ["age", "Age"],
   ],
+  storageClasses: [
+    ["name", "Name"],
+    ["provisioner", "Provisioner"],
+    ["reclaimPolicy", "Reclaim Policy"],
+    ["volumeBindingMode", "Binding Mode"],
+    ["allowExpansion", "Expansion"],
+    ["isDefault", "Default"],
+    ["age", "Age"],
+  ],
   ingresses: [
     ["name", "Name"],
     ["class", "Class"],
@@ -157,6 +166,7 @@ const KIND_BY_TYPE: Record<ResourceType, string> = {
   cronJobs: "CronJob",
   persistentVolumeClaims: "PersistentVolumeClaim",
   persistentVolumes: "PersistentVolume",
+  storageClasses: "StorageClass",
   ingresses: "Ingress",
   horizontalPodAutoscalers: "HorizontalPodAutoscaler",
   configMaps: "ConfigMap",

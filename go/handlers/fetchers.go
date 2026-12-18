@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	v1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -24,7 +23,9 @@ type PodInfo struct {
 type NodeInfo struct {
 	Name   string `json:"name"`
 	Status string `json:"status"`
-	Age    string `json:"age"`
+	// Unschedulable is true when the node is cordoned.
+	Unschedulable bool   `json:"unschedulable"`
+	Age           string `json:"age"`
 }
 
 type NsInfo struct {
@@ -98,7 +99,7 @@ type CronJobInfo struct {
 
 // FetchPods retrieves all pods with transformed data
 func FetchPods(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	pods, err := client.CoreV1().Pods("").List(ctx, metav1.ListOptions{})
+	pods, err := client.CoreV1().Pods("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +127,7 @@ func FetchPods(ctx context.Context, client kubernetes.Interface) (interface{}, e
 
 // FetchNodes retrieves all nodes
 func FetchNodes(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	nodes, err := client.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+	nodes, err := client.CoreV1().Nodes().List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -145,9 +146,10 @@ func FetchNodes(ctx context.Context, client kubernetes.Interface) (interface{}, 
 			}
 		}
 		out = append(out, NodeInfo{
-			Name:   n.Name,
-			Status: status,
-			Age:    calculateAge(n.CreationTimestamp.Time),
+			Name:          n.Name,
+			Status:        status,
+			Unschedulable: n.Spec.Unschedulable,
+			Age:           calculateAge(n.CreationTimestamp.Time),
 		})
 	}
 	return out, nil
@@ -155,7 +157,7 @@ func FetchNodes(ctx context.Context, client kubernetes.Interface) (interface{}, 
 
 // FetchNamespaces retrieves all namespaces
 func FetchNamespaces(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	namespaces, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
+	namespaces, err := client.CoreV1().Namespaces().List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +174,7 @@ func FetchNamespaces(ctx context.Context, client kubernetes.Interface) (interfac
 
 // FetchServices retrieves all services
 func FetchServices(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	services, err := client.CoreV1().Services("").List(ctx, metav1.ListOptions{})
+	services, err := client.CoreV1().Services("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +203,7 @@ func FetchServices(ctx context.Context, client kubernetes.Interface) (interface{
 
 // FetchDeployments retrieves all deployments
 func FetchDeployments(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	deps, err := client.AppsV1().Deployments("").List(ctx, metav1.ListOptions{})
+	deps, err := client.AppsV1().Deployments("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +228,7 @@ func FetchDeployments(ctx context.Context, client kubernetes.Interface) (interfa
 
 // FetchReplicaSets retrieves all replica sets
 func FetchReplicaSets(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	rsList, err := client.AppsV1().ReplicaSets("").List(ctx, metav1.ListOptions{})
+	rsList, err := client.AppsV1().ReplicaSets("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +253,7 @@ func FetchReplicaSets(ctx context.Context, client kubernetes.Interface) (interfa
 
 // FetchStatefulSets retrieves all stateful sets
 func FetchStatefulSets(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	ssList, err := client.AppsV1().StatefulSets("").List(ctx, metav1.ListOptions{})
+	ssList, err := client.AppsV1().StatefulSets("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +276,7 @@ func FetchStatefulSets(ctx context.Context, client kubernetes.Interface) (interf
 
 // FetchDaemonSets retrieves all daemon sets
 func FetchDaemonSets(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	dsList, err := client.AppsV1().DaemonSets("").List(ctx, metav1.ListOptions{})
+	dsList, err := client.AppsV1().DaemonSets("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -297,7 +299,7 @@ func FetchDaemonSets(ctx context.Context, client kubernetes.Interface) (interfac
 
 // FetchJobs retrieves all jobs
 func FetchJobs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	jobs, err := client.BatchV1().Jobs("").List(ctx, metav1.ListOptions{})
+	jobs, err := client.BatchV1().Jobs("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -327,7 +329,7 @@ func FetchJobs(ctx context.Context, client kubernetes.Interface) (interface{}, e
 
 // FetchCronJobs retrieves all cron jobs
 func FetchCronJobs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	cronJobs, err := client.BatchV1().CronJobs("").List(ctx, metav1.ListOptions{})
+	cronJobs, err := client.BatchV1().CronJobs("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}

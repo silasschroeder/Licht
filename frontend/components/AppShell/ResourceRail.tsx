@@ -9,6 +9,7 @@ import type { CRDInfo } from "@/types/kubernetes";
 export type RailView =
   | "home"
   | "health"
+  | "events"
   | "ops"
   | "namespaces"
   | "nodes"
@@ -22,6 +23,7 @@ export type RailView =
   | "cronJobs"
   | "persistentVolumeClaims"
   | "persistentVolumes"
+  | "storageClasses"
   | "ingresses"
   | "horizontalPodAutoscalers"
   | "configMaps"
@@ -50,6 +52,7 @@ interface RailItem {
 const ITEMS: RailItem[] = [
   { key: "home", label: "Home", mark: "ho" },
   { key: "health", label: "Health", mark: "he", group: "troubleshooting" },
+  { key: "events", label: "Events", mark: "ev", group: "troubleshooting" },
   { key: "ops", label: "AI Ops", mark: "ai", group: "troubleshooting" },
   { key: "namespaces", label: "Namespaces", mark: "ns", group: "resources" },
   { key: "nodes", label: "Nodes", mark: "no", group: "resources" },
@@ -66,6 +69,7 @@ const ITEMS: RailItem[] = [
   { key: "ingresses", label: "Ingresses", mark: "in", group: "resources" },
   { key: "persistentVolumeClaims", label: "PVCs", mark: "pc", group: "resources" },
   { key: "persistentVolumes", label: "PVs", mark: "pv", group: "resources" },
+  { key: "storageClasses", label: "StorageClasses", mark: "sc", group: "resources" },
   { key: "horizontalPodAutoscalers", label: "HPAs", mark: "hp", group: "resources" },
   { key: "serviceAccounts", label: "ServiceAccounts", mark: "sa", group: "access" },
   { key: "roles", label: "Roles", mark: "ro", group: "access" },

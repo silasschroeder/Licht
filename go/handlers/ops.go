@@ -20,6 +20,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/informers"
@@ -225,10 +226,8 @@ var missingCMRe = regexp.MustCompile(`configmap "([a-z0-9.-]+)" not found`)
 func detectIncidents(pods []*corev1.Pod, rss []*appsv1.ReplicaSet, deps []*appsv1.Deployment) map[string]*Incident {
 	rsOwner := map[string]string{} // ns/rs -> deployment
 	for _, rs := range rss {
-		for _, ref := range rs.OwnerReferences {
-			if ref.Kind == "Deployment" {
-				rsOwner[rs.Namespace+"/"+rs.Name] = ref.Name
-			}
+		if ref := metav1.GetControllerOf(rs); ref != nil && ref.Kind == "Deployment" {
+			rsOwner[rs.Namespace+"/"+rs.Name] = ref.Name
 		}
 	}
 	out := map[string]*Incident{}
@@ -588,6 +587,19 @@ func resourcesRelaxing(v interface{}, cur map[string]interface{}) string {
 				return fmt.Sprintf("%s.%s %s is more than %dx the current %s; needs approval", section, name, next.String(), autoMaxFactor, now.String())
 			case next.Cmp(capQ) > 0:
 				return fmt.Sprintf("%s.%s %s exceeds the auto-apply cap %s; needs approval", section, name, next.String(), capQ.String())
+			}
+			if section == "requests" {
+				// A request above the limit is invalid, and a larger request can
+				// make the pod unschedulable: only allow it up to the limit.
+				lim := nested(map[string]interface{}{"resources": res}, "resources", "limits", name)
+				if lim == nil {
+					lim = nested(cur, "resources", "limits", name)
+				}
+				if lim != nil {
+					if lq, err := resource.ParseQuantity(fmt.Sprint(lim)); err != nil || next.Cmp(lq) > 0 {
+						return fmt.Sprintf("requests.%s %s exceeds the limit %v; needs approval", name, next.String(), lim)
+					}
+				}
 			}
 		}
 	}

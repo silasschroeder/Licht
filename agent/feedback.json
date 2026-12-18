@@ -16,5 +16,86 @@
     "text": "The api spending limit should be gone, make sure all agents are working",
     "status": "ack",
     "reply": "Ack: proxy limit cleared. Cycle 3 (13:55Z) re-dispatches all 4 slots: G2 security re-QA, B-017 UI QA, B-021 parity QA, B-019 RBAC cap builder. Previous-cycle agents that died are marked stale."
+  },
+  {
+    "id": "F-17976021317685d31",
+    "ts": "2026-12-18T13:55:31.768Z",
+    "target": "agent:orchestrator",
+    "type": "comment",
+    "text": "Git guarding is spamming me with mails regarding secrets in the repository. What secrets are these? Is it bad that they are now in a public repo?",
+    "status": "ack",
+    "reply": "Checked every agent/* branch: no real credentials (no kubeconfig keys, private keys, API keys or tokens). The alerts are deliberate FAKE test fixtures for the secret-redaction tests in commit 5d47959 (e.g. AKIAIOSFODNN7EXAMPLE = AWS documentation example key, hunter2/rootpw5 placeholders). Harmless in a public repo. B-028 will build such fixtures at runtime and add a .gitguardian.yaml ignore so the mails stop."
+  },
+  {
+    "id": "F-1797602291909dc7a",
+    "ts": "2026-12-18T13:58:11.909Z",
+    "target": "ui:UI-1",
+    "type": "comment",
+    "text": "the 2 newest images can't be inspected by me (says \"not found\")",
+    "status": "ack",
+    "reply": "The two newest images (integrated-treemap-light/dark.png) only exist on agent/ui-integrate, which is in QA now; they appear once it is merged into agent/integration (this cycle)."
+  },
+  {
+    "id": "F-17976023165227223",
+    "ts": "2026-12-18T13:58:36.522Z",
+    "target": "question:Q1",
+    "type": "comment",
+    "text": "Can be deleted, just work on dev",
+    "status": "ack",
+    "reply": "Ack: question closed, all work stays on licht-dev. The pre-existing licht cluster is left as is (not created by this run; deleting it is outside the run rules)."
+  },
+  {
+    "id": "F-17976023382223b1d",
+    "ts": "2026-12-18T13:58:58.222Z",
+    "target": "question:Q3",
+    "type": "approve",
+    "text": "approve",
+    "status": "ack",
+    "reply": "Approved; default stands."
+  },
+  {
+    "id": "F-17976023884297cf2",
+    "ts": "2026-12-18T13:59:48.429Z",
+    "target": "question:Q-2",
+    "type": "comment",
+    "text": "keep only treemap, classic view can be discarded",
+    "status": "ack",
+    "reply": "Ack: B-026 removes the classic view after B-017 merges; treemap becomes the only cluster view."
+  },
+  {
+    "id": "F-17976023997066655",
+    "ts": "2026-12-18T13:59:59.706Z",
+    "target": "question:Q-3",
+    "type": "approve",
+    "text": "approve",
+    "status": "ack",
+    "reply": "Approved; default stands."
+  },
+  {
+    "id": "F-179760242160690ab",
+    "ts": "2026-12-18T14:00:21.606Z",
+    "target": "question:Q-4",
+    "type": "approve",
+    "text": "approve",
+    "status": "ack",
+    "reply": "Approved; default stands."
+  },
+  {
+    "id": "F-17976024520391519",
+    "ts": "2026-12-18T14:00:52.039Z",
+    "target": "question:Q-1",
+    "type": "approve",
+    "text": "approve",
+    "status": "ack",
+    "reply": "Approved; default stands."
+  },
+  {
+    "id": "F-restored-1415",
+    "ts": "2026-12-18T14:08:00.000Z",
+    "target": "unknown (restored)",
+    "type": "comment",
+    "text": "Thank you for confirming",
+    "status": "ack",
+    "reply": "Orchestrator error: this entry was accidentally reverted by a git checkout at ~14:10Z and re-added from memory; original id/ts/target lost. Sorry. Noted as a trap so it cannot recur."
   }
 ]

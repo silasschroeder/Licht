@@ -14,6 +14,7 @@ function emptyData(): ResourceData {
     cronJobs: [],
     persistentVolumeClaims: [],
     persistentVolumes: [],
+    storageClasses: [],
     ingresses: [],
     horizontalPodAutoscalers: [],
     configMaps: [],
@@ -46,6 +47,14 @@ describe("deriveProblems", () => {
     expect(p.sev).toBe("critical");
     expect(p.reason).toBe("CrashLoopBackOff");
     expect(p.view).toBe("pods");
+  });
+
+  it("uses the watch stream's kubectl reason over the phase (ImagePullBackOff while Pending)", () => {
+    const d = emptyData();
+    d.pods = [pod({ name: "img", status: "Pending", reason: "ImagePullBackOff", ready: "0/1" })];
+    const [p] = deriveProblems(d, []);
+    expect(p.sev).toBe("critical");
+    expect(p.reason).toBe("ImagePullBackOff");
   });
 
   it("flags a pending pod as warn, a healthy pod not at all", () => {

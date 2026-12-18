@@ -73,3 +73,17 @@ func TestFetchTopology(t *testing.T) {
 		t.Fatalf("handler: %d %s", w.Code, w.Body.String())
 	}
 }
+
+func TestPodReasonSidecarAndInit(t *testing.T) {
+	done := corev1.ContainerStatus{State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "Completed"}}}
+	crash := corev1.ContainerStatus{State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}}
+	p := &corev1.Pod{Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{done, crash}}}
+	if got := podReason(p); got != "CrashLoopBackOff" {
+		t.Fatalf("finished sidecar masked crash: %q", got)
+	}
+	initFail := corev1.ContainerStatus{State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 1}}}
+	p = &corev1.Pod{Status: corev1.PodStatus{Phase: corev1.PodPending, InitContainerStatuses: []corev1.ContainerStatus{initFail}}}
+	if got := podReason(p); got != "Error" {
+		t.Fatalf("init container not inspected: %q", got)
+	}
+}

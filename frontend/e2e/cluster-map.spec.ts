@@ -1,0 +1,84 @@
+import { test, expect, type Page } from "@playwright/test";
+import path from "node:path";
+
+// The cluster map (treemap on live ResourceData) is the default Home overview.
+// LAB_RECORD=1 also writes docs/ui/integrated-treemap-{light,dark}.png.
+const SHOTS = path.resolve(__dirname, "../../docs/ui");
+const RECORD = process.env.LAB_RECORD === "1";
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+async function openMap(page: Page, theme: "light" | "dark" = "dark") {
+  // each test gets a fresh context, so licht-overview starts unset (= map)
+  await page.addInitScript((t) => localStorage.setItem("licht-theme", t), theme);
+  await page.goto("/");
+  await expect(page.getByTestId("cluster-map")).toBeVisible();
+  // marks appear once the live graph has been built from REST + the watch stream
+  await page.waitForFunction(() => (window.__lab?.marks || 0) > 0, null, { timeout: 20_000 });
+}
+
+test("cluster map loads, n focuses a broken item, Enter opens the drawer", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await openMap(page);
+  await page.waitForTimeout(1500); // let the SSE SYNC land so owners and broken status are live
+  const canvas = page.getByTestId("lab-canvas");
+  await canvas.focus();
+
+  const broken = await page.evaluate(() => window.__lab!.broken);
+  if (broken.length) {
+    await page.keyboard.press("n");
+    const focus = await page.evaluate(() => window.__lab!.focusId);
+    expect(broken).toContain(focus);
+    await expect(page.getByTestId("impact-path")).toBeVisible();
+  } else {
+    await page.keyboard.press("ArrowRight");
+  }
+
+  // Enter zooms through containers (namespace -> workload -> pod); on a leaf it opens the resource drawer
+  const close = page.getByRole("button", { name: "Close" }).first();
+  for (let i = 0; i < 4 && !(await close.isVisible()); i++) {
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(400);
+  }
+  await expect(close).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("switch to classic overview persists, and back to the map", async ({ page }) => {
+  await openMap(page);
+  await page.getByTestId("overview-switch").getByRole("radio", { name: "Classic" }).click();
+  await expect(page.getByTestId("cluster-map")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("overview-switch").getByRole("radio", { name: "Classic" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("cluster-map")).toHaveCount(0);
+  await page.getByTestId("overview-switch").getByRole("radio", { name: "Map" }).click();
+  await expect(page.getByTestId("cluster-map")).toBeVisible();
+});
+
+test("group by nodes and / search", async ({ page }) => {
+  await openMap(page);
+  await page.getByTestId("map-group").getByRole("radio", { name: "Nodes" }).click();
+  await page.waitForFunction(() => (window.__lab?.marks || 0) > 0);
+  await page.getByTestId("lab-canvas").focus();
+  await page.keyboard.press("/");
+  await expect(page.getByTestId("map-search")).toBeFocused();
+  await page.keyboard.type("kube");
+  await expect(page.getByText(/\d+ match/)).toBeVisible();
+  await page.getByTestId("map-group").getByRole("radio", { name: "Workloads" }).click();
+});
+
+test("screenshots light + dark", async ({ page }) => {
+  test.skip(!RECORD, "set LAB_RECORD=1 to write docs/ui/integrated-treemap-*.png");
+  for (const theme of ["light", "dark"] as const) {
+    await openMap(page, theme);
+    await page.waitForTimeout(2500);
+    // light: the landing overview as-is; dark: after `n` (worst item focused, impact path in the panel)
+    if (theme === "dark") {
+      await page.getByTestId("lab-canvas").focus();
+      await page.keyboard.press("n");
+      await page.waitForTimeout(600);
+    }
+    await page.screenshot({ path: path.join(SHOTS, `integrated-treemap-${theme}.png`) });
+  }
+});

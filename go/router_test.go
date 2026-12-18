@@ -51,13 +51,13 @@ var knownReadRoutes = map[string]bool{
 	"/api/capabilities": true, "/api/pods": true, "/api/topology": true, "/api/nodes": true, "/api/namespaces": true,
 	"/api/services": true, "/api/deployments": true, "/api/replicasets": true,
 	"/api/statefulsets": true, "/api/daemonsets": true, "/api/jobs": true, "/api/cronjobs": true,
-	"/api/persistentvolumeclaims": true, "/api/persistentvolumes": true, "/api/ingresses": true,
+	"/api/persistentvolumeclaims": true, "/api/persistentvolumes": true, "/api/storageclasses": true, "/api/ingresses": true,
 	"/api/horizontalpodautoscalers": true, "/api/configmaps": true, "/api/secrets": true,
 	"/api/serviceaccounts": true, "/api/roles": true, "/api/clusterroles": true,
 	"/api/rolebindings": true, "/api/clusterrolebindings": true,
 	"/api/yaml": true, "/api/crds": true, "/api/custom/{group}/{version}/{plural}": true,
 	"/api/custom/{group}/{version}/{plural}/{name}/yaml": true, "/api/helm/releases": true, "/api/rollout/history": true, "/api/watch/pods": true, "/api/watch/stream": true,
-	"/api/pods/logs": true, "/api/pods/containers": true, "/api/events": true,
+	"/api/pods/logs": true, "/api/pods/containers": true, "/api/events": true, "/api/events/all": true,
 	"/api/ai/status": true, "/api/metrics/pods": true, "/api/health/nodes": true,
 	"/api/ops/incidents": true, "/api/ops/audit": true, "/api/ops/settings": true,
 }
@@ -87,7 +87,7 @@ func TestReadOnlyCoversEveryWriteRoute(t *testing.T) {
 	}
 	sort.Strings(blocked)
 	t.Logf("blocked in read-only mode: %v", blocked)
-	for _, must := range []string{"DELETE /api/resource", "POST /api/resource", "PUT /api/yaml", "POST /api/scale", "POST /api/restart", "POST /api/rollback", "GET /api/pods/exec"} {
+	for _, must := range []string{"DELETE /api/resource", "POST /api/resource", "PUT /api/yaml", "POST /api/scale", "POST /api/restart", "POST /api/rollback", "POST /api/nodes/cordon", "POST /api/nodes/drain", "GET /api/pods/exec"} {
 		found := false
 		for _, b := range blocked {
 			found = found || b == must

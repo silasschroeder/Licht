@@ -4,19 +4,70 @@ import ResourceTable from "../../components/ResourceTable";
 import { NamespaceCanvas } from "../../components/NamespaceCanvas";
 import { ResourceExplorer } from "../../components/ResourceExplorer";
 import { Home } from "../../components/Home";
+import { ClusterMap, OverviewSwitch, useOverviewMode } from "../../components/ClusterMap";
+import mapStyles from "../../components/ClusterMap/ClusterMap.module.css";
 import { HealthView } from "../../components/HealthView";
 import { OpsAgent } from "../../components/OpsAgent";
 import type { ResourceType } from "@/types/kubernetes";
 import styles from "../page.module.css";
 import { CustomResourceView } from "../../components/CustomResources";
+import { NodeList } from "../../components/NodeView";
+import { EventsFeed } from "../../components/EventsFeed";
 import { HelmReleases } from "../../components/HelmReleases";
 import { RESOURCE_KINDS, viewTitle, crdForView } from "./viewConfig";
+import { LabelFilter } from "../../components/LabelFilter/LabelFilter";
+import { useSelectorMatches } from "../../hooks/useSelectorMatches";
+import { parseLabelSelector } from "@/lib/labelSelector";
+import { rowKey } from "@/lib/resourceEndpoints";
+import { useState } from "react";
 import type { DashboardState } from "./useDashboardState";
+
+/** One resource list: table/grid plus a label-selector filter. State resets per view (keyed). */
+function ResourceKindView({ s, type }: { s: DashboardState; type: ResourceType }) {
+  const [selector, setSelector] = useState("");
+  const rows = s.resourceData[type] || [];
+  const valid = parseLabelSelector(selector).ok;
+  const m = useSelectorMatches(type, valid ? selector.trim() : "", rows.length);
+  const shown = m.keys ? rows.filter((r) => m.keys!.has(rowKey(r as any))) : rows;
+  const data = m.keys ? { ...s.resourceData, [type]: shown } : s.resourceData;
+  const inNs = (r: any) => !s.selectedNamespace || !r.namespace || r.namespace === s.selectedNamespace;
+
+  return (
+    <>
+      <LabelFilter
+        value={selector}
+        onChange={setSelector}
+        matched={m.keys ? shown.filter(inNs).length : undefined}
+        total={rows.filter(inNs).length}
+        loading={m.loading}
+        serverError={m.error}
+      />
+      <ResourceExplorer
+        resourceType={type}
+        resourceData={data}
+        namespace={s.selectedNamespace}
+        onYamlClick={s.openDrawer}
+        formatAge={s.formatAge}
+        renderTable={() => (
+          <ResourceTable
+            type={type}
+            namespace={s.selectedNamespace}
+            data={data[type]}
+            highlightPodKey={s.highlightPodKey}
+            formatAge={s.formatAge}
+            onYamlClick={s.openDrawer}
+          />
+        )}
+      />
+    </>
+  );
+}
 
 export function ViewRouter({ s }: { s: DashboardState }) {
   const { activeView, resourceData, nodes, namespaces } = s;
   const activeCrd = crdForView(activeView, s.crds);
   const isResourceKind = RESOURCE_KINDS.includes(activeView as ResourceType);
+  const [overview, setOverview] = useOverviewMode();
 
   return (
     <>
@@ -26,7 +77,23 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         </div>
       )}
 
-      {activeView === "home" && (
+      {activeView === "home" && overview === "map" && (
+        <ClusterMap
+          resourceData={resourceData}
+          nodes={nodes || []}
+          namespaces={namespaces || []}
+          mode={overview}
+          onModeChange={setOverview}
+          onOpenDrawer={s.openDrawer}
+        />
+      )}
+
+      {activeView === "home" && overview === "classic" && (
+        <div className={mapStyles.classicBar}>
+          <OverviewSwitch mode={overview} onChange={setOverview} />
+        </div>
+      )}
+      {activeView === "home" && overview === "classic" && (
         <Home
           resourceData={resourceData}
           nodes={nodes || []}
@@ -53,6 +120,9 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         />
       )}
 
+      {activeView === "events" && (
+        <EventsFeed namespace={s.selectedNamespace} onOpen={s.openDrawer} />
+      )}
       {activeView === "ops" && <OpsAgent />}
 
       {activeView === "namespaces" && (
@@ -66,27 +136,7 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         />
       )}
 
-      {activeView === "nodes" && (
-        <ul className={styles.nodeList}>
-          {(nodes || []).map((node) => (
-            <li key={node.name} className={styles.nodeRow}>
-              <button
-                className={styles.nodeName}
-                onClick={() => s.openDrawer("Node", null, node.name)}
-              >
-                {node.name}
-              </button>
-              <span className={styles.nodeMeta}>{node.status || "-"}</span>
-              <span className={styles.nodeMeta}>{node.roles || "-"}</span>
-              <span className={styles.nodeMeta}>{node.version || "-"}</span>
-              <span className={styles.nodeMeta}>{node.age || "-"}</span>
-            </li>
-          ))}
-          {(nodes || []).length === 0 && (
-            <li className={styles.emptyView}>no nodes visible</li>
-          )}
-        </ul>
-      )}
+      {activeView === "nodes" && <NodeList nodes={nodes || []} onOpen={s.openDrawer} />}
 
       {isResourceKind && s.unavailable?.[activeView] !== undefined && (
         <div className={styles.permNote} role="status" data-testid="no-permission-note">
@@ -96,25 +146,7 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         </div>
       )}
 
-      {isResourceKind && (
-        <ResourceExplorer
-          resourceType={activeView as ResourceType}
-          resourceData={resourceData}
-          namespace={s.selectedNamespace}
-          onYamlClick={s.openDrawer}
-          formatAge={s.formatAge}
-          renderTable={() => (
-            <ResourceTable
-              type={activeView as ResourceType}
-              namespace={s.selectedNamespace}
-              data={resourceData[activeView as ResourceType]}
-              highlightPodKey={s.highlightPodKey}
-              formatAge={s.formatAge}
-              onYamlClick={s.openDrawer}
-            />
-          )}
-        />
-      )}
+      {isResourceKind && <ResourceKindView key={activeView} s={s} type={activeView as ResourceType} />}
       {activeView === "helm" && (
         <HelmReleases namespace={s.selectedNamespace} formatAge={s.formatAge} />
       )}

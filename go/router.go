@@ -38,6 +38,7 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	api.Handle("/cronjobs", handlers.MakeResourceHandler(client, handlers.FetchCronJobs)).Methods("GET")
 	api.Handle("/persistentvolumeclaims", handlers.MakeResourceHandler(client, handlers.FetchPVCs)).Methods("GET")
 	api.Handle("/persistentvolumes", handlers.MakeResourceHandler(client, handlers.FetchPVs)).Methods("GET")
+	api.Handle("/storageclasses", handlers.MakeResourceHandler(client, handlers.FetchStorageClasses)).Methods("GET")
 	api.Handle("/ingresses", handlers.MakeResourceHandler(client, handlers.FetchIngresses)).Methods("GET")
 	api.Handle("/horizontalpodautoscalers", handlers.MakeResourceHandler(client, handlers.FetchHPAs)).Methods("GET")
 	api.Handle("/configmaps", handlers.MakeResourceHandler(client, handlers.FetchConfigMaps)).Methods("GET")
@@ -61,6 +62,8 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	api.Handle("/resource", handlers.DeleteResource(client)).Methods("DELETE")
 	api.Handle("/scale", handlers.ScaleResource(client)).Methods("POST")
 	api.Handle("/restart", handlers.RestartResource(client)).Methods("POST")
+	api.Handle("/nodes/cordon", handlers.CordonNode(client)).Methods("POST")
+	api.Handle("/nodes/drain", handlers.DrainNode(client)).Methods("POST")
 	api.Handle("/rollout/history", handlers.RolloutHistory(client)).Methods("GET")
 	api.Handle("/rollback", handlers.RollbackDeployment(client)).Methods("POST")
 
@@ -72,6 +75,7 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	api.Handle("/pods/exec", handlers.ExecPod(client, restCfg)).Methods("GET")
 
 	api.Handle("/events", handlers.GetEvents(client)).Methods("GET")
+	api.Handle("/events/all", handlers.GetClusterEvents(client)).Methods("GET")
 
 	api.Handle("/ai/status", handlers.AIStatus(cfg)).Methods("GET")
 	api.Handle("/ai/chat", handlers.AIChat(client, cfg)).Methods("POST")

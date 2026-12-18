@@ -58,6 +58,14 @@ func main() {
 			log.Fatalf("Failed to load Kubernetes config (in-cluster and kubeconfig both failed): %v", err)
 		}
 	}
+	// client-go defaults to 5 QPS / 10 burst, which makes a node drain (one
+	// eviction call per pod) take ~20s for 100 pods. Raise it modestly.
+	if restCfg.QPS == 0 {
+		restCfg.QPS = 50
+	}
+	if restCfg.Burst == 0 {
+		restCfg.Burst = 100
+	}
 	client, err := kubernetes.NewForConfig(restCfg)
 	if err != nil {
 		log.Fatalf("Failed to create Kubernetes client: %v", err)
