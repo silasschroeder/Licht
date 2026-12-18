@@ -14,3 +14,4 @@
 - 12:59Z B-014 merged (VERIFY PASS on integration). Trap: never pkill dashboard broadly; 7777 is served from Licht-run.
 - 13:06Z B-009 lab done; UI-1 decision: Treemap. ai-ops (bd688b7) done, awaiting QA. parity-1 in QA.
 - 13:10Z QA parity-1: signed off B-005/011/012/013, B-010 rejected (log download truncation) -> agent/parity-fix. Merge path: parity-fix (contains parity-1, parity-2, qa-parity-1).
+- 13:18Z Security QA: B-006 sign-off, B-007 reject (2 High) -> agent/ai-ops-fix. Merge path for G2: ai-ops-fix (contains qa-ai-ops w/ router merge).

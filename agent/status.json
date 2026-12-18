@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 32,
-    "updatedAt": "2026-12-18T13:16:40.186Z",
+    "updatedAt": "2026-12-18T13:18:02.828Z",
     "pushOk": true,
     "notice": ""
   },
@@ -61,10 +61,10 @@
     {
       "name": "qa-security",
       "role": "qa-perf",
-      "task": "Security QA agent/ai-ops (B-006/B-007)",
+      "task": "ai-ops: B-006 sign-off, B-007 reject (2 High)",
       "branch": "agent/qa-ai-ops",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:07:14.295Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:18:02.659Z"
     },
     {
       "name": "qa-lab",
@@ -73,6 +73,14 @@
       "branch": "",
       "status": "running",
       "lastActivity": "2026-12-18T13:08:58.403Z"
+    },
+    {
+      "name": "builder-ai-fix",
+      "role": "builder-ai-fix",
+      "task": "Fix B-007 security findings (agent/ai-ops-fix)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T13:18:02.745Z"
     }
   ],
   "verify": [
@@ -317,6 +325,11 @@
       "ts": "2026-12-18T13:16:40.186Z",
       "who": "orchestrator",
       "text": "parity-fix done (ce04141), re-QA added to qa-lab. Dispatched B-017 Treemap integration."
+    },
+    {
+      "ts": "2026-12-18T13:18:02.828Z",
+      "who": "orchestrator",
+      "text": "Security QA ai-ops: B-006 signed off; B-007 REJECTED (2 High: unattended scale-to-0 via auto-apply; redacted diff hides model values). Dispatched fixer."
     }
   ]
 }

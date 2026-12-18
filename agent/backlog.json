@@ -74,13 +74,13 @@
         "go/handlers/ops_test.go",
         "frontend/e2e/ops.spec.ts"
       ],
-      "notes": ""
+      "notes": "Security QA SIGN-OFF (live detect->approve->rollback on kind); merge with B-007 fix"
     },
     {
       "id": "B-007",
       "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist",
       "goal": "G2",
-      "status": "qa",
+      "status": "doing",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
       "evidence": [
@@ -89,7 +89,7 @@
         "go/handlers/ops_test.go",
         "frontend/e2e/ops.spec.ts"
       ],
-      "notes": ""
+      "notes": "Security QA REJECT: 2 High (auto-apply of replicas:0/limit shrink; redacted diff hides model-supplied values) + 3 Med. Fix on agent/ai-ops-fix"
     },
     {
       "id": "B-008",
