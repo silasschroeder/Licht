@@ -20,6 +20,7 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	r.Use(recovery)
 	r.Use(logging)
 	r.Use(handlers.ReadOnlyGuard(cfg.ReadOnly))
+	r.Use(handlers.RequireJSONWrites)
 
 	api := r.PathPrefix("/api").Subrouter()
 

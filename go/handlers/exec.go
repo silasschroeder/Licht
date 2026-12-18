@@ -14,10 +14,10 @@ import (
 )
 
 var upgrader = websocket.Upgrader{
-	// Same-origin only in practice (the frontend is served by this binary), but
-	// the dashboard may also be reached via port-forward/ingress, so accept any
-	// origin — access is already gated by the Service + RBAC, not by Origin.
-	CheckOrigin: func(*http.Request) bool { return true },
+	// Same-origin only: a shell in a pod must not be reachable from another
+	// web page (cross-site WebSocket hijacking). The UI is served by this
+	// binary, so its Origin always matches the Host it was loaded from.
+	CheckOrigin: sameOrigin,
 }
 
 // ExecPod opens an interactive shell into a pod container over a WebSocket.
@@ -26,6 +26,10 @@ var upgrader = websocket.Upgrader{
 // same way; it is a raw byte bridge (xterm.js on the client side).
 func ExecPod(client kubernetes.Interface, restCfg *rest.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			http.Error(w, "cross-origin exec refused", http.StatusForbidden)
+			return
+		}
 		q := r.URL.Query()
 		ns := strings.TrimSpace(q.Get("namespace"))
 		name := strings.TrimSpace(q.Get("name"))
