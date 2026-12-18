@@ -28,10 +28,25 @@ describe("isUnpinned", () => {
     ["nginx:1.25", false],
     ["nginx@sha256:abc", false],
     ["nginx:latest@sha256:abc", false],
+    ["localhost:5000/img@sha256:abc", false],
+    ["localhost:5000/img:1.0", false],
+    ["localhost:5000/img:latest", true],
+    ["gcr.io/proj/img", true],
   ])("%s -> %s", (img, want) => expect(isUnpinned(img)).toBe(want));
 });
 
 describe("podSpecFacts", () => {
+  it("applies image, security and root checks to initContainers but not probes/resources", () => {
+    const f = podSpecFacts({
+      initContainers: [{ name: "init", image: "busybox", securityContext: { privileged: true, runAsUser: 0 } }],
+      containers: [good],
+    })!;
+    expect(f).toEqual({ latestImages: ["init: busybox"], privileged: ["init"], root: ["init"] });
+  });
+  it("lets a container-level runAsNonRoot override a pod-level runAsUser 0", () => {
+    const f = podSpecFacts({ securityContext: { runAsUser: 0 }, containers: [{ ...good, securityContext: { runAsUser: 1000, runAsNonRoot: true } }] })!;
+    expect(f.root).toBeUndefined();
+  });
   it("returns nothing for a missing spec", () => expect(podSpecFacts(undefined)).toBeUndefined());
   it("is empty for a well-formed container", () => expect(podSpecFacts({ containers: [good] })).toEqual({}));
   it("flags missing resources, probes, tag and security", () => {
