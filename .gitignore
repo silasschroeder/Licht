@@ -15,15 +15,7 @@ bin/
 frontend/test-results/
 frontend/playwright-report/
 perf/last-verify.json
-<<<<<<< HEAD
 licht-audit.jsonl
+perf/out/
 perf/frontend-metrics.json
 perf/go-bench.txt
-=======
-<<<<<<< HEAD
-licht-audit.jsonl
-=======
-perf/frontend-metrics.json
-perf/go-bench.txt
->>>>>>> agent/integration
->>>>>>> origin/agent/ai-eval
