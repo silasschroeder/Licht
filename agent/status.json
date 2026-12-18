@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 24,
-    "updatedAt": "2026-12-18T13:08:58.497Z",
+    "updatedAt": "2026-12-18T13:10:37.531Z",
     "pushOk": true,
     "notice": ""
   },
@@ -37,18 +37,18 @@
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "B-005,B-010..B-013 delivered on agent/parity-1 f0ab8e5 (VERIFY PASS), in QA",
+      "task": "Fix B-010 reject + RBAC fail-soft + token nits (agent/parity-fix)",
       "branch": "agent/parity-1",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:03:03.531Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:10:37.433Z"
     },
     {
       "name": "qa-perf",
       "role": "qa-perf",
-      "task": "QA agent/parity-1 (adversarial, read-only bypass, rollback on kind)",
+      "task": "QA parity-1: sign-off B-005/011/012/013, reject B-010 (c684a6c)",
       "branch": "agent/qa-baselines",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:03:03.605Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:10:37.329Z"
     },
     {
       "name": "builder-parity-2",
@@ -302,6 +302,11 @@
       "ts": "2026-12-18T13:08:58.497Z",
       "who": "orchestrator",
       "text": "builder-parity-2 done (ed2e799): CRDs + Helm releases, parity 25/36. Dispatched QA for ui-lab + parity-2 (flag: helm rbac.customResources apiGroups=* default)"
+    },
+    {
+      "ts": "2026-12-18T13:10:37.531Z",
+      "who": "orchestrator",
+      "text": "QA parity-1: 4 signed off (rollback verified on kind, no READ_ONLY bypass; fixed READ_ONLY=TRUE fail-open), B-010 rejected. Merge deferred: parity-1 lands via parity-2 + parity-fix."
     }
   ]
 }
