@@ -1,5 +1,6 @@
 "use client";
 
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useCallback, useEffect, useState } from "react";
 import styles from "./RolloutHistory.module.css";
 
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function RolloutHistory({ namespace, name, onRolledBack }: Props) {
+  const { readOnly } = useCapabilities();
   const [revisions, setRevisions] = useState<Revision[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,7 +80,7 @@ export function RolloutHistory({ namespace, name, onRolledBack }: Props) {
               <span className={styles.age}>{r.age}</span>
               {r.current ? (
                 <span className={styles.current}>current</span>
-              ) : (
+              ) : readOnly ? null : (
                 <button className={styles.btn} disabled={busy} onClick={() => rollback(r)}>
                   Rollback
                 </button>

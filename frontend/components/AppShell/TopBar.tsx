@@ -1,5 +1,6 @@
 "use client";
 
+import { useCapabilities } from "@/hooks/useCapabilities";
 import styles from "./TopBar.module.css";
 
 interface TopBarProps {
@@ -33,6 +34,7 @@ export default function TopBar({
   theme,
   onToggleTheme,
 }: TopBarProps) {
+  const { readOnly } = useCapabilities();
   return (
     <header className={styles.bar}>
       <span className={styles.host}>kubernetes.default.svc</span>
@@ -63,16 +65,26 @@ export default function TopBar({
         <kbd className={styles.kbd}>⌘K</kbd>
       </button>
 
-      <button
-        className={styles.create}
-        onClick={onCreateClick}
-        aria-label="Create resource"
-      >
-        <span className={styles.createPlus} aria-hidden>
-          +
+      {readOnly ? (
+        <span
+          className={styles.readOnly}
+          title="Writes are disabled on this server (READ_ONLY=true)"
+          data-testid="read-only-badge"
+        >
+          read-only
         </span>
-        <span>New</span>
-      </button>
+      ) : (
+        <button
+          className={styles.create}
+          onClick={onCreateClick}
+          aria-label="Create resource"
+        >
+          <span className={styles.createPlus} aria-hidden>
+            +
+          </span>
+          <span>New</span>
+        </button>
+      )}
 
       <button
         className={styles.create}
