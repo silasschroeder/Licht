@@ -38,13 +38,15 @@ export function deriveProblems(data: ResourceData, nodes: Node[]): Problem[] {
   for (const p of data.pods || []) {
     const ratio = parseRatio(p.ready);
     const notReady = ratio ? ratio[0] < ratio[1] : false;
-    if (CRITICAL_POD_STATUSES.has(p.status)) {
+    // the watch stream adds kubectl's reason (ImagePullBackOff while the phase is still Pending)
+    const critical = p.reason && CRITICAL_POD_STATUSES.has(p.reason) ? p.reason : CRITICAL_POD_STATUSES.has(p.status) ? p.status : null;
+    if (critical) {
       problems.push({
         sev: "critical",
         kind: "Pod",
         name: p.name,
         namespace: p.namespace,
-        reason: p.status,
+        reason: critical,
         view: "pods",
       });
     } else if (p.status === "Running" && notReady && p.restart > 0) {

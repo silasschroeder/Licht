@@ -478,7 +478,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
               {impact && graph && <ImpactPath graph={graph} impact={impact} onPick={(id) => focusOn(id, "parent")} theme={theme} />}
             </>
           ) : (
-            <p className={s.hint}>{graph ? <>Press <kbd>n</kbd> to jump to the worst problem, or click any mark. Arrows move between neighbours, <kbd>Enter</kbd> zooms in, <kbd>Esc</kbd> zooms out.</> : null}</p>
+            <p className={s.hint}>{graph ? <>Press <kbd>n</kbd> to jump to the worst problem, or click any mark. Arrows move between neighbours, <kbd>Enter</kbd> zooms in, <kbd>Esc</kbd> zooms out.{embedded && <> <kbd>Enter</kbd> on a pod or a click opens its details, <kbd>/</kbd> searches.</>}</> : null}</p>
           )}
           <div className={s.legend} aria-label="Legend">
             <h3 className={s.legendHead}>Shape says what it is</h3>
