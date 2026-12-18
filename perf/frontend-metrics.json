@@ -1,0 +1,14 @@
+{
+  "lab_treemap_first_render_ms": 686,
+  "lab_treemap_find_broken_ms": 1010,
+  "lab_treemap_fps": 60.4,
+  "lab_treemap_draw_p95_ms": 1.2,
+  "lab_racks_first_render_ms": 564,
+  "lab_racks_find_broken_ms": 873,
+  "lab_racks_fps": 60.4,
+  "lab_racks_draw_p95_ms": 1.6,
+  "lab_flow_first_render_ms": 547,
+  "lab_flow_find_broken_ms": 848,
+  "lab_flow_fps": 60.4,
+  "lab_flow_draw_p95_ms": 0.7
+}
