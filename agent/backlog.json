@@ -239,7 +239,7 @@
       "goal": "G2",
       "status": "qa",
       "owner": "",
-      "branch": "",
+      "branch": "agent/qa-ai-ops-persist",
       "evidence": [],
       "notes": "gap from B-006/7"
     },
@@ -362,11 +362,21 @@
       "id": "B-029",
       "title": "Parity gap #9: Apps grouping (app.kubernetes.io/part-of) across namespaces in the Cluster map",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-apps",
       "evidence": [],
       "notes": ""
+    },
+    {
+      "id": "B-030",
+      "title": "Parity gap: cluster lint (popeye-style best-practice checks: no limits/requests, no probes, :latest image, single replica, no PDB) as read-only view",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-lint",
+      "evidence": [],
+      "notes": "cheapest remaining ❌ row in matrix (k9s :popeye)"
     }
   ]
 }
