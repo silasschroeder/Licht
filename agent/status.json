@@ -4,8 +4,8 @@
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
-    "spentUsd": 16,
-    "updatedAt": "2026-12-18T13:05:26.731Z",
+    "spentUsd": 24,
+    "updatedAt": "2026-12-18T13:05:46.905Z",
     "pushOk": true,
     "notice": ""
   },
@@ -13,10 +13,10 @@
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 2: resumed cycle-1 work",
+      "task": "Cycle 2: 4 agents active (ui-lab, parity-2, qa parity-1, ai-eval)",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T12:55:39.105Z"
+      "lastActivity": "2026-12-18T13:05:46.905Z"
     },
     {
       "name": "builder-ai",
