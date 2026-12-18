@@ -1,0 +1,107 @@
+"use client";
+
+import ResourceTable from "../../components/ResourceTable";
+import { NamespaceCanvas } from "../../components/NamespaceCanvas";
+import { ResourceExplorer } from "../../components/ResourceExplorer";
+import { Home } from "../../components/Home";
+import { HealthView } from "../../components/HealthView";
+import type { ResourceType } from "@/types/kubernetes";
+import styles from "../page.module.css";
+import { RESOURCE_KINDS, VIEW_TITLES } from "./viewConfig";
+import type { DashboardState } from "./useDashboardState";
+
+export function ViewRouter({ s }: { s: DashboardState }) {
+  const { activeView, resourceData, nodes, namespaces } = s;
+  const isResourceKind = RESOURCE_KINDS.includes(activeView as ResourceType);
+
+  return (
+    <>
+      {activeView !== "home" && activeView !== "health" && (
+        <div className={styles.viewHeader}>
+          <h1 className={styles.viewTitle}>{VIEW_TITLES[activeView]}</h1>
+        </div>
+      )}
+
+      {activeView === "home" && (
+        <Home
+          resourceData={resourceData}
+          nodes={nodes || []}
+          namespaces={namespaces || []}
+          counts={s.counts}
+          connectionState={s.connectionState}
+          lastUpdated={s.lastUpdated}
+          recent={s.recent}
+          now={s.now}
+          onViewSelect={s.setActiveView}
+          onNamespaceSelect={s.setSelectedNamespace}
+          onPodSelect={s.handlePodSelect}
+          formatAge={s.formatAge}
+          onExplainProblem={(context, seed) => s.openAI(context, seed)}
+        />
+      )}
+
+      {activeView === "health" && (
+        <HealthView
+          resourceData={resourceData}
+          nodes={nodes || []}
+          onOpenDrawer={s.openDrawer}
+          onExplain={(context, seed) => s.openAI(context, seed)}
+        />
+      )}
+
+      {activeView === "namespaces" && (
+        <NamespaceCanvas
+          namespaces={namespaces || []}
+          pods={resourceData.pods || []}
+          selectedNamespace={s.selectedNamespace}
+          onNamespaceSelect={s.setSelectedNamespace}
+          onPodSelect={s.handlePodSelect}
+          formatAge={s.formatAge}
+        />
+      )}
+
+      {activeView === "nodes" && (
+        <ul className={styles.nodeList}>
+          {(nodes || []).map((node) => (
+            <li key={node.name} className={styles.nodeRow}>
+              <button
+                className={styles.nodeName}
+                onClick={() => s.openDrawer("Node", null, node.name)}
+              >
+                {node.name}
+              </button>
+              <span className={styles.nodeMeta}>{node.status || "-"}</span>
+              <span className={styles.nodeMeta}>{node.roles || "-"}</span>
+              <span className={styles.nodeMeta}>{node.version || "-"}</span>
+              <span className={styles.nodeMeta}>{node.age || "-"}</span>
+            </li>
+          ))}
+          {(nodes || []).length === 0 && (
+            <li className={styles.emptyView}>no nodes visible</li>
+          )}
+        </ul>
+      )}
+
+      {isResourceKind && (
+        <ResourceExplorer
+          resourceType={activeView as ResourceType}
+          resourceData={resourceData}
+          namespace={s.selectedNamespace}
+          onYamlClick={s.openDrawer}
+          formatAge={s.formatAge}
+          renderTable={() => (
+            <ResourceTable
+              type={activeView as ResourceType}
+              namespace={s.selectedNamespace}
+              data={resourceData[activeView as ResourceType]}
+              highlightPodKey={s.highlightPodKey}
+              formatAge={s.formatAge}
+              onYamlClick={s.openDrawer}
+            />
+          )}
+        />
+      )}
+      {/* Topology view disabled for now (not shown on any view). */}
+    </>
+  );
+}
