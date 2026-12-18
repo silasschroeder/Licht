@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 154,
-    "updatedAt": "2026-12-18T15:05:48.508Z",
+    "updatedAt": "2026-12-18T15:13:43.899Z",
     "pushOk": true,
     "notice": "Cycle 4 started 14:36Z: previous cycle's agents ended with it; WIP checkpointed and pushed, 4 agents re-dispatched."
   },
@@ -229,10 +229,10 @@
     {
       "name": "builder-docs-4",
       "role": "builder-docs-4",
-      "task": "B-031 README + CHANGELOG (agent/docs-final)",
+      "task": "B-031 README + CHANGELOG baae30e, merged",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T15:05:48.315Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T15:13:43.743Z"
     },
     {
       "name": "qa-final-4",
@@ -241,6 +241,14 @@
       "branch": "",
       "status": "running",
       "lastActivity": "2026-12-18T15:05:48.409Z"
+    },
+    {
+      "name": "builder-ai-4",
+      "role": "builder-ai-4",
+      "task": "B-020 follow-up: generic prompt/parser fixes, 1 real re-run (agent/ai-prompt)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T15:13:43.820Z"
     }
   ],
   "verify": [
@@ -721,6 +729,13 @@
       "provider": "mock",
       "passed": 8,
       "total": 8
+    },
+    {
+      "ts": "2026-12-18T15:13:43.442Z",
+      "commit": "ai-eval-real",
+      "provider": "real (gpt-4.1)",
+      "passed": 6,
+      "total": 8
     }
   ],
   "uiDecisions": [
@@ -938,6 +953,11 @@
       "ts": "2026-12-18T15:05:48.508Z",
       "who": "orchestrator",
       "text": "Dispatched builder-docs-4 (B-031), qa-final-4 (B-032). B-020 real eval at 15:12Z by orchestrator."
+    },
+    {
+      "ts": "2026-12-18T15:13:43.899Z",
+      "who": "orchestrator",
+      "text": "B-020 real-provider eval: 6/8 (gpt-4.1, <$1). Docs merged."
     }
   ]
 }

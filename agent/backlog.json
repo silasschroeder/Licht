@@ -265,8 +265,10 @@
       "status": "doing",
       "owner": "",
       "branch": "",
-      "evidence": [],
-      "notes": "after B-008"
+      "evidence": [
+        "perf/ai-eval.json"
+      ],
+      "notes": "Real run 1 (15:12Z, gpt-4.1): 6/8. Fails: unschedulable (no-op patch, blocked by validation), crashloop (patched command instead of advice). Prompt fix in agent/ai-prompt, one more real run."
     },
     {
       "id": "B-021",
@@ -392,10 +394,13 @@
       "id": "B-031",
       "title": "README to reality + CHANGELOG.md",
       "goal": "ops",
-      "status": "doing",
+      "status": "done",
       "owner": "builder-docs",
       "branch": "agent/docs-final",
-      "evidence": [],
+      "evidence": [
+        "README.md",
+        "CHANGELOG.md"
+      ],
       "notes": ""
     },
     {
