@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 24,
-    "updatedAt": "2026-12-18T13:05:46.905Z",
+    "updatedAt": "2026-12-18T13:06:55.055Z",
     "pushOk": true,
     "notice": ""
   },
@@ -29,10 +29,10 @@
     {
       "name": "ui-researcher",
       "role": "ui-researcher",
-      "task": "B-009 finish /lab prototypes, rubric, winner",
+      "task": "B-009 delivered 51187fb (VERIFY PASS), awaiting QA",
       "branch": "agent/ui-lab",
-      "status": "running",
-      "lastActivity": "2026-12-18T12:55:38.862Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:06:54.978Z"
     },
     {
       "name": "builder-parity",
@@ -188,7 +188,22 @@
     "total": 36
   },
   "aiEval": [],
-  "uiDecisions": [],
+  "uiDecisions": [
+    {
+      "id": "UI-1",
+      "title": "Winner: Treemap (with Flow impact path in side panel, Racks as toggle)",
+      "text": "Rubric (25): Treemap 22, Flow 22, Racks 21. Treemap wins the tie on focus+context: every namespace/workload and all 10k pods on one screen, broken namespaces pinned top-left with count; n jumps to worst in ~0.9s; p95 draw 3.5ms live@10k. Flow is best at blast radius but most of the cluster is off-screen at zoom 1, so its Service->Workload->Pod->PVC path goes into the side panel. Old views stay reachable. Change via feedback on this card.",
+      "screenshots": [
+        "docs/ui/treemap-light.png",
+        "docs/ui/treemap-dark.png",
+        "docs/ui/flow-light.png",
+        "docs/ui/flow-dark.png",
+        "docs/ui/racks-light.png",
+        "docs/ui/racks-dark.png",
+        "docs/ui/treemap-deuteranopia.png"
+      ]
+    }
+  ],
   "openQuestions": [
     {
       "id": "Q1",
@@ -256,6 +271,11 @@
       "ts": "2026-12-18T13:05:26.653Z",
       "who": "orchestrator",
       "text": "builder-ai finished ai-ops bd688b7 (VERIFY PASS; security-review: 2 findings fixed: probe exec injection, secret redaction breadth). Awaiting QA. Dispatched B-008 eval suite."
+    },
+    {
+      "ts": "2026-12-18T13:06:55.055Z",
+      "who": "orchestrator",
+      "text": "ui-researcher finished /lab (51187fb). Orchestrator decision UI-1: Treemap wins (+Flow path in side panel, Racks toggle). Screenshots on dashboard."
     }
   ]
 }

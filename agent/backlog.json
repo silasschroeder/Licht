@@ -103,10 +103,14 @@
       "id": "B-009",
       "title": "3 /lab prototypes + screenshots + rubric",
       "goal": "G3",
-      "status": "doing",
+      "status": "qa",
       "owner": "ui-researcher",
       "branch": "agent/ui-lab",
-      "evidence": [],
+      "evidence": [
+        "docs/ui-research.md",
+        "perf/frontend-metrics.json",
+        "docs/ui/treemap-dark.png"
+      ],
       "notes": ""
     },
     {
