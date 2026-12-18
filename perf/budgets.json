@@ -1,6 +1,18 @@
 {
-  "_comment": "Owned by qa-perf. Baselines recorded 2026-12-18 at foundation (see perf/history.jsonl); budgets = baseline + ~20%.",
+  "_comment": "Owned by qa-perf. Budget = baseline + 20-30% (noisy timing metrics get more; FPS: min). \"e2e\": true metrics come from frontend/e2e/perf.spec.ts (PERF_E2E=1, 10k-pod licht-dev) and are skipped otherwise. Baselines: perf/history.jsonl.",
   "bundle_js_total_kb": { "max": 1750 },
   "bundle_js_max_chunk_kb": { "max": 400 },
-  "go_BenchmarkListPods10k_ms": { "max": 25 }
+  "go_BenchmarkListPods10k_ms": { "max": 25 },
+  "go_BenchmarkWatchAllInitialSync10k_ms": { "max": 42 },
+  "go_BenchmarkWatchAllFanout100_ms": { "max": 2 },
+  "pods_api_ms": { "max": 650, "e2e": true },
+  "pods_api_mb": { "max": 1.8, "e2e": true },
+  "watch_stream_sync_ms": { "max": 4000, "e2e": true },
+  "watch_stream_sync_mb": { "max": 47, "e2e": true },
+  "initial_load_ms": { "max": 750, "e2e": true },
+  "initial_sync_ms": { "max": 1600, "e2e": true },
+  "pods_view_render_ms": { "max": 620, "e2e": true },
+  "home_fps": { "min": 50, "e2e": true },
+  "namespaces_view_fps": { "min": 50, "e2e": true },
+  "js_heap_mb": { "max": 17, "e2e": true }
 }
