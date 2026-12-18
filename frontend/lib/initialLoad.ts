@@ -8,6 +8,7 @@ export const OPTIONAL_KEYS: ReadonlySet<string> = new Set([
   "clusterRoles",
   "roleBindings",
   "clusterRoleBindings",
+  "storageClasses",
 ]);
 
 export interface InitialLoadResult {

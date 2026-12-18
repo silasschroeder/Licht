@@ -4,7 +4,7 @@ Completion: 25 of 36 features (69%)
 
 <!-- parity: covered=25 total=36 -->
 
-Counted over rows that at least 2 other tools support (their cell is ✅ or ⚠️). Licht ✅ = 1, ⚠️ = 0.5. Multi-cluster / desktop / per-user-auth rows are included in the count (they are real gaps, just not planned).
+Counted over rows that at least 2 other tools support (their cell is ✅ or ⚠️). Licht ✅ = 1, ⚠️ = 0.5. Rows closed after the 25/36 snapshot (log filter, label selector, events feed, cordon/drain, StorageClass) each have fewer than 2 other tools with ✅/⚠️, so they are real parity gains but outside this denominator. Multi-cluster / desktop / per-user-auth rows are included in the count (they are real gaps, just not planned).
 
 Legend: ✅ supported, ⚠️ partial, ❌ not supported (Licht only, verified in code), `?` not verified from official docs (not "no"). Cells for other tools come only from the pages in [Sources](#sources); the Evidence column names the source keys. Research date: 2026-12-18. Licht state: commit 3fc3144 (`go/main.go` routes, `go/handlers/`, `frontend/components/`).
 
@@ -20,7 +20,7 @@ Columns: Licht | Lens | Headlamp | k9s | Rancher (cluster explorer) | K8s Dashbo
 | Nodes and Namespaces views | ✅ | ✅ | ? | ✅ | ✅ | ✅ | L nav; K commands `:ns`, README node view; R cluster mgmt (nodes); D node list/details |
 | Services and Ingresses | ✅ | ? | ? | ? | ✅ | ? | R service discovery + ingress |
 | ConfigMaps and Secrets | ✅ | ? | ? | ? | ✅ | ✅ | R resources page; D "Config" view |
-| PVC / PV (StorageClass not in Licht) | ⚠️ | ? | ? | ? | ✅ | ? | R storage (PV + storage classes) |
+| PVC / PV / StorageClass | ✅ | ? | ? | ? | ✅ | ? | Licht: read-only StorageClass list (`/api/storageclasses`, provisioner, reclaim, binding mode, default); R storage (PV + storage classes) |
 | HorizontalPodAutoscalers | ✅ | ? | ? | ? | ? | ⚠️ | D shows HPAs on Deployment detail |
 | Custom resources / CRDs (generic kind browse) | ✅ | ? | ? | ✅ | ✅ | ? | K site "handles CRDs"; R CRD page; Licht: `/api/crds` discovery + `/api/custom/...` generic list/YAML (read-only), rail section grouped by API group, printer columns |
 | Live updates (watch) | ✅ | ? | ? | ✅ | ? | ? | K README "views update as cluster changes"; Licht SSE `/api/watch/*` |
@@ -39,7 +39,7 @@ Columns: Licht | Lens | Headlamp | k9s | Rancher (cluster explorer) | K8s Dashbo
 | Scale | ✅ | ? | ✅ | ✅ | ? | ✅ | H FAQ scale button; K site; D docs |
 | Rollout restart | ✅ | ? | ? | ✅ | ? | ⚠️ | K README `r`; D "restart a Pod" |
 | Rollback / rolling update | ✅ | ? | ? | ? | ✅ | ⚠️ | Licht: Deployment rollout history + rollback in drawer (`POST /api/rollback`, dry-run first; B-012); R upgrade/rollback workloads; D "start a rolling update" |
-| Node cordon / drain | ❌ | ? | ? | ? | ✅ | ? | R node mgmt (registered clusters) |
+| Node cordon / drain | ✅ | ? | ? | ? | ✅ | ? | Licht: `POST /api/nodes/cordon` and `/api/nodes/drain` (Eviction API honours PDBs, skips DaemonSet/mirror/unmanaged pods, server-side dry-run plan first, confirm dialog, READ_ONLY 403, refuses control-plane drain, Helm `pods/eviction` gated by rbac.verbs); R node mgmt (registered clusters) |
 | Helm releases / apps | ⚠️ | ✅ | ? | ? | ✅ | ? | Licht: read-only release list from `sh.helm.release.v1.*` Secrets (no install/upgrade/rollback/charts); L Helm Charts/Releases; R catalog apps |
 | Port forwarding | ❌ | ✅ | ? | ✅ | ? | ? | L Port Forwarding view; K README `Shift-F` |
 | Cluster lint / benchmarks | ❌ | ? | ? | ✅ | ? | ? | K `:popeye`, bench (k9s only) |
@@ -50,13 +50,13 @@ Columns: Licht | Lens | Headlamp | k9s | Rancher (cluster explorer) | K8s Dashbo
 |---|---|---|---|---|---|---|---|
 | Pod log streaming | ✅ | ✅ | ✅ | ✅ | ? | ✅ | D built-in log viewer; H README logs |
 | Log options: previous container, timestamps, since | ✅ | ✅ | ? | ✅ | ? | ⚠️ | Licht: container select, previous, timestamps, since, tail, follow, wrap (B-010); L log-options; K README `p`, `t`, sinceSeconds; D container drill-down |
-| Log search / filter | ❌ | ⚠️ | ? | ? | ? | ? | L filter toggle |
+| Log search / filter | ✅ | ⚠️ | ? | ? | ? | ? | Licht: text filter with regex and case toggles, highlighted matches and match count over the live buffer; L filter toggle |
 | Log download | ✅ | ✅ | ? | ? | ? | ? | Licht: download button in log toolbar (B-010); L log-options |
 | Exec into container | ✅ | ✅ | ✅ | ✅ | ? | ? | L pod shell; H README terminal; K `s` |
 | kubectl shell in UI | ❌ | ✅ | ? | ? | ✅ | ? | L Terminal; R kubectl shell |
 | Node shell | ❌ | ? | ? | ✅ | ? | ? | K README nodeShell gate |
 | Events per object | ✅ | ⚠️ | ? | ? | ⚠️ | ⚠️ | L latest event in logs; R dashboard events; D node events |
-| Cluster-wide events feed | ❌ | ? | ? | ? | ✅ | ? | R cluster dashboard |
+| Cluster-wide events feed | ✅ | ? | ? | ? | ✅ | ? | Licht: Events view (`/api/events/all`, all namespaces, newest first, Warning/Normal filter, object link opens the drawer); R cluster dashboard |
 | Pod / node CPU+memory usage | ✅ | ✅ | ? | ? | ✅ | ✅ | Licht: pod drawer, `/health/nodes`; L metrics; R monitoring; D node/pod usage |
 | Metrics history / Prometheus charts | ❌ | ✅ | ? | ? | ✅ | ? | L Prometheus; R Grafana/Prometheus |
 | Cluster health overview | ✅ | ✅ | ? | ✅ | ✅ | ✅ | L Cluster Performance; K `:pulses`; R Cluster Dashboard; D overview |
@@ -66,7 +66,7 @@ Columns: Licht | Lens | Headlamp | k9s | Rancher (cluster explorer) | K8s Dashbo
 | Feature | Licht | Lens | Headlamp | k9s | Rancher | K8s Dash | Evidence / notes |
 |---|---|---|---|---|---|---|---|
 | Global search / command palette | ✅ | ? | ? | ✅ | ? | ? | Licht Cmd+K; K `:` command + `/` filter |
-| Label-selector / regex filtering | ⚠️ | ? | ? | ✅ | ? | ? | Licht chips: status/type/namespace only; K `/-l`, regex |
+| Label-selector / regex filtering | ✅ | ? | ? | ✅ | ? | ? | Licht: label-selector input on resource tables (`app=web,tier!=db`, `env in (a,b)`, `!key`; validated client-side, applied server-side via `labelSelector`), plus status/type/namespace chips and the log regex filter; K `/-l`, regex |
 | Namespace scoping | ✅ | ? | ? | ✅ | ✅ | ? | K `:ns`; R workloads scoped to namespace |
 | Theming (light/dark; user-defined) | ⚠️ | ? | ✅ | ✅ | ? | ? | Licht toggle only; H plugins add themes/logos; K skins |
 | Desktop app | ❌ | ✅ | ✅ | ? | ? | ? | Out of scope (in-cluster by design). H README |

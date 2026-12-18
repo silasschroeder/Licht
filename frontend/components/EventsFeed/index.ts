@@ -1,0 +1,1 @@
+export { EventsFeed } from "./EventsFeed";

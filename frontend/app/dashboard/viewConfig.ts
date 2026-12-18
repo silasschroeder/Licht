@@ -12,6 +12,7 @@ export const RESOURCE_KINDS: ResourceType[] = [
   "cronJobs",
   "persistentVolumeClaims",
   "persistentVolumes",
+  "storageClasses",
   "ingresses",
   "horizontalPodAutoscalers",
   "configMaps",
@@ -26,6 +27,7 @@ export const RESOURCE_KINDS: ResourceType[] = [
 const STATIC_TITLES: Record<string, string> = {
   home: "Home",
   health: "Health",
+  events: "Cluster Events",
   namespaces: "Namespaces",
   nodes: "Nodes",
   pods: "Pods",
@@ -38,6 +40,7 @@ const STATIC_TITLES: Record<string, string> = {
   cronJobs: "CronJobs",
   persistentVolumeClaims: "Persistent Volume Claims",
   persistentVolumes: "Persistent Volumes",
+  storageClasses: "Storage Classes",
   ingresses: "Ingresses",
   horizontalPodAutoscalers: "Horizontal Pod Autoscalers",
   configMaps: "ConfigMaps",

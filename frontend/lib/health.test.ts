@@ -14,6 +14,7 @@ function emptyData(): ResourceData {
     cronJobs: [],
     persistentVolumeClaims: [],
     persistentVolumes: [],
+    storageClasses: [],
     ingresses: [],
     horizontalPodAutoscalers: [],
     configMaps: [],

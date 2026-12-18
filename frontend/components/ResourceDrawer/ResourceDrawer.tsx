@@ -308,7 +308,7 @@ export function ResourceDrawer({
     });
   }, [kind, name, namespace, runAction]);
 
-  // RBAC objects are browse-only in Licht.
+  // RBAC objects and StorageClasses are browse-only in Licht.
   const { readOnly } = useCapabilities();
   const kindWritable = !readOnly && !custom && ![
     "ServiceAccount",
@@ -316,6 +316,7 @@ export function ResourceDrawer({
     "ClusterRole",
     "RoleBinding",
     "ClusterRoleBinding",
+    "StorageClass",
   ].includes(kind);
   const canScale = !readOnly && !custom && ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
   const canRestart = !readOnly && !custom && ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);

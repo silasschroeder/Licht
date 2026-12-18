@@ -1,0 +1,207 @@
+.nodeList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--surface-border);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.nodeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-card);
+}
+
+.nodeName {
+  flex: 1 1 12rem;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--text-accent);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.nodeName:hover {
+  text-decoration: underline;
+}
+
+.nodeMeta {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.cordoned {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--status-pending);
+  background: var(--status-pending-bg);
+  border-radius: var(--radius-full);
+  padding: 1px var(--space-2);
+}
+
+.rowActions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.empty {
+  padding: var(--space-4);
+  background: var(--surface-card);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.btn {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--text-tertiary);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-primary-400);
+  outline-offset: 1px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btnPrimary {
+  color: var(--text-inverse);
+  background: var(--color-primary-500);
+  border-color: var(--color-primary-500);
+}
+
+.btnPrimary:hover:not(:disabled) {
+  color: var(--text-inverse);
+  border-color: var(--color-primary-600);
+  background: var(--color-primary-600);
+}
+
+.btnDanger {
+  color: var(--text-inverse);
+  background: var(--status-failed);
+  border-color: var(--status-failed);
+}
+
+.btnDanger:hover:not(:disabled) {
+  color: var(--text-inverse);
+  border-color: var(--status-failed);
+  filter: brightness(0.92);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--surface-overlay);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow: auto;
+  padding: var(--space-5);
+  background: var(--surface-elevated);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
+  color: var(--text-primary);
+}
+
+.dialogTitle {
+  margin-bottom: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.text {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.warn {
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  background: var(--status-pending-bg);
+  border-left: 3px solid var(--status-pending);
+  border-radius: var(--radius-sm);
+}
+
+.error {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--status-failed);
+  background: var(--status-failed-bg);
+  border-radius: var(--radius-sm);
+}
+
+.podList {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.podList summary {
+  cursor: pointer;
+  margin-bottom: var(--space-1);
+  color: var(--text-primary);
+}
+
+.podList ul {
+  list-style: none;
+  max-height: 11rem;
+  overflow: auto;
+  padding-left: var(--space-3);
+}
+
+.podList li {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.reason {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}

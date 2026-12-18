@@ -13,7 +13,11 @@ type ResourceFetcher func(ctx context.Context, client kubernetes.Interface) (int
 // MakeResourceHandler creates a standardized HTTP handler for any K8s resource
 func MakeResourceHandler(client kubernetes.Interface, fetcher ResourceFetcher) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		data, err := fetcher(r.Context(), client)
+		sel, ok := labelSelectorFromRequest(w, r)
+		if !ok {
+			return
+		}
+		data, err := fetcher(withLabelSelector(r.Context(), sel), client)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return

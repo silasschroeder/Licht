@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { compileLogFilter, segmentLine } from "@/lib/logFilter";
 import styles from "./LogViewer.module.css";
 
 interface LogViewerProps {
@@ -49,6 +50,9 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
   const [timestamps, setTimestamps] = useState(false);
   const [since, setSince] = useState("all");
   const [tail, setTail] = useState("500");
+  const [filterText, setFilterText] = useState("");
+  const [filterRegex, setFilterRegex] = useState(false);
+  const [filterCase, setFilterCase] = useState(false);
 
   const outputRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(follow);
@@ -118,12 +122,22 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     return () => es.close();
   }, [namespace, name, container, previous, timestamps, since, tail]);
 
+  // Filter runs over the live buffer, so new lines are matched as they arrive.
+  const filter = useMemo(
+    () => compileLogFilter({ text: filterText, regex: filterRegex, caseSensitive: filterCase }),
+    [filterText, filterRegex, filterCase]
+  );
+  const visible = useMemo(
+    () => (filter.inactive ? lines : lines.filter((l) => filter.matches(l))),
+    [lines, filter]
+  );
+
   // Auto-scroll to bottom while following.
   useEffect(() => {
     if (followRef.current && outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
-  }, [lines]);
+  }, [visible]);
 
   // Scrolling up pauses follow; scrolling back to the bottom resumes it.
   const onScroll = useCallback(() => {
@@ -227,6 +241,48 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
         </button>
       </div>
 
+      <div className={styles.searchBar}>
+        <input
+          className={`${styles.searchInput} ${filter.error ? styles.searchInvalid : ""}`}
+          type="search"
+          value={filterText}
+          onChange={(e) => setFilterText(e.target.value)}
+          placeholder={filterRegex ? "filter (regex)" : "filter lines"}
+          aria-label="Filter log lines"
+          aria-invalid={filter.error ? true : undefined}
+          spellCheck={false}
+          data-testid="log-filter-input"
+        />
+        <button
+          className={`${styles.toggle} ${filterRegex ? styles.toggleOn : ""}`}
+          onClick={() => setFilterRegex((v) => !v)}
+          aria-pressed={filterRegex}
+          title="Treat the filter as a regular expression"
+          data-testid="log-filter-regex"
+        >
+          .*
+        </button>
+        <button
+          className={`${styles.toggle} ${filterCase ? styles.toggleOn : ""}`}
+          onClick={() => setFilterCase((v) => !v)}
+          aria-pressed={filterCase}
+          title="Match case"
+          data-testid="log-filter-case"
+        >
+          Aa
+        </button>
+        {!filter.inactive && (
+          <span className={styles.matchCount} role="status" data-testid="log-filter-count">
+            {visible.length.toLocaleString()} / {lines.length.toLocaleString()} lines
+          </span>
+        )}
+        {filter.error && (
+          <span className={styles.searchError} role="alert" data-testid="log-filter-error">
+            invalid regex: {filter.error}
+          </span>
+        )}
+      </div>
+
       {hidden > 0 && !error && (
         <div className={styles.truncNote} role="status" data-testid="log-truncated-note">
           Showing last {lines.length.toLocaleString()} of {received.toLocaleString()} lines.{" "}
@@ -243,10 +299,22 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
           <span className={styles.error}>{error}</span>
         ) : lines.length === 0 ? (
           <span className={styles.placeholder}>Waiting for log output...</span>
+        ) : visible.length === 0 ? (
+          <span className={styles.placeholder}>No lines match the filter.</span>
         ) : (
-          lines.map((line, i) => (
+          visible.map((line, i) => (
             <div key={i} className={styles.line}>
-              {line}
+              {filter.inactive
+                ? line
+                : segmentLine(line, filter.ranges(line)).map((seg, j) =>
+                    seg.hit ? (
+                      <mark key={j} className={styles.hit} data-testid="log-hit">
+                        {seg.text}
+                      </mark>
+                    ) : (
+                      <span key={j}>{seg.text}</span>
+                    )
+                  )}
             </div>
           ))
         )}
