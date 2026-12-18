@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -111,6 +112,10 @@ func main() {
 
 	api.Handle("/ai/status", handlers.AIStatus(appCfg)).Methods("GET")
 	api.Handle("/ai/chat", handlers.AIChat(client, appCfg)).Methods("POST")
+	// AI-ops agent: watcher + validated, dry-run, audited proposals.
+	ops := handlers.NewOps(client, appCfg, handlers.NewKubeWriter(client))
+	go ops.Start(context.Background())
+	ops.Register(func(p string, h http.HandlerFunc, m ...string) { api.Handle(p, h).Methods(m...) })
 	api.Handle("/metrics/pods", handlers.GetPodMetrics(metricsClient)).Methods("GET")
 	api.Handle("/health/nodes", handlers.NodeHealth(client, metricsClient)).Methods("GET")
 
