@@ -1,0 +1,16 @@
+# before
+[{"revision":2,"name":"api-7b956fcbc6","images":["busybox:1.37"],"age":"17s","createdAt":"2026-12-18T13:51:36+01:00","replicas":2,"current":true},{"revision":1,"name":"api-6d448bd695","images":["busybox:1.36"],"age":"16m","createdAt":"2026-12-18T13:35:47+01:00","replicas":0,"current":false}]
+
+# UI: click Rollback on #1 (Playwright, confirm accepted)
+dialog: Roll back "api" to revision 1 (busybox:1.36)?
+# after
+[{"revision":3,"name":"api-6d448bd695","images":["busybox:1.36"],"age":"16m","createdAt":"2026-12-18T13:35:47+01:00","replicas":2,"current":true},{"revision":2,"name":"api-7b956fcbc6","images":["busybox:1.37"],"age":"23s","createdAt":"2026-12-18T13:51:36+01:00","replicas":0,"current":false}]
+
+# kubectl image now:
+busybox:1.36
+# rollback to current revision -> 400
+HTTP/1.1 400 Bad Request
+{"message":"deployment is already at revision 3"}
+# unknown revision -> 404
+HTTP/1.1 404 Not Found
+{"message":"revision 42 not found"}

@@ -27,6 +27,10 @@ spec:
           env:
             - name: LOG_LEVEL
               value: {{ .Values.logLevel | quote }}
+            {{- if .Values.readOnly }}
+            - name: READ_ONLY
+              value: "true"
+            {{- end }}
             {{- if .Values.ai.enabled }}
             - name: AI_ENABLED
               value: "true"

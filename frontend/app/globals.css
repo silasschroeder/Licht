@@ -26,7 +26,7 @@ select {
 /* PrismJS syntax highlighting (light, blends with modalPre) */
 pre[class*="language-"],
 code[class*="language-"] {
-  color: #22323d;
+  color: var(--text-primary);
   background: transparent;
   text-shadow: none;
   text-align: left;

@@ -53,7 +53,7 @@
       "id": "B-005",
       "title": "Split frontend/app/page.tsx into modules",
       "goal": "infra",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [],
@@ -63,29 +63,39 @@
       "id": "B-006",
       "title": "AI-ops watcher: detect failures, diagnose, propose fix (mock LLM)",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
-      "evidence": [],
+      "evidence": [
+        "docs/ui/ops-light.png",
+        "docs/ui/ops-dark.png",
+        "go/handlers/ops_test.go",
+        "frontend/e2e/ops.spec.ts"
+      ],
       "notes": ""
     },
     {
       "id": "B-007",
       "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
-      "evidence": [],
+      "evidence": [
+        "docs/ui/ops-light.png",
+        "docs/ui/ops-dark.png",
+        "go/handlers/ops_test.go",
+        "frontend/e2e/ops.spec.ts"
+      ],
       "notes": ""
     },
     {
       "id": "B-008",
       "title": "AI fault eval suite on kind (licht-ai-faults)",
       "goal": "G2",
-      "status": "todo",
-      "owner": "",
-      "branch": "",
+      "status": "doing",
+      "owner": "builder-ai",
+      "branch": "agent/ai-eval",
       "evidence": [],
       "notes": "after B-006; creates licht-ai-faults skill"
     },
@@ -93,17 +103,21 @@
       "id": "B-009",
       "title": "3 /lab prototypes + screenshots + rubric",
       "goal": "G3",
-      "status": "doing",
+      "status": "qa",
       "owner": "ui-researcher",
       "branch": "agent/ui-lab",
-      "evidence": [],
+      "evidence": [
+        "docs/ui-research.md",
+        "perf/frontend-metrics.json",
+        "docs/ui/treemap-dark.png"
+      ],
       "notes": ""
     },
     {
       "id": "B-010",
       "title": "Logs: previous container, timestamps, since, download",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [],
@@ -113,7 +127,7 @@
       "id": "B-011",
       "title": "RBAC browsing (SA, Roles, Bindings) read-only",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [],
@@ -123,7 +137,7 @@
       "id": "B-012",
       "title": "Deployment rollout history + rollback",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [],
@@ -133,7 +147,7 @@
       "id": "B-013",
       "title": "Read-only mode + /api/capabilities",
       "goal": "G1",
-      "status": "todo",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [],
@@ -143,30 +157,40 @@
       "id": "B-014",
       "title": "QA: frontend perf baselines at 10k pods + dashboard browser QA",
       "goal": "infra",
-      "status": "doing",
+      "status": "done",
       "owner": "qa-perf",
       "branch": "agent/qa-baselines",
-      "evidence": [],
+      "evidence": [
+        "docs/evidence/dashboard-light.png",
+        "docs/evidence/dashboard-dark.png",
+        "perf/budgets.json",
+        "perf/last-verify.json"
+      ],
       "notes": ""
     },
     {
       "id": "B-015",
       "title": "CRD browsing (discovery + dynamic list)",
       "goal": "G1",
-      "status": "todo",
-      "owner": "",
-      "branch": "",
-      "evidence": [],
+      "status": "qa",
+      "owner": "builder-parity-2",
+      "branch": "agent/parity-2",
+      "evidence": [
+        "docs/evidence/parity-crd-ui-dark.png",
+        "frontend/e2e/crd.spec.ts"
+      ],
       "notes": "value 5 / effort L"
     },
     {
       "id": "B-016",
       "title": "Helm releases view (read-only)",
       "goal": "G1",
-      "status": "todo",
-      "owner": "",
-      "branch": "",
-      "evidence": [],
+      "status": "qa",
+      "owner": "builder-parity-2",
+      "branch": "agent/parity-2",
+      "evidence": [
+        "docs/evidence/parity-helm-ui-dark.png"
+      ],
       "notes": ""
     },
     {
@@ -178,6 +202,36 @@
       "branch": "",
       "evidence": [],
       "notes": ""
+    },
+    {
+      "id": "B-018",
+      "title": "Ops: persist settings + rollback snapshots across restarts (ConfigMap or audit-log replay)",
+      "goal": "G2",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "gap from B-006/7"
+    },
+    {
+      "id": "B-019",
+      "title": "Ops: cap agent verbs by real RBAC (SelfSubjectAccessReview + helm ops.verbs)",
+      "goal": "G2",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "gap: agent verbs currently not capped by helm rbac.verbs"
+    },
+    {
+      "id": "B-020",
+      "title": "Real-provider AI eval run (<=$15, last third of run, after 15:12Z)",
+      "goal": "G2",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "after B-008"
     }
   ]
 }

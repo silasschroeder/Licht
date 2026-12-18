@@ -1,5 +1,7 @@
 "use client";
 
+import { RolloutHistory } from "./RolloutHistory";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,6 +13,7 @@ import {
   Deployment,
   Service,
   ResourceData,
+  CustomRef,
 } from "@/types/kubernetes";
 import { slideRightVariants, backdropVariants, transitions } from "@/lib/animations";
 import styles from "./ResourceDrawer.module.css";
@@ -29,6 +32,8 @@ interface ResourceDrawerProps {
   resourceData?: ResourceData;
   formatAge?: (createdAt: string | null | undefined) => string;
   onExplain?: (kind: string, namespace: string | null, name: string) => void;
+  /** Custom resource: read-only, YAML from /api/custom, no Overview tab. */
+  custom?: CustomRef;
 }
 
 // Icons
@@ -94,6 +99,7 @@ export function ResourceDrawer({
   resourceData,
   formatAge,
   onExplain,
+  custom,
 }: ResourceDrawerProps) {
   const [activeTab, setActiveTab] = useState<DrawerTab>("overview");
   const [yamlSource, setYamlSource] = useState<"live" | "last-applied">("live");
@@ -151,7 +157,14 @@ export function ResourceDrawer({
         });
         if (namespace) params.set("namespace", namespace);
 
-        const res = await fetch(`/api/yaml?${params}`, {
+        let url = `/api/yaml?${params}`;
+        if (custom) {
+          const q = namespace ? `?namespace=${encodeURIComponent(namespace)}` : "";
+          url = `/api/custom/${encodeURIComponent(custom.group)}/${encodeURIComponent(
+            custom.version
+          )}/${encodeURIComponent(custom.plural)}/${encodeURIComponent(name)}/yaml${q}`;
+        }
+        const res = await fetch(url, {
           credentials: "include",
         });
 
@@ -170,7 +183,15 @@ export function ResourceDrawer({
     };
 
     fetchYaml();
-  }, [isOpen, activeTab, kind, name, namespace, yamlSource]);
+  }, [isOpen, activeTab, kind, name, namespace, yamlSource, custom]);
+
+  // Custom resources have no Overview: land on YAML.
+  useEffect(() => {
+    if (isOpen && custom) {
+      setActiveTab((t) => (t === "overview" ? "yaml" : t));
+      setIsEditing(false);
+    }
+  }, [isOpen, custom, kind, name]);
 
   // Fetch pod metrics (CPU/memory) when the drawer opens on a Pod.
   useEffect(() => {
@@ -284,8 +305,17 @@ export function ResourceDrawer({
     });
   }, [kind, name, namespace, runAction]);
 
-  const canScale = ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
-  const canRestart = ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
+  // RBAC objects are browse-only in Licht.
+  const { readOnly } = useCapabilities();
+  const kindWritable = !readOnly && !custom && ![
+    "ServiceAccount",
+    "Role",
+    "ClusterRole",
+    "RoleBinding",
+    "ClusterRoleBinding",
+  ].includes(kind);
+  const canScale = !readOnly && !custom && ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
+  const canRestart = !readOnly && !custom && ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
 
   const getResourceStatus = (): string => {
     if (!resource) return "Unknown";
@@ -374,26 +404,30 @@ export function ResourceDrawer({
                   Restart
                 </button>
               )}
-              <button
-                className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-                onClick={handleDelete}
-                disabled={actionBusy}
-              >
-                Delete
-              </button>
+              {kindWritable && (
+                <button
+                  className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+                  onClick={handleDelete}
+                  disabled={actionBusy}
+                >
+                  Delete
+                </button>
+              )}
             </div>
             {actionError && <div className={styles.actionError}>{actionError}</div>}
 
             {/* Tabs */}
             <div className={styles.tabs}>
-              <button
-                className={`${styles.tab} ${
-                  activeTab === "overview" ? styles.tabActive : ""
-                }`}
-                onClick={() => setActiveTab("overview")}
-              >
-                Overview
-              </button>
+              {!custom && (
+                <button
+                  className={`${styles.tab} ${
+                    activeTab === "overview" ? styles.tabActive : ""
+                  }`}
+                  onClick={() => setActiveTab("overview")}
+                >
+                  Overview
+                </button>
+              )}
               <button
                 className={`${styles.tab} ${
                   activeTab === "yaml" ? styles.tabActive : ""
@@ -420,7 +454,7 @@ export function ResourceDrawer({
                   Logs
                 </button>
               )}
-              {kind === "Pod" && (
+              {kind === "Pod" && !readOnly && (
                 <button
                   className={`${styles.tab} ${
                     activeTab === "exec" ? styles.tabActive : ""
@@ -434,7 +468,7 @@ export function ResourceDrawer({
 
             {/* Content */}
             <div className={styles.content}>
-              {activeTab === "overview" && (
+              {activeTab === "overview" && !custom && (
                 <>
                   {/* Status */}
                   <div className={styles.overviewSection}>
@@ -548,6 +582,13 @@ export function ResourceDrawer({
                           </div>
                         </div>
                       </div>
+                      {namespace && (
+                        <RolloutHistory
+                          namespace={namespace}
+                          name={name}
+                          onRolledBack={onClose}
+                        />
+                      )}
                     </>
                   )}
 
@@ -587,6 +628,9 @@ export function ResourceDrawer({
               {activeTab === "yaml" && (
                 <div className={styles.yamlWrapper}>
                   <div className={styles.yamlToolbar}>
+                    {custom ? (
+                      <div />
+                    ) : (
                     <div className={styles.yamlSourceToggle}>
                       <button
                         className={`${styles.yamlSourceButton} ${
@@ -609,14 +653,17 @@ export function ResourceDrawer({
                         Last Applied
                       </button>
                     </div>
+                    )}
                     <div className={styles.yamlActions}>
-                      <button
-                        className={styles.yamlActionButton}
-                        onClick={() => setIsEditing(!isEditing)}
-                        title={isEditing ? "Cancel edit" : "Edit"}
-                      >
-                        <EditIcon />
-                      </button>
+                      {kindWritable && (
+                        <button
+                          className={styles.yamlActionButton}
+                          onClick={() => setIsEditing(!isEditing)}
+                          title={isEditing ? "Cancel edit" : "Edit"}
+                        >
+                          <EditIcon />
+                        </button>
+                      )}
                       <button
                         className={styles.yamlActionButton}
                         onClick={handleCopy}
@@ -665,7 +712,7 @@ export function ResourceDrawer({
                 <EventsView kind={kind} name={name} namespace={namespace} />
               )}
 
-              {activeTab === "exec" && (
+              {activeTab === "exec" && !readOnly && (
                 <ExecTerminal namespace={namespace} name={name} />
               )}
             </div>

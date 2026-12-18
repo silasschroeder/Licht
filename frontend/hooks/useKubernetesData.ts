@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { ResourceData, Pod, Node, Namespace } from "@/types/kubernetes";
+import { loadInitial } from "@/lib/initialLoad";
 
 const API_BASE = "";
 
@@ -25,6 +26,8 @@ interface UseKubernetesDataReturn {
   connectionState: "connecting" | "live" | "reconnecting";
   counts: Record<string, number>;
   recent: ActivityEntry[];
+  /** optional kinds (RBAC) the caller may not list: key -> HTTP status */
+  unavailable: Record<string, number>;
   fetchData: () => Promise<void>;
 }
 
@@ -44,6 +47,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
     horizontalPodAutoscalers: [],
     configMaps: [],
     secrets: [],
+    serviceAccounts: [],
+    roles: [],
+    clusterRoles: [],
+    roleBindings: [],
+    clusterRoleBindings: [],
   });
   const [nodes, setNodes] = useState<Node[]>([]);
   const [namespaces, setNamespaces] = useState<Namespace[]>([]);
@@ -53,6 +61,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
   const [connectionState, setConnectionState] =
     useState<"connecting" | "live" | "reconnecting">("connecting");
   const [recent, setRecent] = useState<ActivityEntry[]>([]);
+  const [unavailable, setUnavailable] = useState<Record<string, number>>({});
 
   const ssePodsActiveRef = useRef(false);
 
@@ -91,21 +100,21 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         horizontalPodAutoscalers: "/api/horizontalpodautoscalers",
         configMaps: "/api/configmaps",
         secrets: "/api/secrets",
+        serviceAccounts: "/api/serviceaccounts",
+        roles: "/api/roles",
+        clusterRoles: "/api/clusterroles",
+        roleBindings: "/api/rolebindings",
+        clusterRoleBindings: "/api/clusterrolebindings",
         nodes: "/api/nodes",
         namespaces: "/api/namespaces",
       };
 
-      const promises = Object.entries(endpoints).map(async ([key, path]) => {
-        const res = await fetch(`${API_BASE}${path}`, {
-          credentials: "include",
-        });
-        if (!res.ok) throw new Error(`Failed ${key} (${res.status})`);
-        return [key, await res.json()];
-      });
-
-      const results = await Promise.all(promises);
-      const dataMap: any = {};
-      results.forEach(([k, v]) => (dataMap[k] = v));
+      const { data: dataMap, unavailable: missing } = await loadInitial(
+        endpoints,
+        fetch,
+        API_BASE
+      );
+      setUnavailable(missing);
 
       setNodes(dataMap.nodes || []);
       setNamespaces(dataMap.namespaces || []);
@@ -140,6 +149,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         horizontalPodAutoscalers: withCreatedAt(dataMap.horizontalPodAutoscalers || []),
         configMaps: withCreatedAt(dataMap.configMaps || []),
         secrets: withCreatedAt(dataMap.secrets || []),
+        serviceAccounts: withCreatedAt(dataMap.serviceAccounts || []),
+        roles: withCreatedAt(dataMap.roles || []),
+        clusterRoles: withCreatedAt(dataMap.clusterRoles || []),
+        roleBindings: withCreatedAt(dataMap.roleBindings || []),
+        clusterRoleBindings: withCreatedAt(dataMap.clusterRoleBindings || []),
       }));
 
       console.log("Successfully loaded", (dataMap.pods || []).length, "pods");
@@ -476,6 +490,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
     connectionState,
     counts,
     recent,
+    unavailable,
     fetchData,
   };
 }

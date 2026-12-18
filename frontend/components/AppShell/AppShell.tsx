@@ -4,10 +4,12 @@ import { ReactNode } from "react";
 import styles from "./AppShell.module.css";
 import ResourceRail, { RailView } from "./ResourceRail";
 import TopBar from "./TopBar";
+import type { CRDInfo } from "@/types/kubernetes";
 
 interface AppShellProps {
   activeView: RailView;
   counts: Record<string, number>;
+  crds?: CRDInfo[];
   onViewSelect: (view: RailView) => void;
   railCollapsed: boolean;
   onToggleRail: () => void;
@@ -27,6 +29,7 @@ interface AppShellProps {
 export default function AppShell({
   activeView,
   counts,
+  crds,
   onViewSelect,
   railCollapsed,
   onToggleRail,
@@ -47,6 +50,7 @@ export default function AppShell({
       <ResourceRail
         active={activeView}
         counts={counts}
+        crds={crds}
         onSelect={onViewSelect}
         collapsed={railCollapsed}
         onToggleCollapsed={onToggleRail}

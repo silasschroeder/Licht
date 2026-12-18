@@ -55,6 +55,7 @@ func GetYAML(client kubernetes.Interface) http.HandlerFunc {
 			"statefulset": true, "daemonset": true, "job": true, "cronjob": true,
 			"configmap": true, "secret": true, "ingress": true,
 			"persistentvolumeclaim": true, "horizontalpodautoscaler": true,
+			"serviceaccount": true, "role": true, "rolebinding": true,
 		}
 		lk := strings.ToLower(kind)
 		if namespacedKinds[lk] && ns == "" {
@@ -145,10 +146,26 @@ func maskSecret(m map[string]interface{}) {
 	}
 }
 
+var canonicalKinds = map[string]string{
+	"replicaset": "ReplicaSet", "statefulset": "StatefulSet", "daemonset": "DaemonSet",
+	"cronjob": "CronJob", "configmap": "ConfigMap", "persistentvolumeclaim": "PersistentVolumeClaim",
+	"persistentvolume": "PersistentVolume", "horizontalpodautoscaler": "HorizontalPodAutoscaler",
+	"serviceaccount": "ServiceAccount", "clusterrole": "ClusterRole", "rolebinding": "RoleBinding",
+	"clusterrolebinding": "ClusterRoleBinding",
+}
+
+// canonicalKind restores the CamelCase Kind from the lowercase URL form.
+func canonicalKind(lower string) string {
+	if k, ok := canonicalKinds[lower]; ok {
+		return k
+	}
+	return strings.Title(lower)
+}
+
 // defaultAPIVersionForKind provides a sane default apiVersion per kind.
 func defaultAPIVersionForKind(kindLower string) string {
 	switch kindLower {
-	case "pod", "service", "configmap", "secret", "node", "namespace":
+	case "pod", "service", "configmap", "secret", "node", "namespace", "serviceaccount":
 		return "v1"
 	case "persistentvolumeclaim", "persistentvolume":
 		return "v1"
@@ -160,6 +177,8 @@ func defaultAPIVersionForKind(kindLower string) string {
 		return "networking.k8s.io/v1"
 	case "horizontalpodautoscaler":
 		return "autoscaling/v2"
+	case "role", "clusterrole", "rolebinding", "clusterrolebinding":
+		return "rbac.authorization.k8s.io/v1"
 	default:
 		return ""
 	}
@@ -203,6 +222,16 @@ func getObjectYAMLMap(ctx context.Context, client kubernetes.Interface, kindLowe
 		obj, err = client.CoreV1().PersistentVolumes().Get(ctx, name, metav1.GetOptions{})
 	case "horizontalpodautoscaler":
 		obj, err = client.AutoscalingV2().HorizontalPodAutoscalers(ns).Get(ctx, name, metav1.GetOptions{})
+	case "serviceaccount":
+		obj, err = client.CoreV1().ServiceAccounts(ns).Get(ctx, name, metav1.GetOptions{})
+	case "role":
+		obj, err = client.RbacV1().Roles(ns).Get(ctx, name, metav1.GetOptions{})
+	case "clusterrole":
+		obj, err = client.RbacV1().ClusterRoles().Get(ctx, name, metav1.GetOptions{})
+	case "rolebinding":
+		obj, err = client.RbacV1().RoleBindings(ns).Get(ctx, name, metav1.GetOptions{})
+	case "clusterrolebinding":
+		obj, err = client.RbacV1().ClusterRoleBindings().Get(ctx, name, metav1.GetOptions{})
 	default:
 		return nil, fmt.Errorf("unsupported kind %q", kindLower)
 	}
@@ -222,7 +251,7 @@ func getObjectYAMLMap(ctx context.Context, client kubernetes.Interface, kindLowe
 
 	// Ensure Kind present if roundtrip omitted it
 	if _, ok := m["kind"]; !ok || fmt.Sprint(m["kind"]) == "" {
-		m["kind"] = strings.Title(kindLower)
+		m["kind"] = canonicalKind(kindLower)
 	}
 	// Ensure apiVersion present; some roundtrips omit TypeMeta
 	if _, ok := m["apiVersion"]; !ok || fmt.Sprint(m["apiVersion"]) == "" {
@@ -335,7 +364,7 @@ func ensureMetaAndType(patch *map[string]interface{}, live map[string]interface{
 		if k, ok := live["kind"]; ok && fmt.Sprint(k) != "" {
 			m["kind"] = k
 		} else {
-			m["kind"] = strings.Title(expectedKindLower)
+			m["kind"] = canonicalKind(expectedKindLower)
 		}
 	}
 	// apiVersion

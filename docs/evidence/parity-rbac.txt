@@ -1,0 +1,24 @@
+# GET /api/serviceaccounts (first 2)
+72 items
+[{"name": "default", "namespace": "data", "secrets": 0, "age": "13m"}, {"name": "default", "namespace": "default", "secrets": 0, "age": "14m"}]
+# GET /api/roles (first 2)
+12 items
+[{"name": "kubeadm:bootstrap-signer-clusterinfo", "namespace": "kube-public", "rules": 1, "age": "14m"}, {"name": "system:controller:bootstrap-signer", "namespace": "kube-public", "rules": 3, "age": "14m"}]
+# GET /api/clusterroles (first 2)
+77 items
+[{"name": "admin", "rules": 29, "age": "14m"}, {"name": "cluster-admin", "rules": 2, "age": "14m"}]
+# GET /api/rolebindings (first 2)
+12 items
+[{"name": "kubeadm:bootstrap-signer-clusterinfo", "namespace": "kube-public", "role": "Role/kubeadm:bootstrap-signer-clusterinfo", "subjects": "User:system:anonymous", "age": "14m"}, {"name": "system:controller:bootstrap-signer", "namespace": "kube-public", "role": "Role/system:controller:bootstrap-signer", "subjects": "ServiceAccount:kube-system/bootstrap-signer", "age": "14m"}]
+# GET /api/clusterrolebindings (first 2)
+64 items
+[{"name": "cluster-admin", "role": "ClusterRole/cluster-admin", "subjects": "Group:system:masters", "age": "14m"}, {"name": "kindnet", "role": "ClusterRole/kindnet", "subjects": "ServiceAccount:kube-system/kindnet", "age": "14m"}]
+# GET /api/yaml clusterrole cluster-admin
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  annotations:
+    rbac.authorization.kubernetes.io/autoupdate: "true"
+  labels:
+    kubernetes.io/bootstrapping: rbac-defaults
+  name: cluster-admin

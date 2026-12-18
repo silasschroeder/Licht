@@ -13,13 +13,28 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 K="kubectl --context $CTX"
 NODES=${NODES:-100}; NS_COUNT=${NS_COUNT:-20}; PODS_PER_NS=${PODS_PER_NS:-500}
 
+# Demo CRD + two custom resources, and one Helm release (idempotent).
+seed_extras() {
+  $K apply -f "$ROOT/deploy/demo/crd.yaml"
+  $K wait --for=condition=established crd/widgets.demo.licht.dev --timeout=60s
+  $K apply -f "$ROOT/deploy/demo/crd-instances.yaml"
+  if command -v helm >/dev/null; then
+    helm --kube-context kind-licht-dev upgrade --install demo-cache "$ROOT/deploy/demo/chart-demo" -n data
+  else
+    echo "helm not installed: skipping demo Helm release"
+  fi
+}
+
 up() {
   kind get clusters | grep -qx "$CLUSTER" || kind create cluster --name "$CLUSTER" --wait 120s
   $K apply -f "$ROOT/deploy/demo/demo.yaml"
+  seed_extras
   echo "Seeded demo workloads. Run backend locally: make run  ->  http://localhost:8080"
 }
 
 scale() {
+  # kwok talks to the current-context of the preset KUBECONFIG; refuse unless it is licht-dev.
+  [ "$(kubectl config current-context)" = "$CTX" ] || { echo "current-context is not $CTX"; exit 1; }
   for i in $(seq -w 1 "$NODES"); do cat <<Y
 apiVersion: v1
 kind: Node
@@ -35,8 +50,6 @@ status:
 ---
 Y
   done | $K apply -f - >/dev/null
-  # kwok talks to the current-context of the preset KUBECONFIG; refuse unless it is licht-dev.
-  [ "$(kubectl config current-context)" = "$CTX" ] || { echo "current-context is not $CTX"; exit 1; }
   if ! pgrep -f "kwok --manage-all-nodes" >/dev/null; then
     nohup kwok --manage-all-nodes=false --config "$ROOT/deploy/kwok/stages.yaml" \
       --manage-nodes-with-annotation-selector=kwok.x-k8s.io/node=fake \
@@ -71,6 +84,7 @@ unscale() {
 
 case "${1:-up}" in
   up) up ;;
+  seed) seed_extras ;;
   reset) kind delete cluster --name "$CLUSTER"; up ;;
   scale) scale ;;
   unscale) unscale ;;
