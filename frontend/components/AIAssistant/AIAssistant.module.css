@@ -134,7 +134,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: #ffffff;
-  background: #e5484d;
+  background: var(--status-failed);
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -153,7 +153,7 @@
 
 .actionError {
   font-size: var(--text-sm);
-  color: #e5484d;
+  color: var(--status-failed);
 }
 
 .inputRow {

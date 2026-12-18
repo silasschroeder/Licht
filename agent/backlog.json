@@ -172,20 +172,25 @@
       "id": "B-015",
       "title": "CRD browsing (discovery + dynamic list)",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity-2",
       "branch": "agent/parity-2",
-      "evidence": [],
+      "evidence": [
+        "docs/evidence/parity-crd-ui-dark.png",
+        "frontend/e2e/crd.spec.ts"
+      ],
       "notes": "value 5 / effort L"
     },
     {
       "id": "B-016",
       "title": "Helm releases view (read-only)",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity-2",
       "branch": "agent/parity-2",
-      "evidence": [],
+      "evidence": [
+        "docs/evidence/parity-helm-ui-dark.png"
+      ],
       "notes": ""
     },
     {

@@ -34,7 +34,7 @@
   color: #d9820a;
 }
 .tone_crit .tileValue {
-  color: #e5484d;
+  color: var(--status-failed);
 }
 
 .section {
@@ -134,7 +134,7 @@
   background: #d9820a;
 }
 .crit {
-  background: #e5484d;
+  background: var(--status-failed);
 }
 
 .nodeList {
@@ -185,7 +185,7 @@
 }
 
 .barHot {
-  background: #e5484d;
+  background: var(--status-failed);
 }
 
 .barText {
