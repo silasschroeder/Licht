@@ -57,7 +57,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -74,13 +75,13 @@
         "go/handlers/ops_test.go",
         "frontend/e2e/ops.spec.ts"
       ],
-      "notes": ""
+      "notes": "Security QA SIGN-OFF (live detect->approve->rollback on kind); merge with B-007 fix"
     },
     {
       "id": "B-007",
       "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist",
       "goal": "G2",
-      "status": "qa",
+      "status": "doing",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
       "evidence": [
@@ -89,29 +90,34 @@
         "go/handlers/ops_test.go",
         "frontend/e2e/ops.spec.ts"
       ],
-      "notes": ""
+      "notes": "Security QA REJECT: 2 High (auto-apply of replicas:0/limit shrink; redacted diff hides model-supplied values) + 3 Med. Fix on agent/ai-ops-fix"
     },
     {
       "id": "B-008",
       "title": "AI fault eval suite on kind (licht-ai-faults)",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-ai",
       "branch": "agent/ai-eval",
-      "evidence": [],
-      "notes": "after B-006; creates licht-ai-faults skill"
+      "evidence": [
+        ".claude/skills/licht-ai-faults/SKILL.md",
+        "deploy/faults/scenarios.yaml",
+        "perf/ai-eval.json"
+      ],
+      "notes": "mock 8/8 (scenario-aware mock: proves harness, not model quality; real-provider run = B-020). Merging into agent/ai-ops-fix."
     },
     {
       "id": "B-009",
       "title": "3 /lab prototypes + screenshots + rubric",
       "goal": "G3",
-      "status": "qa",
+      "status": "done",
       "owner": "ui-researcher",
       "branch": "agent/ui-lab",
       "evidence": [
         "docs/ui-research.md",
         "perf/frontend-metrics.json",
-        "docs/ui/treemap-dark.png"
+        "docs/ui/treemap-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -119,11 +125,12 @@
       "id": "B-010",
       "title": "Logs: previous container, timestamps, since, download",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "frontend/e2e/logs-download.spec.ts"
+        "frontend/e2e/logs-download.spec.ts",
+        "perf/last-verify.json"
       ],
       "notes": "QA REJECT: download truncated to ~5k lines (LogViewer buffer cap). Fix on agent/parity-fix"
     },
@@ -135,7 +142,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -147,7 +155,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -159,7 +168,8 @@
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [
-        "docs/evidence/qa-parity1-rbac-roles-dark.png"
+        "docs/evidence/qa-parity1-rbac-roles-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": "stretch"
     },
@@ -182,12 +192,13 @@
       "id": "B-015",
       "title": "CRD browsing (discovery + dynamic list)",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity-2",
       "branch": "agent/parity-2",
       "evidence": [
         "docs/evidence/parity-crd-ui-dark.png",
-        "frontend/e2e/crd.spec.ts"
+        "frontend/e2e/crd.spec.ts",
+        "perf/last-verify.json"
       ],
       "notes": "value 5 / effort L"
     },
@@ -195,11 +206,12 @@
       "id": "B-016",
       "title": "Helm releases view (read-only)",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity-2",
       "branch": "agent/parity-2",
       "evidence": [
-        "docs/evidence/parity-helm-ui-dark.png"
+        "docs/evidence/parity-helm-ui-dark.png",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -242,6 +254,58 @@
       "branch": "",
       "evidence": [],
       "notes": "after B-008"
+    },
+    {
+      "id": "B-021",
+      "title": "Parity batch 3: log search, label selectors, cluster events feed, node cordon/drain, StorageClasses",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-3",
+      "evidence": [],
+      "notes": "cut from bottom if late"
+    },
+    {
+      "id": "B-022",
+      "title": "Cut: port forwarding, kubectl shell, plugins, MCP, Prometheus history",
+      "goal": "G1",
+      "status": "cut",
+      "owner": "orchestrator",
+      "branch": "",
+      "evidence": [
+        "docs/parity-matrix.md"
+      ],
+      "notes": "score <=1.0 and L/M effort or security-heavy; not in 4h"
+    },
+    {
+      "id": "B-023",
+      "title": "Consolidate: every agent/* branch merged into agent/integration (or explicitly listed as superseded/abandoned)",
+      "goal": "infra",
+      "status": "doing",
+      "owner": "orchestrator",
+      "branch": "agent/integration",
+      "evidence": [],
+      "notes": "from feedback F-179759997675206d4"
+    },
+    {
+      "id": "B-024",
+      "title": "verify deletes tracked perf/frontend-metrics.json + rewrites evidence PNGs; move lab metrics to perf/lab-metrics.json",
+      "goal": "infra",
+      "status": "doing",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "QA low finding"
+    },
+    {
+      "id": "B-025",
+      "title": "Lab topology correctness gaps (init containers, sidecar masking, services w/o listed controllers)",
+      "goal": "G3",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "QA medium; fix in B-017 integration if possible"
     }
   ]
 }

@@ -165,7 +165,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
       }
       if (st === "warn") for (const m of big) notch(ctx, t, m.x, m.y, m.w, m.h);
       if (st === "unknown") for (const m of big) qmark(ctx, t, m.x, m.y, m.w, m.h, px);
-      if (k * (ms[0]?.w || 0) >= 44) labels.push(...ms);
+      for (const m of ms) if (m.w * k >= 44) labels.push(m);
     }
     for (const m of others) {
       if (m.w * k < 1) continue;
