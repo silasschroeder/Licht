@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 43,
-    "updatedAt": "2026-12-18T13:25:37.385Z",
+    "updatedAt": "2026-12-18T13:25:46.200Z",
     "pushOk": true,
     "notice": ""
   },
@@ -348,6 +348,11 @@
       "ts": "2026-12-18T13:20:52.969Z",
       "who": "orchestrator",
       "text": "Dispatched parity batch 3 (B-021). Cut low-score gaps (B-022: port-forward, kubectl shell, plugins, MCP, Prometheus)."
+    },
+    {
+      "ts": "2026-12-18T13:25:46.200Z",
+      "who": "orchestrator",
+      "text": "Feedback F-1797..: acked; consolidation into agent/integration tracked as B-023"
     }
   ]
 }

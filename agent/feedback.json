@@ -5,6 +5,7 @@
     "target": "agent:orchestrator",
     "type": "comment",
     "text": "There are many branches, which were created in development. Make sure that all branches are merged into one branch in the end as soon as development is done.",
-    "status": "new"
+    "status": "ack",
+    "reply": "Ack: agent/integration is the single target. Branches are stacked (parity-1 to parity-2 to parity-fix to parity-3; ai-ops to qa-ai-ops to ai-ops-fix incl. ai-eval; ui-lab to ui-integrate), each merged into agent/integration after verify+QA. Final report lists every agent/* branch with merged yes/no. Tracked as B-023."
   }
 ]
