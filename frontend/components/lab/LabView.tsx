@@ -488,7 +488,7 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
                 {ent.kind === "app" && graph && <AppFacts graph={graph} app={ent.name} />}
                 {ent.kind === "node" && <><dt>Pods</dt><dd>{graph?.nodePods.get(ent.id)?.length || 0}</dd></>}
               </dl>
-              {onOpen && <button className={s.openBtn} onClick={() => onOpen(ent)} data-testid="map-open">Open details <kbd>o</kbd></button>}
+              {onOpen && ent.kind !== "app" && <button className={s.openBtn} onClick={() => onOpen(ent)} data-testid="map-open">Open details <kbd>o</kbd></button>}
               {blast ? <p className={s.blast} data-testid="blast"><b>Blast radius</b> {blast.sentence}. {blast.affected.size} related items outlined.</p>
                 : <p className={s.hint}>Press <kbd>b</kbd> to outline what this affects.</p>}
               {impact && graph && <ImpactPath graph={graph} impact={impact} onPick={(id) => focusOn(id, "parent")} theme={theme} />}
