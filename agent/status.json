@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 32,
-    "updatedAt": "2026-12-18T13:15:42.191Z",
+    "updatedAt": "2026-12-18T13:16:40.186Z",
     "pushOk": true,
     "notice": ""
   },
@@ -29,18 +29,18 @@
     {
       "name": "ui-researcher",
       "role": "ui-researcher",
-      "task": "B-009 delivered 51187fb (VERIFY PASS), awaiting QA",
+      "task": "B-017 integrate Treemap as default cluster view (agent/ui-integrate)",
       "branch": "agent/ui-lab",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:06:54.978Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:16:39.943Z"
     },
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "Fix B-010 reject + RBAC fail-soft + token nits (agent/parity-fix)",
+      "task": "parity-fix ce04141: B-010 full download, RBAC fail-soft, token nits (VERIFY PASS), in QA",
       "branch": "agent/parity-1",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:10:37.433Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:16:39.862Z"
     },
     {
       "name": "qa-perf",
@@ -240,6 +240,11 @@
       "id": "Q-1",
       "text": "Default AI_PROVIDER when no AI_BASE_URL is set?",
       "default": "Keep OpenAI-compatible default; diagnosis falls back to built-in rules when no model is configured"
+    },
+    {
+      "id": "Q-2",
+      "text": "Make Treemap the default landing view?",
+      "default": "Yes, with a persistent switch to the classic view; classic stays until user feedback"
     }
   ],
   "activity": [
@@ -307,6 +312,11 @@
       "ts": "2026-12-18T13:10:37.531Z",
       "who": "orchestrator",
       "text": "QA parity-1: 4 signed off (rollback verified on kind, no READ_ONLY bypass; fixed READ_ONLY=TRUE fail-open), B-010 rejected. Merge deferred: parity-1 lands via parity-2 + parity-fix."
+    },
+    {
+      "ts": "2026-12-18T13:16:40.186Z",
+      "who": "orchestrator",
+      "text": "parity-fix done (ce04141), re-QA added to qa-lab. Dispatched B-017 Treemap integration."
     }
   ]
 }
