@@ -1,0 +1,57 @@
+# kwok controller running inside licht-dev (in-cluster ServiceAccount), so the
+# fake nodes stay Ready independent of the local shell / kubeconfig context.
+# Applied by `scripts/kind-env.sh scale`; stages come from ConfigMap kwok-stages
+# (created from deploy/kwok/stages.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: kwok-controller, namespace: kube-system }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: kwok-controller }
+rules:
+- apiGroups: [""]
+  resources: [nodes, nodes/status, pods, pods/status, events]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [coordination.k8s.io]
+  resources: [leases]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [events.k8s.io]
+  resources: [events]
+  verbs: [create, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: kwok-controller }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kwok-controller }
+subjects: [{ kind: ServiceAccount, name: kwok-controller, namespace: kube-system }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kwok-controller, namespace: kube-system, labels: { app: kwok-controller } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: kwok-controller } }
+  template:
+    metadata: { labels: { app: kwok-controller } }
+    spec:
+      serviceAccountName: kwok-controller
+      nodeSelector: { kubernetes.io/hostname: licht-dev-control-plane }
+      tolerations: [{ operator: Exists }]
+      containers:
+      - name: kwok
+        image: registry.k8s.io/kwok/kwok:v0.8.0
+        imagePullPolicy: IfNotPresent
+        args:
+        - --manage-all-nodes=false
+        - --manage-nodes-with-annotation-selector=kwok.x-k8s.io/node=fake
+        - --config=/etc/kwok/stages.yaml
+        - --node-ip=$(POD_IP)
+        - --node-port=10247
+        - --cidr=10.0.0.1/24
+        - --node-lease-duration-seconds=40
+        env:
+        - name: POD_IP
+          valueFrom: { fieldRef: { fieldPath: status.podIP } }
+        volumeMounts: [{ name: stages, mountPath: /etc/kwok }]
+      volumes: [{ name: stages, configMap: { name: kwok-stages } }]

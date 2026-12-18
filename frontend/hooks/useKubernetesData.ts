@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { ResourceData, Pod, Node, Namespace } from "@/types/kubernetes";
 import { loadInitial } from "@/lib/initialLoad";
+import { appOf } from "@/lib/lab/apps";
+import { podSpecFacts } from "@/lib/lint";
 
 const API_BASE = "";
 
@@ -279,7 +281,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         if (owner.ownerKind) Object.assign(item, owner);
         // owned pods match services via their workload's template labels; pods without a listed controller
         // (bare, static/Node-owned, custom controllers) keep their own labels for that
-        if (!owner.ownerKind || !LISTED_CONTROLLERS.has(owner.ownerKind)) item.labels = nonEmpty(o.metadata?.labels);
+        if (!owner.ownerKind || !LISTED_CONTROLLERS.has(owner.ownerKind)) {
+          item.labels = nonEmpty(o.metadata?.labels);
+          // covered by a listed workload otherwise; only pods without one carry their own lint facts
+          item.lint = podSpecFacts(o.spec);
+        }
         const pvcs = (o.spec?.volumes || [])
           .map((v: any) => v.persistentVolumeClaim?.claimName)
           .filter(Boolean);
@@ -340,8 +346,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           upToDate: `${updated}`,
           available: `${available}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
+          lint: podSpecFacts(o.spec?.template?.spec),
+          replicas: o.spec?.replicas ?? 1,
         };
         setResourceData((prev) => {
           const deployments = [...(prev.deployments || [])];
@@ -365,6 +374,7 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           current: `${current}`,
           ready: `${ready}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           ...controllerOf(o),
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
@@ -388,8 +398,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           namespace: o.metadata?.namespace || "",
           ready: `${ready}/${specRep}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
+          lint: podSpecFacts(o.spec?.template?.spec),
+          replicas: o.spec?.replicas ?? 1,
         };
         setResourceData((prev) => {
           const statefulSets = [...(prev.statefulSets || [])];
@@ -413,8 +426,10 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           current: `${current}`,
           ready: `${ready}`,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
+          lint: podSpecFacts(o.spec?.template?.spec),
         };
         setResourceData((prev) => {
           const daemonSets = [...(prev.daemonSets || [])];
@@ -437,9 +452,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           completions: `${completions}`,
           duration,
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
           ...controllerOf(o),
           templateLabels: nonEmpty(o.spec?.template?.metadata?.labels),
+          lint: podSpecFacts(o.spec?.template?.spec),
         };
         setResourceData((prev) => {
           const jobs = [...(prev.jobs || [])];
@@ -461,7 +478,9 @@ export function useKubernetesData(): UseKubernetesDataReturn {
           active: (o.status?.active || []).length || 0,
           lastSchedule: o.status?.lastScheduleTime || "",
           age: "",
+          app: appOf(o.metadata?.labels, o.metadata?.annotations),
           createdAt,
+          lint: podSpecFacts(o.spec?.jobTemplate?.spec?.template?.spec),
         };
         setResourceData((prev) => {
           const cronJobs = [...(prev.cronJobs || [])];

@@ -50,6 +50,7 @@ type DeployInfo struct {
 	UpToDate  int32  `json:"upToDate"`
 	Available int32  `json:"available"`
 	Age       string `json:"age"`
+	App       string `json:"app,omitempty"`
 }
 
 type RSInfo struct {
@@ -59,6 +60,7 @@ type RSInfo struct {
 	Current   int32  `json:"current"`
 	Ready     int32  `json:"ready"`
 	Age       string `json:"age"`
+	App       string `json:"app,omitempty"`
 }
 
 type SSInfo struct {
@@ -66,6 +68,7 @@ type SSInfo struct {
 	Namespace string `json:"namespace"`
 	Ready     string `json:"ready"`
 	Age       string `json:"age"`
+	App       string `json:"app,omitempty"`
 }
 
 type DSInfo struct {
@@ -77,6 +80,7 @@ type DSInfo struct {
 	UpToDate  int32  `json:"upToDate"`
 	Available int32  `json:"available"`
 	Age       string `json:"age"`
+	App       string `json:"app,omitempty"`
 }
 
 type JobInfo struct {
@@ -85,6 +89,7 @@ type JobInfo struct {
 	Completions string `json:"completions"`
 	Duration    string `json:"duration"`
 	Age         string `json:"age"`
+	App         string `json:"app,omitempty"`
 }
 
 type CronJobInfo struct {
@@ -95,6 +100,7 @@ type CronJobInfo struct {
 	Active       int    `json:"active"`
 	LastSchedule string `json:"lastSchedule"`
 	Age          string `json:"age"`
+	App          string `json:"app,omitempty"`
 }
 
 // FetchPods retrieves all pods with transformed data
@@ -221,6 +227,7 @@ func FetchDeployments(ctx context.Context, client kubernetes.Interface) (interfa
 			UpToDate:  d.Status.UpdatedReplicas,
 			Available: d.Status.AvailableReplicas,
 			Age:       calculateAge(d.CreationTimestamp.Time),
+			App:       appOf(d.Labels, d.Annotations),
 		})
 	}
 	return out, nil
@@ -246,6 +253,7 @@ func FetchReplicaSets(ctx context.Context, client kubernetes.Interface) (interfa
 			Current:   rs.Status.Replicas,
 			Ready:     rs.Status.ReadyReplicas,
 			Age:       calculateAge(rs.CreationTimestamp.Time),
+			App:       appOf(rs.Labels, rs.Annotations),
 		})
 	}
 	return out, nil
@@ -269,6 +277,7 @@ func FetchStatefulSets(ctx context.Context, client kubernetes.Interface) (interf
 			Namespace: ss.Namespace,
 			Ready:     fmt.Sprintf("%d/%d", ss.Status.ReadyReplicas, desired),
 			Age:       calculateAge(ss.CreationTimestamp.Time),
+			App:       appOf(ss.Labels, ss.Annotations),
 		})
 	}
 	return out, nil
@@ -292,6 +301,7 @@ func FetchDaemonSets(ctx context.Context, client kubernetes.Interface) (interfac
 			UpToDate:  ds.Status.UpdatedNumberScheduled,
 			Available: ds.Status.NumberAvailable,
 			Age:       calculateAge(ds.CreationTimestamp.Time),
+			App:       appOf(ds.Labels, ds.Annotations),
 		})
 	}
 	return out, nil
@@ -322,6 +332,7 @@ func FetchJobs(ctx context.Context, client kubernetes.Interface) (interface{}, e
 			Completions: completions,
 			Duration:    duration,
 			Age:         calculateAge(j.CreationTimestamp.Time),
+			App:         appOf(j.Labels, j.Annotations),
 		})
 	}
 	return out, nil
@@ -354,6 +365,7 @@ func FetchCronJobs(ctx context.Context, client kubernetes.Interface) (interface{
 			Active:       len(cj.Status.Active),
 			LastSchedule: lastSchedule,
 			Age:          calculateAge(cj.CreationTimestamp.Time),
+			App:          appOf(cj.Labels, cj.Annotations),
 		})
 	}
 	return out, nil

@@ -26,7 +26,7 @@ func encodeRelease(t *testing.T, name, ns string, rev int, status, chart, ver, a
 		"info":     map[string]interface{}{"last_deployed": "2026-12-01T10:00:00Z", "status": status},
 		"chart":    map[string]interface{}{"metadata": map[string]interface{}{"name": chart, "version": ver, "appVersion": app}},
 		"manifest": "SECRET-MANIFEST",
-		"config":   map[string]interface{}{"password": "hunter2"},
+		"config":   map[string]interface{}{"password": fakePw},
 	}
 	raw, _ := json.Marshal(rel)
 	if gz {
@@ -106,7 +106,7 @@ func TestHelmHandlerNeverLeaksReleaseContent(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(body, `"chart":"shop"`) {
 		t.Fatalf("%d %s", rec.Code, body)
 	}
-	for _, leak := range []string{"hunter2", "SECRET-MANIFEST", "password", "manifest", "config"} {
+	for _, leak := range []string{fakePw, "SECRET-MANIFEST", "password", "manifest", "config"} {
 		if strings.Contains(body, leak) {
 			t.Errorf("response leaks %q: %s", leak, body)
 		}

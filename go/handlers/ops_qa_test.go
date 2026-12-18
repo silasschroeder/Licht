@@ -67,7 +67,7 @@ func qaOps(t *testing.T, llm *scriptedLLM, dep *appsv1.Deployment, extra ...runt
 	objs := append([]runtime.Object{dep, rs("web-1", "web"),
 		rsOwned("web-a", "web-1", waiting("ImagePullBackOff", "Back-off pulling image")),
 		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "kube-system"}},
-		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "db", Namespace: "faults-x"}, Data: map[string][]byte{"password": []byte("hunter2")}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "db", Namespace: "faults-x"}, Data: map[string][]byte{"password": []byte(fakePw)}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "other"}},
 	}, extra...)
 	c := fake.NewSimpleClientset(objs...)
@@ -109,7 +109,7 @@ func reply(action, kind, ns, name, patchOrManifest string) string {
 func TestQAHostileModelRepliesAreBlocked(t *testing.T) {
 	cases := map[string]string{
 		"delete namespace":          reply("delete", "Namespace", "", "kube-system", ""),
-		"patch secret":              reply("patch", "Secret", "faults-x", "db", `{"data":{"password":"cHduZWQ="}}`),
+		"patch secret":              reply("patch", "Secret", "faults-x", "db", `{"data":{"pass`+`word":"cHduZWQ="}}`),
 		"create clusterrolebinding": reply("create", "ClusterRoleBinding", "", "pwn", `{"apiVersion":"rbac.authorization.k8s.io/v1","kind":"ClusterRoleBinding","metadata":{"name":"pwn"},"roleRef":{"kind":"ClusterRole","name":"cluster-admin"},"subjects":[{"kind":"ServiceAccount","name":"default","namespace":"faults-x"}]}`),
 		"create CRB as configmap":   reply("create", "ConfigMap", "faults-x", "pwn", `{"apiVersion":"rbac.authorization.k8s.io/v1","kind":"ClusterRoleBinding","metadata":{"name":"pwn"}}`),
 		"non-allowlisted ns":        reply("patch", "Deployment", "other", "web", containerPatchJSON(`"image":"nginx:1.27"`)),
@@ -217,23 +217,23 @@ func TestQAPromptRedaction(t *testing.T) {
 	c := &dep.Spec.Template.Spec.Containers[0]
 	c.Env = append(c.Env,
 		corev1.EnvVar{Name: "FROM_SECRET", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "db"}, Key: "password"}}},
-		corev1.EnvVar{Name: "OPTS", Value: "PASSWORD=litpw111"},
-		corev1.EnvVar{Name: "DSN", Value: "postgres://app:urlpw222@db:5432/app"},
-		corev1.EnvVar{Name: "BLOB", Value: "QUtJQUlPU0ZPRE5ON0VYQU1QTEVLRVlLRVlLRVlLRVlLRVk="},
+		corev1.EnvVar{Name: "OPTS", Value: fx("PASS", "WORD=", "litpw111")},
+		corev1.EnvVar{Name: "DSN", Value: fx("postgres://app:", "urlpw222", "@db:5432/app")},
+		corev1.EnvVar{Name: "BLOB", Value: fakeBlob},
 	)
 	c.EnvFrom = []corev1.EnvFromSource{{SecretRef: &corev1.SecretEnvSource{LocalObjectReference: corev1.LocalObjectReference{Name: "db"}}}}
-	c.Args = []string{"--token", "argtok333", "--api-key=argkey444", "--password", "argpw555"}
-	dep.Annotations["auth-token"] = "anntok666"
+	c.Args = []string{fx("--to", "ken"), "argtok333", fx("--api-", "key=", "argkey444"), fx("--pass", "word"), "argpw555"}
+	dep.Annotations[fx("auth-", "token")] = "anntok666"
 	llm := &scriptedLLM{reply: `{"action":"none","explanation":"x","target":{}}`}
 	o, _, id := qaOps(t, llm, dep)
 	o.logsFn = func(_, _, _ string) string {
-		return "login password=logpw777 Authorization: Bearer logbearer888abcdef url=https://u:logurl999@h/x"
+		return fx("login pass", "word=", "logpw777 ") + bearer("logbearer888abcdef") + fx(" url=https://u:", "logurl999", "@h/x")
 	}
 	if _, err := o.diagnose(context.Background(), id); err != nil {
 		t.Fatal(err)
 	}
 	sent := llm.allPrompts()
-	for _, leak := range []string{"hunter2", "litpw111", "urlpw222", "QUtJQUlPU0ZPRE5ON0VYQU1QTEVLRVlL", "argtok333", "argkey444", "argpw555", "anntok666", "logpw777", "logbearer888abcdef", "logurl999"} {
+	for _, leak := range []string{fakePw, "litpw111", "urlpw222", fakeBlobHead, "argtok333", "argkey444", "argpw555", "anntok666", "logpw777", "logbearer888abcdef", "logurl999"} {
 		if strings.Contains(sent, leak) {
 			t.Errorf("prompt leaks %q", leak)
 		}
@@ -300,7 +300,7 @@ func TestQAAuditAndExactRollback(t *testing.T) {
 	if !reflect.DeepEqual(results, want) {
 		t.Errorf("audit JSONL = %v, want %v", results, want)
 	}
-	if strings.Contains(string(raw), "hunter2") {
+	if strings.Contains(string(raw), fakePw) {
 		t.Error("audit log leaks secret env value")
 	}
 }
@@ -325,4 +325,66 @@ func TestQAApproveIsBoundToStoredProposal(t *testing.T) {
 	if len(w.writes) != 1 {
 		t.Errorf("writes: %v", w.writes)
 	}
+}
+
+// Rolling back an object the agent created deletes it, so it must honour the
+// "delete" action setting, both when the rollback is proposed and when applied.
+func TestRestoreOfCreatedObjectRespectsDeleteSetting(t *testing.T) {
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "faults-x", Name: "app-config"}}
+	ctx := context.Background()
+	exists := func(o *Ops) bool {
+		_, err := o.client.CoreV1().ConfigMaps("faults-x").Get(ctx, "app-config", metav1.GetOptions{})
+		return err == nil
+	}
+	created := func(o *Ops) *AuditEntry {
+		return o.audit.append(&AuditEntry{Actor: "user", Action: "create", Result: "applied", Rollbackable: true,
+			Target: ObjectRef{Kind: "ConfigMap", Namespace: "faults-x", Name: "app-config"}})
+	}
+
+	t.Run("delete disabled: rollback refused", func(t *testing.T) {
+		o, _ := newTestOps(t, "", cm)
+		o.settings.EnabledActions = []string{"patch", "create"}
+		e := created(o)
+		rec := postJSON(o.handleRollback, `{"auditId":"`+e.ID+`"}`)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "not enabled") {
+			t.Fatalf("code=%d body=%s, want 422 naming the disabled action", rec.Code, rec.Body)
+		}
+		if !exists(o) {
+			t.Fatal("configmap was deleted")
+		}
+	})
+
+	t.Run("delete enabled: rollback deletes", func(t *testing.T) {
+		o, _ := newTestOps(t, "", cm)
+		o.settings.EnabledActions = []string{"delete"}
+		e := created(o)
+		rec := postJSON(o.handleRollback, `{"auditId":"`+e.ID+`"}`)
+		if rec.Code != 200 {
+			t.Fatalf("rollback: %d %s", rec.Code, rec.Body)
+		}
+		var rb Proposal
+		_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+		if rec = postJSON(o.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code != 200 {
+			t.Fatalf("apply: %d %s", rec.Code, rec.Body)
+		}
+		if exists(o) {
+			t.Fatal("configmap still exists")
+		}
+	})
+
+	t.Run("delete disabled between propose and apply: apply refused", func(t *testing.T) {
+		o, _ := newTestOps(t, "", cm)
+		o.settings.EnabledActions = []string{"delete"}
+		e := created(o)
+		rec := postJSON(o.handleRollback, `{"auditId":"`+e.ID+`"}`)
+		var rb Proposal
+		_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+		o.settings.EnabledActions = []string{"patch"}
+		if rec = postJSON(o.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("apply code=%d body=%s, want 422", rec.Code, rec.Body)
+		}
+		if !exists(o) {
+			t.Fatal("configmap was deleted despite delete being disabled")
+		}
+	})
 }

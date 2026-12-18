@@ -11,6 +11,7 @@ import styles from "../page.module.css";
 import { CustomResourceView } from "../../components/CustomResources";
 import { NodeList } from "../../components/NodeView";
 import { EventsFeed } from "../../components/EventsFeed";
+import { LintView } from "../../components/Lint";
 import { HelmReleases } from "../../components/HelmReleases";
 import { RESOURCE_KINDS, viewTitle, crdForView } from "./viewConfig";
 import { LabelFilter } from "../../components/LabelFilter/LabelFilter";
@@ -96,6 +97,9 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         <EventsFeed namespace={s.selectedNamespace} onOpen={s.openDrawer} />
       )}
       {activeView === "ops" && <OpsAgent />}
+      {activeView === "lint" && (
+        <LintView resourceData={resourceData} namespace={s.selectedNamespace} onOpenDrawer={s.openDrawer} />
+      )}
 
       {activeView === "namespaces" && (
         <NamespaceCanvas

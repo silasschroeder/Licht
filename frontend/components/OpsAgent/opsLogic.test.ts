@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   Proposal,
+  auditRetentionNote,
   approveLabel,
   canApprove,
   diffStats,
@@ -81,5 +82,22 @@ describe("opsLogic", () => {
 
   it("an RBAC-denied proposal cannot be approved", () => {
     expect(canApprove({ ...base, status: "blocked", rbacDenied: true })).toBe(false);
+  });
+});
+
+describe("auditRetentionNote", () => {
+  it("states the cap and that memory-only state is lost on restart", () => {
+    const n = auditRetentionNote(undefined);
+    expect(n).toContain("last 200 entries");
+    expect(n).toContain("restart clears");
+  });
+  it("names the Secret and the server cap when persisted", () => {
+    const n = auditRetentionNote({ mode: "secret", maxEntries: 150 });
+    expect(n).toContain("last 150 entries");
+    expect(n).toContain("Kubernetes Secret");
+    expect(n).toContain("survives a restart");
+  });
+  it("flags read-only mode", () => {
+    expect(auditRetentionNote({ mode: "file", maxEntries: 200, readOnly: true })).toContain("read-only");
   });
 });

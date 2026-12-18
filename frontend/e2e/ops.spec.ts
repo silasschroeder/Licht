@@ -38,6 +38,16 @@ test("writes without a JSON content type are refused", async ({ request }) => {
   expect(res.status()).toBe(415);
 });
 
+test("other write routes refuse a no-preflight content type too", async ({ request }) => {
+  for (const path of ["/api/scale", "/api/restart", "/api/rollback", "/api/resource"]) {
+    const res = await request.post(path, {
+      headers: { "Content-Type": "text/plain" },
+      data: '{"kind":"Deployment","namespace":"shop","name":"web","replicas":1}',
+    });
+    expect(res.status(), path).toBe(415);
+  }
+});
+
 test("diagnosing a problem shows a proposal without writing", async ({ page }) => {
   await openOps(page);
   const items = page.locator('[aria-label="Detected problems"] li button');

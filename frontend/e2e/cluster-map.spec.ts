@@ -65,6 +65,68 @@ test("group by nodes and / search", async ({ page }) => {
   await page.getByTestId("map-group").getByRole("radio", { name: "Workloads" }).click();
 });
 
+test("group by apps: radiogroup keys, cross-namespace app, pods nested in workloads", async ({ page }) => {
+  await openMap(page);
+  const group = page.getByTestId("map-group");
+  await group.getByRole("radio", { name: "Workloads" }).focus();
+  await page.keyboard.press("ArrowRight"); // Workloads -> Nodes
+  await page.keyboard.press("ArrowRight"); // Nodes -> Apps
+  await expect(group.getByRole("radio", { name: "Apps" })).toHaveAttribute("aria-checked", "true");
+  await page.waitForFunction(() => (window.__lab?.marks || 0) > 0);
+  await expect(page.getByLabel("Apps cluster map", { exact: false })).toBeVisible();
+  // the demo seeds app.kubernetes.io/part-of=storefront on workloads in shop and data
+  await page.getByTestId("lab-canvas").focus();
+  await page.keyboard.press("/");
+  await page.keyboard.type("storefront");
+  await expect(page.getByText(/\d+ match/)).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "storefront" })).toBeVisible();
+  const facts = page.getByRole("complementary", { name: "Details" });
+  await expect(facts).toContainText("Application");
+  await expect(facts).toContainText("data, shop");
+  await expect(page.getByTestId("map-open")).toHaveCount(0); // an app has no object to open
+  await group.getByRole("radio", { name: "Workloads" }).click();
+});
+
+test("screenshots apps light + dark", async ({ context }) => {
+  test.skip(!RECORD, "set LAB_RECORD=1 to write docs/ui/integrated-apps-*.png");
+  for (const theme of ["light", "dark"] as const) {
+    const page = await context.newPage(); // a fresh page: init scripts of an earlier theme would otherwise still run
+    await openMap(page, theme);
+    await page.getByTestId("map-group").getByRole("radio", { name: "Apps" }).click();
+    await page.waitForFunction(() => (window.__lab?.marks || 0) > 0);
+    await page.waitForTimeout(2500);
+    // light: the app overview; dark: after `n` (worst item focused, impact path in the panel)
+    if (theme === "dark") {
+      await page.getByTestId("lab-canvas").focus();
+      await page.keyboard.press("n");
+      await page.waitForTimeout(600);
+    }
+    await page.screenshot({ path: path.join(SHOTS, `integrated-apps-${theme}.png`) });
+    await page.close();
+  }
+});
+
+test("screenshots apps storefront light + dark", async ({ context }) => {
+  test.skip(!RECORD, "set LAB_RECORD=1 to write docs/ui/qa-apps-storefront-*.png");
+  for (const theme of ["light", "dark"] as const) {
+    const page = await context.newPage();
+    await openMap(page, theme);
+    await page.getByTestId("map-group").getByRole("radio", { name: "Apps" }).click();
+    await page.waitForFunction(() => (window.__lab?.marks || 0) > 0);
+    await page.waitForTimeout(1500);
+    // keyboard only: search the cross-namespace app, Enter focuses it (shop + data workloads side by side)
+    await page.getByTestId("lab-canvas").focus();
+    await page.keyboard.press("/");
+    await page.keyboard.type("storefront");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "storefront" })).toBeVisible();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(SHOTS, `qa-apps-storefront-${theme}.png`) });
+    await page.close();
+  }
+});
+
 test("screenshots light + dark", async ({ page }) => {
   test.skip(!RECORD, "set LAB_RECORD=1 to write docs/ui/integrated-treemap-*.png");
   for (const theme of ["light", "dark"] as const) {

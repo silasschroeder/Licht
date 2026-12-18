@@ -28,5 +28,6 @@ test("a 403 on RBAC lists degrades to an empty view with a note, the rest of the
   await expect(page.getByTestId("no-permission-note")).toContainText("No permission");
   // Core data still loaded: Pods view works.
   await page.getByText("Pods", { exact: true }).first().click();
-  await expect(page.getByRole("button", { name: /View YAML for web-/ }).first()).toBeVisible();
+  // Any pod row: the list is virtualised and sorted, so a specific name may be off-screen at 10k pods.
+  await expect(page.getByRole("button", { name: /View YAML for / }).first()).toBeVisible();
 });

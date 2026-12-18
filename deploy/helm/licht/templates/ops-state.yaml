@@ -1,0 +1,54 @@
+{{- /*
+AI-ops state (settings, audit ring, rollback snapshots) persisted across
+restarts in ONE Secret in the release namespace. It is a Secret, not a
+ConfigMap: rollback snapshots are the unredacted pre-change spec and can hold
+plaintext env values. Helm pre-creates it empty (and keeps it on uninstall),
+so Licht only needs get/update on this one name: no create, no list, no
+cluster-wide verb. readOnly=true grants get only (state loads, never written).
+*/ -}}
+{{- if .Values.ops.persistence.enabled }}
+{{- $name := default (printf "%s-ops-state" (include "licht.fullname" .)) .Values.ops.persistence.secretName }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "licht.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ops-state
+  annotations:
+    # Licht writes the data; Helm must not wipe it on upgrade or uninstall.
+    helm.sh/resource-policy: keep
+type: Opaque
+{{- if .Values.rbac.create }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "licht.fullname" . }}-ops-state
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "licht.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ $name | quote }}]
+    verbs: {{ if .Values.readOnly }}[get]{{ else }}[get, update]{{ end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "licht.fullname" . }}-ops-state
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "licht.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "licht.fullname" . }}-ops-state
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "licht.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}
