@@ -154,6 +154,7 @@ func rs(name, dep string) *appsv1.ReplicaSet {
 func newTestOps(t *testing.T, provider string, objs ...runtime.Object) (*Ops, *memWriter) {
 	t.Helper()
 	c := fake.NewSimpleClientset(objs...)
+	allowSSAR(c)
 	w := &memWriter{c: c}
 	cfg := &config.Config{AIProvider: provider, AuditLog: filepath.Join(t.TempDir(), "audit.jsonl")}
 	return NewOps(c, cfg, w), w
@@ -598,7 +599,7 @@ func TestSettingsDefaultsAndValidation(t *testing.T) {
 	o, _ := newTestOps(t, "mock")
 	rec := httptest.NewRecorder()
 	o.handleGetSettings(rec, httptest.NewRequest("GET", "/", nil))
-	if strings.TrimSpace(rec.Body.String()) != `{"autoApplyNamespaces":[],"enabledActions":["patch"]}` {
+	if !strings.HasPrefix(rec.Body.String(), `{"autoApplyNamespaces":[],"enabledActions":["patch"],"verbCeiling":`) {
 		t.Errorf("defaults: %s", rec.Body)
 	}
 	put := func(body string) int {

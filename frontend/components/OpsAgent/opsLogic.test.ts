@@ -4,7 +4,9 @@ import {
   approveLabel,
   canApprove,
   diffStats,
+  groupPermissions,
   parseDiff,
+  settingsBody,
   toggleAction,
   toggleNamespace,
   validNamespace,
@@ -54,5 +56,30 @@ describe("opsLogic", () => {
     expect(toggleAction(["patch"], "patch")).toEqual([]);
     expect(validNamespace("faults-x")).toBe(true);
     expect(validNamespace("Bad_NS")).toBe(false);
+  });
+
+  it("groups effective permissions by action and strips view fields before save", () => {
+    const row = (action: "patch" | "restore", kind: string, effective: boolean) => ({
+      action,
+      verb: action === "restore" ? "update" : action,
+      kind,
+      enabled: true,
+      granted: true,
+      rbac: effective,
+      effective,
+      reason: effective ? undefined : "not permitted by RBAC",
+    });
+    const g = groupPermissions([row("restore", "deployment", true), row("patch", "deployment", false), row("patch", "daemonset", true)]);
+    expect(g.map((x) => [x.action, x.verb, x.rows.length])).toEqual([
+      ["patch", "patch", 2],
+      ["restore", "update", 1],
+    ]);
+    expect(groupPermissions(undefined)).toEqual([]);
+    const body = settingsBody({ autoApplyNamespaces: ["a"], enabledActions: ["patch"], permissions: [], verbCeiling: [] } as never);
+    expect(Object.keys(body).sort()).toEqual(["autoApplyNamespaces", "enabledActions"]);
+  });
+
+  it("an RBAC-denied proposal cannot be approved", () => {
+    expect(canApprove({ ...base, status: "blocked", rbacDenied: true })).toBe(false);
   });
 });

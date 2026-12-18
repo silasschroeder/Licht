@@ -57,6 +57,9 @@ rules:
   - apiGroups: ["storage.k8s.io"]
     resources: [storageclasses]
     verbs: [get, list, watch]
+  # The AI-ops agent gets no extra rule: it shares this ServiceAccount, so its
+  # verbs are ops.verbs intersected with rbac.verbs (OPS_VERBS, enforced by the
+  # server) and can never widen what rbac.verbs grants the rest of Licht.
   # RBAC browsing is strictly read-only, independent of rbac.verbs.
   - apiGroups: [""]
     resources: [serviceaccounts]

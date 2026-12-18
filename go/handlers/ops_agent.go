@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -49,6 +50,7 @@ type Proposal struct {
 	Status          string          `json:"status"`                // proposed | info | blocked | applying | applied | rejected | failed
 	CreatedAt       time.Time       `json:"createdAt"`
 	RollbackOf      string          `json:"rollbackOf,omitempty"`
+	RBACDenied      bool            `json:"rbacDenied,omitempty"` // blocked: the agent lacks the RBAC verb
 
 	restore   map[string]interface{} // rollback only: pre-change object (nil = delete what was created)
 	live      map[string]interface{} // live object at preview time (auto-apply bounds checks)
@@ -114,6 +116,8 @@ func (o *Ops) diagnose(ctx context.Context, incidentID string) (*Proposal, error
 		p.Status, p.ValidationError = "blocked", err.Error()
 	} else if o.alreadyApplied(p) {
 		p.Status, p.ValidationError = "blocked", "an identical fix was already applied for this incident and did not resolve it"
+	} else if why := o.rbacBlock(ctx, p); why != "" {
+		p.Status, p.ValidationError, p.RBACDenied = "blocked", why, true
 	} else {
 		o.preview(ctx, p)
 	}
@@ -485,6 +489,11 @@ func (o *Ops) apply(ctx context.Context, id, actor string) (*AuditEntry, error) 
 	if err := o.audit.writable(); err != nil {
 		return fail(http.StatusInternalServerError, fmt.Errorf("audit log not writable, refusing to apply: %v", err))
 	}
+	// RBAC can change after the proposal was built: re-check before writing.
+	// This is the one write path for human approval and auto-apply alike.
+	if why := o.rbacBlock(ctx, p); why != "" {
+		return fail(http.StatusForbidden, errors.New(why))
+	}
 	if p.Action != "restore" {
 		if err := o.validate(ctx, p, o.incident(p.IncidentID), o.getSettings()); err != nil {
 			return fail(http.StatusUnprocessableEntity, fmt.Errorf("re-validation failed: %v", err))
@@ -568,7 +577,11 @@ func (o *Ops) rollback(ctx context.Context, auditID string) (*Proposal, error) {
 	if err := validateProposal(p, nil, nil, o.getSettings()); err != nil {
 		return nil, errf(http.StatusUnprocessableEntity, "%v", err)
 	}
-	o.preview(ctx, p)
+	if why := o.rbacBlock(ctx, p); why != "" {
+		p.Status, p.ValidationError, p.RBACDenied = "blocked", why, true
+	} else {
+		o.preview(ctx, p)
+	}
 	o.store(p)
 	return p, nil
 }
