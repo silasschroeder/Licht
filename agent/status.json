@@ -4,8 +4,8 @@
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
-    "spentUsd": 24,
-    "updatedAt": "2026-12-18T13:08:58.497Z",
+    "spentUsd": 32,
+    "updatedAt": "2026-12-18T13:16:40.186Z",
     "pushOk": true,
     "notice": ""
   },
@@ -13,10 +13,10 @@
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 2: 4 agents active (ui-lab, parity-2, qa parity-1, ai-eval)",
+      "task": "Cycle 2: waiting on ai-eval, qa-security, qa-lab, parity-fix",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T13:05:46.905Z"
+      "lastActivity": "2026-12-18T13:15:42.191Z"
     },
     {
       "name": "builder-ai",
@@ -29,26 +29,26 @@
     {
       "name": "ui-researcher",
       "role": "ui-researcher",
-      "task": "B-009 delivered 51187fb (VERIFY PASS), awaiting QA",
+      "task": "B-017 integrate Treemap as default cluster view (agent/ui-integrate)",
       "branch": "agent/ui-lab",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:06:54.978Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:16:39.943Z"
     },
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "B-005,B-010..B-013 delivered on agent/parity-1 f0ab8e5 (VERIFY PASS), in QA",
+      "task": "parity-fix ce04141: B-010 full download, RBAC fail-soft, token nits (VERIFY PASS), in QA",
       "branch": "agent/parity-1",
       "status": "done",
-      "lastActivity": "2026-12-18T13:03:03.531Z"
+      "lastActivity": "2026-12-18T13:16:39.862Z"
     },
     {
       "name": "qa-perf",
       "role": "qa-perf",
-      "task": "QA agent/parity-1 (adversarial, read-only bypass, rollback on kind)",
+      "task": "QA parity-1: sign-off B-005/011/012/013, reject B-010 (c684a6c)",
       "branch": "agent/qa-baselines",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:03:03.605Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:10:37.329Z"
     },
     {
       "name": "builder-parity-2",
@@ -240,6 +240,11 @@
       "id": "Q-1",
       "text": "Default AI_PROVIDER when no AI_BASE_URL is set?",
       "default": "Keep OpenAI-compatible default; diagnosis falls back to built-in rules when no model is configured"
+    },
+    {
+      "id": "Q-2",
+      "text": "Make Treemap the default landing view?",
+      "default": "Yes, with a persistent switch to the classic view; classic stays until user feedback"
     }
   ],
   "activity": [
@@ -302,6 +307,16 @@
       "ts": "2026-12-18T13:08:58.497Z",
       "who": "orchestrator",
       "text": "builder-parity-2 done (ed2e799): CRDs + Helm releases, parity 25/36. Dispatched QA for ui-lab + parity-2 (flag: helm rbac.customResources apiGroups=* default)"
+    },
+    {
+      "ts": "2026-12-18T13:10:37.531Z",
+      "who": "orchestrator",
+      "text": "QA parity-1: 4 signed off (rollback verified on kind, no READ_ONLY bypass; fixed READ_ONLY=TRUE fail-open), B-010 rejected. Merge deferred: parity-1 lands via parity-2 + parity-fix."
+    },
+    {
+      "ts": "2026-12-18T13:16:40.186Z",
+      "who": "orchestrator",
+      "text": "parity-fix done (ce04141), re-QA added to qa-lab. Dispatched B-017 Treemap integration."
     }
   ]
 }
