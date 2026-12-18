@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T14:26:12.869Z",
+    "updatedAt": "2026-12-18T14:26:37.101Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -177,6 +177,14 @@
       "branch": "agent/qa-ai-ops-persist",
       "status": "running",
       "lastActivity": "2026-12-18T14:26:12.707Z"
+    },
+    {
+      "name": "builder-parity-apps",
+      "role": "builder-parity",
+      "task": "B-029 Apps grouping on agent/parity-apps",
+      "branch": "agent/parity-apps",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:26:37.101Z"
     }
   ],
   "verify": [

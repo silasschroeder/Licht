@@ -357,6 +357,16 @@
       "evidence": [],
       "notes": "feedback F-17976021317685d31",
       "goal": "ops"
+    },
+    {
+      "id": "B-029",
+      "title": "Parity gap #9: Apps grouping (app.kubernetes.io/part-of) across namespaces in the Cluster map",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-apps",
+      "evidence": [],
+      "notes": ""
     }
   ]
 }
