@@ -8,3 +8,6 @@
 - Running: builder-ai (agent/ai-ops), ui-researcher (agent/ui-lab), builder-parity (agent/parity-1), qa-perf (agent/qa-baselines). Worktrees under /Users/I588313/Documents/GitHub/Licht/.claude/worktrees/.
 - Next: QA-verify + merge each branch as it reports; then B-008 eval suite (licht-ai-faults skill), B-017 pick /lab winner, B-015/B-016 parity.
 - Traps: guard hook blocks any bash command text containing `--kubeconfig`, `KUBECONFIG=`, `--context $VAR`, or `git push` with flags other than -u (even inside heredocs) -> write files with the Write tool. kwok needs deploy/kwok/stages.yaml (no built-in stages). Pre-existing kind cluster `licht` is not ours: never touch. Agent tool worktrees: .claude/settings.json baseRef=head, briefs tell agents to check `git log -1`.
+
+## Cycle 2 (12:55Z)
+- Cycle-1 agents found dead with uncommitted work; checkpointed as `wip:` commits on agent/{ai-ops,ui-lab,parity-1,qa-baselines}, pushed, old worktrees removed, 4 agents re-dispatched.

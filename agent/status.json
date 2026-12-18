@@ -1,11 +1,11 @@
 {
   "run": {
-    "cycle": 1,
+    "cycle": 2,
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
-    "spentUsd": 6,
-    "updatedAt": "2026-12-18T12:41:58.120Z",
+    "spentUsd": 16,
+    "updatedAt": "2026-12-18T12:55:39.270Z",
     "pushOk": true,
     "notice": ""
   },
@@ -13,42 +13,42 @@
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Foundation merged; docs (CLAUDE.md, README)",
+      "task": "Cycle 2: resumed cycle-1 work",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T12:41:58.120Z"
+      "lastActivity": "2026-12-18T12:55:39.105Z"
     },
     {
       "name": "builder-ai",
       "role": "builder-ai",
-      "task": "B-006/B-007 AI-ops watcher + safety layer",
+      "task": "B-006/B-007 finish AI-ops + safety + Ops panel",
       "branch": "agent/ai-ops",
       "status": "running",
-      "lastActivity": "2026-12-18T12:41:58.120Z"
+      "lastActivity": "2026-12-18T12:55:38.781Z"
     },
     {
       "name": "ui-researcher",
       "role": "ui-researcher",
-      "task": "B-009 three /lab prototypes + /api/topology",
+      "task": "B-009 finish /lab prototypes, rubric, winner",
       "branch": "agent/ui-lab",
       "status": "running",
-      "lastActivity": "2026-12-18T12:41:58.120Z"
+      "lastActivity": "2026-12-18T12:55:38.862Z"
     },
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "B-005 split page.tsx, B-010..B-013 parity gaps",
+      "task": "B-013 read-only mode; QA B-010..B-012",
       "branch": "agent/parity-1",
       "status": "running",
-      "lastActivity": "2026-12-18T12:41:58.120Z"
+      "lastActivity": "2026-12-18T12:55:38.944Z"
     },
     {
       "name": "qa-perf",
       "role": "qa-perf",
-      "task": "Frontend perf baselines, dashboard QA, tooling review",
+      "task": "B-014 perf baselines + dashboard QA",
       "branch": "agent/qa-baselines",
       "status": "running",
-      "lastActivity": "2026-12-18T12:41:58.120Z"
+      "lastActivity": "2026-12-18T12:55:39.027Z"
     }
   ],
   "verify": [
@@ -160,6 +160,11 @@
       "ts": "2026-12-18T12:41:58.120Z",
       "who": "orchestrator",
       "text": "Dispatched builder-ai, ui-researcher(lab), builder-parity, qa-perf"
+    },
+    {
+      "ts": "2026-12-18T12:55:39.270Z",
+      "who": "orchestrator",
+      "text": "Cycle 2: cycle-1 agents had died with uncommitted work; checkpointed as wip commits, pushed, re-dispatched 4 agents on the same branches"
     }
   ]
 }

@@ -133,7 +133,7 @@
       "id": "B-013",
       "title": "Read-only mode + /api/capabilities",
       "goal": "G1",
-      "status": "todo",
+      "status": "doing",
       "owner": "builder-parity",
       "branch": "agent/parity-1",
       "evidence": [],
