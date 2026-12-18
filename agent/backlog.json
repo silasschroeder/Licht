@@ -159,8 +159,8 @@
       "title": "CRD browsing (discovery + dynamic list)",
       "goal": "G1",
       "status": "doing",
-      "owner": "",
-      "branch": "",
+      "owner": "builder-parity-2",
+      "branch": "agent/parity-2",
       "evidence": [],
       "notes": "value 5 / effort L"
     },
@@ -169,8 +169,8 @@
       "title": "Helm releases view (read-only)",
       "goal": "G1",
       "status": "doing",
-      "owner": "",
-      "branch": "",
+      "owner": "builder-parity-2",
+      "branch": "agent/parity-2",
       "evidence": [],
       "notes": ""
     },
