@@ -20,6 +20,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/informers"
@@ -224,10 +225,8 @@ var missingCMRe = regexp.MustCompile(`configmap "([a-z0-9.-]+)" not found`)
 func detectIncidents(pods []*corev1.Pod, rss []*appsv1.ReplicaSet, deps []*appsv1.Deployment) map[string]*Incident {
 	rsOwner := map[string]string{} // ns/rs -> deployment
 	for _, rs := range rss {
-		for _, ref := range rs.OwnerReferences {
-			if ref.Kind == "Deployment" {
-				rsOwner[rs.Namespace+"/"+rs.Name] = ref.Name
-			}
+		if ref := metav1.GetControllerOf(rs); ref != nil && ref.Kind == "Deployment" {
+			rsOwner[rs.Namespace+"/"+rs.Name] = ref.Name
 		}
 	}
 	out := map[string]*Incident{}

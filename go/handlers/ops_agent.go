@@ -815,10 +815,11 @@ func (o *Ops) previousImage(ctx context.Context, ns, deploy, container string) s
 	cur, _ := strconv.Atoi(dep.Annotations["deployment.kubernetes.io/revision"])
 	best, img := -1, ""
 	for _, rs := range list.Items {
-		owned := false
-		for _, ref := range rs.OwnerReferences {
-			owned = owned || (ref.Kind == "Deployment" && ref.Name == deploy)
-		}
+		// Only the Deployment's own controller-owned ReplicaSets count: an RS
+		// anyone can create with a forged (non-controller) ownerRef must not
+		// supply the image the agent rolls the Deployment "back" to.
+		ref := metav1.GetControllerOf(&rs)
+		owned := ref != nil && ref.Kind == "Deployment" && ref.Name == deploy && ref.UID == dep.UID
 		rev, _ := strconv.Atoi(rs.Annotations["deployment.kubernetes.io/revision"])
 		if !owned || rev >= cur || rev <= best {
 			continue

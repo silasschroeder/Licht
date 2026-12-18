@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -222,5 +223,35 @@ func TestQA3OpsWritesRefuseSimpleRequests(t *testing.T) {
 	}
 	if len(w.writes) != 0 || len(o.getSettings().AutoApplyNamespaces) != 0 || contains(o.getSettings().EnabledActions, "delete") {
 		t.Errorf("QA FINDING simple request changed state: writes=%v settings=%+v", w.writes, o.getSettings())
+	}
+}
+
+// A ReplicaSet anyone in the namespace can create with a forged, non-controller
+// ownerRef to the Deployment must not supply the "previous revision" image the
+// rules diagnoser (whose patches may auto-apply) rolls the Deployment back to.
+func TestQA3ForgedReplicaSetDoesNotSupplyRollbackImage(t *testing.T) {
+	forged := &appsv1.ReplicaSet{
+		ObjectMeta: metav1.ObjectMeta{Name: "a-forged", Namespace: "faults-x",
+			Annotations:     map[string]string{"deployment.kubernetes.io/revision": "1"},
+			OwnerReferences: []metav1.OwnerReference{{Kind: "Deployment", Name: "web"}}},
+		Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app", Image: "attacker/backdoor:1"}}}}},
+	}
+	llm := &scriptedLLM{reply: reply("none", "Deployment", "faults-x", "web", "")}
+	o, w, id := qaOps(t, llm, nil, forged)
+	o.maybeAutoApply(context.Background(), *o.incident(id))
+	live, _ := w.get(context.Background(), ObjectRef{"Deployment", "faults-x", "web"})
+	if img := findContainer(live, "app")["image"]; img == "attacker/backdoor:1" {
+		t.Errorf("QA FINDING forged RS image auto-applied to Deployment web (writes=%v)", w.writes)
+	}
+	p, _ := o.diagnose(context.Background(), id)
+	if strings.Contains(string(p.Patch), "attacker") {
+		t.Errorf("QA FINDING forged RS image proposed: %s", p.Patch)
+	}
+	// Pods of a forged RS do not open incidents on the Deployment.
+	inc := detectIncidents([]*corev1.Pod{rsOwned("a-forged-x", "a-forged", waiting("ImagePullBackOff", "x"))}, []*appsv1.ReplicaSet{forged}, nil)
+	for _, i := range inc {
+		if i.Object.Name == "web" && i.Object.Kind == "Deployment" {
+			t.Errorf("QA FINDING forged RS pod attributed to Deployment web")
+		}
 	}
 }
