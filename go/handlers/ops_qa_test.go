@@ -71,6 +71,7 @@ func qaOps(t *testing.T, llm *scriptedLLM, dep *appsv1.Deployment, extra ...runt
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "other"}},
 	}, extra...)
 	c := fake.NewSimpleClientset(objs...)
+	allowSSAR(c)
 	w := &memWriter{c: c}
 	srv := llm.server(t)
 	cfg := &config.Config{AIEnabled: true, AIBaseURL: srv.URL, AIModel: "m", AuditLog: filepath.Join(t.TempDir(), "audit.jsonl")}

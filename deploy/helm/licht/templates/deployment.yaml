@@ -29,6 +29,9 @@ spec:
               value: {{ .Values.logLevel | quote }}
             - name: AUDIT_LOG
               value: {{ printf "%s/licht-audit.jsonl" .Values.auditLog.mountPath | quote }}
+            # AI-ops agent write-verb ceiling (none in read-only mode).
+            - name: OPS_VERBS
+              value: {{ join "," (include "licht.opsVerbs" . | fromJsonArray) | quote }}
             {{- if .Values.readOnly }}
             - name: READ_ONLY
               value: "true"

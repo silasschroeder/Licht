@@ -7,28 +7,26 @@ import { racksLayout, treemapLayout } from "@/lib/lab/layouts";
 import type { Entity } from "@/lib/lab/graph";
 import { useClusterGraph } from "@/hooks/useClusterGraph";
 import type { Namespace, Node, ResourceData } from "@/types/kubernetes";
-import { OverviewSwitch } from "./OverviewSwitch";
-import type { OverviewMode } from "./useOverviewMode";
 import s from "./ClusterMap.module.css";
 
 const DRAWER_KIND: Record<string, string> = { node: "Node", ns: "Namespace", PVC: "PersistentVolumeClaim", PV: "PersistentVolume" };
 const GROUPS = { workloads: { layout: treemapLayout, legend: ["ns", "Deployment", "StatefulSet", "DaemonSet", "Job", "Pod", "Service", "PVC"] }, nodes: { layout: racksLayout, legend: ["node", "Pod"] } };
 type Group = keyof typeof GROUPS;
 const GROUP_KEY = "licht-map-group";
+// B-017 stored the removed Map/Classic switch here; drop the stale key.
+const STALE_OVERVIEW_KEY = "licht-overview";
 
 interface Props {
   resourceData: ResourceData;
   nodes: Node[];
   namespaces: Namespace[];
-  mode: OverviewMode;
-  onModeChange: (m: OverviewMode) => void;
   onOpenDrawer: (kind: string, namespace: string | null, name: string) => void;
 }
 
-export function ClusterMap({ resourceData, nodes, namespaces, mode, onModeChange, onOpenDrawer }: Props) {
+export function ClusterMap({ resourceData, nodes, namespaces, onOpenDrawer }: Props) {
   const graph = useClusterGraph(resourceData, nodes, namespaces);
   const [group, setGroupState] = useState<Group>("workloads");
-  useEffect(() => { if (localStorage.getItem(GROUP_KEY) === "nodes") setGroupState("nodes"); }, []);
+  useEffect(() => { localStorage.removeItem(STALE_OVERVIEW_KEY); if (localStorage.getItem(GROUP_KEY) === "nodes") setGroupState("nodes"); }, []);
   const setGroup = (g: Group) => { setGroupState(g); localStorage.setItem(GROUP_KEY, g); };
 
   const onOpen = useCallback((e: Entity) => {
@@ -40,7 +38,6 @@ export function ClusterMap({ resourceData, nodes, namespaces, mode, onModeChange
   const toolbar = (
     <div className={s.toolbar}>
       <h1 className={s.title}>Cluster</h1>
-      <OverviewSwitch mode={mode} onChange={onModeChange} />
       <span className={s.groupLabel} id="map-group-label">Group by</span>
       <div className={s.segment} role="radiogroup" aria-labelledby="map-group-label" data-testid="map-group">
         {(Object.keys(GROUPS) as Group[]).map((g) => (

@@ -24,7 +24,7 @@
     "type": "comment",
     "text": "Git guarding is spamming me with mails regarding secrets in the repository. What secrets are these? Is it bad that they are now in a public repo?",
     "status": "ack",
-    "reply": "Checked every agent/* branch: no real credentials (no kubeconfig keys, private keys, API keys or tokens). The alerts are deliberate FAKE test fixtures for the secret-redaction tests in commit 5d47959 (e.g. AKIAIOSFODNN7EXAMPLE = AWS documentation example key, hunter2/rootpw5 placeholders). Harmless in a public repo. B-028 will build such fixtures at runtime and add a .gitguardian.yaml ignore so the mails stop."
+    "reply": "Checked every agent/* branch: no real credentials (no kubeconfig keys, private keys, API keys or tokens). The alerts are deliberate FAKE test fixtures for the secret-redaction tests in commit 5d47959 (e.g. AKIAIOSFODNN7EXAMPLE = AWS documentation example key, hunter2/rootpw5 placeholders). Harmless in a public repo. B-028 will build such fixtures at runtime and add a .gitguardian.yaml ignore so the mails stop. Update: GitGuardian GitHub app does not read .gitguardian.yaml; to silence mails for history already pushed, add exclusion globs go/**/*_test.go and frontend/**/*.test.ts in the GitGuardian workspace (Secrets detection > Exclusion rules). See Q-5."
   },
   {
     "id": "F-1797602291909dc7a",
@@ -59,8 +59,8 @@
     "target": "question:Q-2",
     "type": "comment",
     "text": "keep only treemap, classic view can be discarded",
-    "status": "ack",
-    "reply": "Ack: B-026 removes the classic view after B-017 merges; treemap becomes the only cluster view."
+    "status": "done",
+    "reply": "Ack: B-026 removes the classic view after B-017 merges; treemap becomes the only cluster view. Shipped: classic view removed (B-026, merged)."
   },
   {
     "id": "F-17976023997066655",
@@ -97,5 +97,23 @@
     "text": "Thank you for confirming",
     "status": "ack",
     "reply": "Orchestrator error: this entry was accidentally reverted by a git checkout at ~14:10Z and re-added from memory; original id/ts/target lost. Sorry. Noted as a trap so it cannot recur."
+  },
+  {
+    "id": "F-1797603837141c427",
+    "ts": "2026-12-18T14:23:57.141Z",
+    "target": "question:Q-5",
+    "type": "approve",
+    "text": "approve",
+    "status": "done",
+    "reply": "Approved; question closed."
+  },
+  {
+    "id": "F-17976038569256aa3",
+    "ts": "2026-12-18T14:24:16.925Z",
+    "target": "question:Q2",
+    "type": "approve",
+    "text": "approve",
+    "status": "done",
+    "reply": "Approved; question closed."
   }
 ]

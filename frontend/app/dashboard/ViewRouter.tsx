@@ -3,9 +3,7 @@
 import ResourceTable from "../../components/ResourceTable";
 import { NamespaceCanvas } from "../../components/NamespaceCanvas";
 import { ResourceExplorer } from "../../components/ResourceExplorer";
-import { Home } from "../../components/Home";
-import { ClusterMap, OverviewSwitch, useOverviewMode } from "../../components/ClusterMap";
-import mapStyles from "../../components/ClusterMap/ClusterMap.module.css";
+import { ClusterMap } from "../../components/ClusterMap";
 import { HealthView } from "../../components/HealthView";
 import { OpsAgent } from "../../components/OpsAgent";
 import type { ResourceType } from "@/types/kubernetes";
@@ -67,7 +65,6 @@ export function ViewRouter({ s }: { s: DashboardState }) {
   const { activeView, resourceData, nodes, namespaces } = s;
   const activeCrd = crdForView(activeView, s.crds);
   const isResourceKind = RESOURCE_KINDS.includes(activeView as ResourceType);
-  const [overview, setOverview] = useOverviewMode();
 
   return (
     <>
@@ -77,37 +74,12 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         </div>
       )}
 
-      {activeView === "home" && overview === "map" && (
+      {activeView === "home" && (
         <ClusterMap
           resourceData={resourceData}
           nodes={nodes || []}
           namespaces={namespaces || []}
-          mode={overview}
-          onModeChange={setOverview}
           onOpenDrawer={s.openDrawer}
-        />
-      )}
-
-      {activeView === "home" && overview === "classic" && (
-        <div className={mapStyles.classicBar}>
-          <OverviewSwitch mode={overview} onChange={setOverview} />
-        </div>
-      )}
-      {activeView === "home" && overview === "classic" && (
-        <Home
-          resourceData={resourceData}
-          nodes={nodes || []}
-          namespaces={namespaces || []}
-          counts={s.counts}
-          connectionState={s.connectionState}
-          lastUpdated={s.lastUpdated}
-          recent={s.recent}
-          now={s.now}
-          onViewSelect={s.setActiveView}
-          onNamespaceSelect={s.setSelectedNamespace}
-          onPodSelect={s.handlePodSelect}
-          formatAge={s.formatAge}
-          onExplainProblem={(context, seed) => s.openAI(context, seed)}
         />
       )}
 

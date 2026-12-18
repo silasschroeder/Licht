@@ -1,22 +1,22 @@
 {
   "run": {
-    "cycle": 3,
+    "cycle": 4,
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
-    "spentUsd": 51,
-    "updatedAt": "2026-12-18T14:15:36.605Z",
+    "spentUsd": 154,
+    "updatedAt": "2026-12-18T14:37:52.179Z",
     "pushOk": true,
-    "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
+    "notice": "Cycle 4 started 14:36Z: previous cycle's agents ended with it; WIP checkpointed and pushed, 4 agents re-dispatched."
   },
   "agents": [
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 3: dispatching QA x3 + B-019 builder",
+      "task": "Cycle 4: re-dispatch QA x3 (B-018, B-027/028, B-029) + B-030 lint builder",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T13:53:43.642Z"
+      "lastActivity": "2026-12-18T14:37:51.790Z"
     },
     {
       "name": "builder-ai",
@@ -133,34 +133,90 @@
     {
       "name": "qa-rbac",
       "role": "qa-perf",
-      "task": "QA B-019 on agent/qa-ai-ops-rbac",
+      "task": "B-019 SIGN-OFF 4f096ea",
       "branch": "agent/qa-ai-ops-rbac",
-      "status": "running",
-      "lastActivity": "2026-12-18T14:10:42.290Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T14:23:33.071Z"
     },
     {
       "name": "builder-ui",
       "role": "ui-researcher",
-      "task": "B-026 treemap-only on agent/ui-treemap-only",
+      "task": "B-026 18205eb merged (-647 lines, -53 KB JS)",
       "branch": "agent/ui-treemap-only",
-      "status": "running",
-      "lastActivity": "2026-12-18T14:10:42.380Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T14:23:32.997Z"
     },
     {
       "name": "builder-hardening",
       "role": "builder-parity",
-      "task": "B-027/B-028 security-review clean (e71b360); running verify + push",
+      "task": "B-027/B-028 e71b360 VERIFY PASS, to QA",
       "branch": "agent/hardening",
-      "status": "running",
-      "lastActivity": "2026-12-18T14:15:36.524Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T14:18:42.372Z"
     },
     {
       "name": "builder-ai-persist",
       "role": "builder-ai",
-      "task": "B-018 ops state persistence on agent/ai-ops-persist",
+      "task": "B-018 d8fe046 VERIFY PASS, eval 8/8, to QA",
       "branch": "agent/ai-ops-persist",
+      "status": "done",
+      "lastActivity": "2026-12-18T14:23:33.148Z"
+    },
+    {
+      "name": "qa-hardening",
+      "role": "qa-perf",
+      "task": "QA B-027/B-028 on agent/qa-hardening",
+      "branch": "agent/qa-hardening",
       "status": "running",
-      "lastActivity": "2026-12-18T14:12:21.631Z"
+      "lastActivity": "2026-12-18T14:18:42.459Z"
+    },
+    {
+      "name": "qa-persist",
+      "role": "qa-perf",
+      "task": "QA B-018 on agent/qa-ai-ops-persist",
+      "branch": "agent/qa-ai-ops-persist",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:26:12.707Z"
+    },
+    {
+      "name": "builder-parity-apps",
+      "role": "builder-parity",
+      "task": "B-029 Apps grouping on agent/parity-apps",
+      "branch": "agent/parity-apps",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:26:37.101Z"
+    },
+    {
+      "name": "qa-persist-4",
+      "role": "qa-persist-4",
+      "task": "B-018 QA finish (agent/qa-ai-ops-persist)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:37:51.867Z"
+    },
+    {
+      "name": "qa-hardening-4",
+      "role": "qa-hardening-4",
+      "task": "B-027/B-028 QA finish (agent/qa-hardening)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:37:51.945Z"
+    },
+    {
+      "name": "qa-apps-4",
+      "role": "qa-apps-4",
+      "task": "B-029 QA (agent/parity-apps)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:37:52.025Z"
+    },
+    {
+      "name": "builder-lint-4",
+      "role": "builder-lint-4",
+      "task": "B-030 cluster lint (agent/parity-lint)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:37:52.103Z"
     }
   ],
   "verify": [
@@ -428,6 +484,122 @@
           "detail": "0s"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T14:23:25.162Z",
+      "commit": "9278e78",
+      "branch": "agent/integration",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "4s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "11s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "105s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "4s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "0s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "PASS",
+          "detail": "0s"
+        }
+      ]
+    },
+    {
+      "ts": "2026-12-18T14:26:02.179Z",
+      "commit": "595e1b8",
+      "branch": "agent/integration",
+      "result": "FAIL",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "10s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "8s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "100s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "5s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "FAIL",
+          "detail": "0s  (verify modified:  M agent/feedback.json)"
+        }
+      ]
     }
   ],
   "perf": [
@@ -487,13 +659,7 @@
       ]
     }
   ],
-  "openQuestions": [
-    {
-      "id": "Q2",
-      "text": "Parity matrix: WebSearch was unavailable, many cells are ? (unverified from official pages fetched). Treat 57% as conservative.",
-      "default": "accept; revisit if time permits"
-    }
-  ],
+  "openQuestions": [],
   "activity": [
     {
       "ts": "2026-12-18T12:32:00Z",
@@ -649,6 +815,21 @@
       "ts": "2026-12-18T14:15:36.605Z",
       "who": "orchestrator",
       "text": "builder-hardening: security review of CSRF middleware, exec Origin check, eviction gating: no findings"
+    },
+    {
+      "ts": "2026-12-18T14:23:33.374Z",
+      "who": "orchestrator",
+      "text": "B-026 merged, VERIFY PASS. B-019 signed off. B-018 to QA."
+    },
+    {
+      "ts": "2026-12-18T14:26:12.869Z",
+      "who": "orchestrator",
+      "text": "B-019 merged; verify all code checks PASS (tree-clean only flagged live user feedback)"
+    },
+    {
+      "ts": "2026-12-18T14:37:52.179Z",
+      "who": "orchestrator",
+      "text": "Cycle 4: dispatched qa-persist-4, qa-hardening-4, qa-apps-4, builder-lint-4"
     }
   ]
 }

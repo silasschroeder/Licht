@@ -6,4 +6,3 @@
 .seg:hover { color: var(--text-primary); }
 .seg:focus-visible, .segOn:focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: 2px; }
 .groupLabel { font-size: var(--text-xs); color: var(--text-tertiary); }
-.classicBar { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }

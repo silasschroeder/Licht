@@ -55,6 +55,27 @@ resources:
 
 logLevel: info
 
+# AI-ops agent (incident watcher that proposes fixes). Its writes are capped by
+# three things, all of which must allow a verb: the ops settings in the UI
+# (enabled actions, auto-apply namespaces), ops.verbs below, and what this
+# ServiceAccount can really do (checked with a SelfSubjectAccessReview before
+# every proposal and again before every write; denied = "not permitted by
+# RBAC", cannot be approved or auto-applied).
+ops:
+  # Write verbs the agent may use on the kinds it manages (deployments,
+  # statefulsets, daemonsets, pods, configmaps). Licht sets OPS_VERBS to this
+  # list INTERSECTED with rbac.verbs and the server refuses any other verb.
+  # It never adds RBAC: the agent shares Licht's ServiceAccount, so a read-only
+  # rbac.verbs ([get, list, watch]) leaves the agent no writes at all.
+  # Allowed: patch, create, update, delete.
+  #   patch  - fix a Deployment/StatefulSet/DaemonSet (image, resources, probes)
+  #   update - roll back an agent change to its audited pre-change state
+  #   create - create a ConfigMap an incident reports missing
+  #   delete - delete a pod of an incident (and roll back a create)
+  # Default is minimal: patch + rollback. [] disables all agent writes.
+  # readOnly=true drops all of them regardless of this list.
+  verbs: [patch, update]
+
 # AI-ops audit log (JSONL of every agent/user write). The root filesystem is
 # read-only, so it is written to an emptyDir mounted here. EPHEMERAL: the log
 # is lost when the pod is deleted or rescheduled. Ship container stdout or

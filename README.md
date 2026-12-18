@@ -14,7 +14,8 @@ Licht ("light" in German) is a lightweight Kubernetes dashboard that provides re
 ### Key Features
 
 - **Real-time Updates**: Live resource monitoring via Server-Sent Events (SSE)
-- **Namespace Visualization**: Interactive namespace cards with pod status squares
+- **Cluster Map**: The Home view is a single treemap of the whole cluster (namespace > workload > pod, or pods grouped by node), with problems pinned first, `/` search, and an impact path in the side panel. Enter or click opens the resource drawer
+- **Namespace Visualization**: Interactive namespace cards with pod status squares (Namespaces view)
 - **Resource Topology**: Force-directed graph showing relationships between Pods, Deployments, and Services
 - **Multiple View Modes**: Switch between Grid, Table, and Topology views
 - **Quick Search**: Cmd+K spotlight search across all resources
@@ -127,6 +128,7 @@ licht/
 │   ├── app/                # Next.js app router
 │   │   └── page.tsx        # Main dashboard
 │   ├── components/         # React components
+│   │   ├── ClusterMap/         # Home: the cluster treemap
 │   │   ├── NamespaceCanvas/    # Namespace visualization
 │   │   ├── ResourceExplorer/   # Grid/Table/Topology views
 │   │   ├── ResourceDrawer/     # Detail slide-in panel
@@ -164,12 +166,35 @@ licht/
 | `API_PORT` | Port the server listens on | `8080` |
 | `LOG_LEVEL` | Log verbosity | `info` |
 | `FRONTEND_DIR` | Directory of the built static frontend | `./static` |
+| `OPS_VERBS` | Write verbs the AI-ops agent may use (`patch,create,update,delete` subset) | unset = no extra cap |
 
 In-cluster authentication (the ServiceAccount token and cluster CA) is mounted by
 Kubernetes automatically. There is nothing to configure for it.
 
 Helm values (image, replicas, Service type, Ingress, resources, RBAC) are in
 `deploy/helm/licht/values.yaml`.
+
+### AI-ops agent permissions
+
+The AI-ops agent (incident watcher that proposes fixes) may only use a write verb when
+all three caps allow it:
+
+1. **Ops settings** in the UI (enabled actions, auto-apply namespaces).
+2. **`ops.verbs`** in the Helm values (env `OPS_VERBS`, comma-separated), intersected
+   with `rbac.verbs`. The server refuses any other verb on the agent's kinds
+   (deployments, statefulsets, daemonsets, pods, configmaps). It never adds RBAC: the
+   agent shares Licht's ServiceAccount, so a read-only `rbac.verbs` leaves it no writes. Default
+   `[patch, update]`: patch fixes workloads, update rolls an agent change back. Add
+   `create` (missing ConfigMaps) or `delete` (pods) only if you want them; `[]`
+   disables agent writes. Unset locally means no extra cap.
+3. **Real RBAC.** Before a proposal is shown and again before every write (approval
+   and auto-apply alike), Licht asks the API server with a SelfSubjectAccessReview for
+   the exact verb, resource and namespace (cached for 30 s). A denied action is shown as
+   "not permitted by RBAC" and cannot be approved or auto-applied. A failed review
+   counts as denied.
+
+`readOnly: true` drops all agent writes. `GET /api/ops/settings` returns the effective
+permissions (`verbCeiling`, `permissions[]`), and the Ops settings tab shows them.
 
 
 ## Development

@@ -30,3 +30,4 @@
 - 13:57Z Cycle 3: API limit cleared (F-17976019402268388 ack). Dispatched qa-security-3, qa-ui-3, qa-parity3-3, builder-ai-rbac (B-019/B-018).
 - TRAP (14:10Z): never `git checkout -- agent/feedback.json`; the dashboard writes user feedback there live. One entry was lost and re-added by hand.
 - 14:12Z Merged into integration: agent/qa-parity-3 (B-021), agent/qa-ui-integrate (B-017, B-025), agent/qa-ai-ops-3 (B-006/007/008, mock eval 8/8, 5 extra security fixes). Fixed flaky drain e2e (picks populated kwok node). Dispatched qa-rbac (B-019), builder-ui (B-026), builder-hardening (B-027/B-028).
+- 14:30Z Merged B-026 (treemap only) and B-019 (SSAR verb cap) — VERIFY PASS. B-027/B-028 and B-018 in QA. Trap: Docker Desktop restarted once (~14:15Z); kind recovered with data.
