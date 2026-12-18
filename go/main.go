@@ -73,8 +73,11 @@ func main() {
 	r := mux.NewRouter()
 	r.Use(recovery)
 	r.Use(logging)
+	r.Use(handlers.ReadOnlyGuard(appCfg.ReadOnly))
 
 	api := r.PathPrefix("/api").Subrouter()
+
+	api.Handle("/capabilities", handlers.Capabilities(appCfg.ReadOnly)).Methods("GET")
 
 	api.Handle("/pods", handlers.MakeResourceHandler(client, handlers.FetchPods)).Methods("GET")
 	api.Handle("/nodes", handlers.MakeResourceHandler(client, handlers.FetchNodes)).Methods("GET")
