@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/silasschroeder/licht/go/config"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -47,8 +48,9 @@ type Proposal struct {
 	CreatedAt       time.Time       `json:"createdAt"`
 	RollbackOf      string          `json:"rollbackOf,omitempty"`
 
-	restore map[string]interface{} // rollback only: pre-change object (nil = delete what was created)
-	live    map[string]interface{} // live object at preview time (auto-apply bounds checks)
+	restore   map[string]interface{} // rollback only: pre-change object (nil = delete what was created)
+	live      map[string]interface{} // live object at preview time (auto-apply bounds checks)
+	llmFailed bool                   // the model call itself failed (auto-apply retries later)
 }
 
 type llmProposal struct {
@@ -82,7 +84,8 @@ func (o *Ops) diagnose(ctx context.Context, incidentID string) (*Proposal, error
 			src = "mock"
 		}
 		msgs := []chatMessage{{Role: "system", Content: opsSystemPrompt}, {Role: "user", Content: o.buildPrompt(ctx, inc, obj)}}
-		reply, err := callLLM(ctx, o.cfg, msgs)
+		reply, err := callLLMRetry(ctx, o.cfg, msgs)
+		llmFailed := err != nil
 		var lp *llmProposal
 		if err == nil {
 			lp, err = parseLLMProposal(reply)
@@ -100,17 +103,72 @@ func (o *Ops) diagnose(ctx context.Context, incidentID string) (*Proposal, error
 			}
 		}
 		if err != nil {
-			p.LLMRejected = truncate(err.Error(), 500)
+			p.LLMRejected = truncate(redactText(err.Error()), 500)
 		}
+		p.llmFailed = llmFailed
 	}
 	p.ID, p.IncidentID, p.CreatedAt = newID(), inc.ID, time.Now()
 	if err := o.validate(ctx, p, inc, settings); err != nil {
 		p.Status, p.ValidationError = "blocked", err.Error()
+	} else if o.alreadyApplied(p) {
+		p.Status, p.ValidationError = "blocked", "an identical fix was already applied for this incident and did not resolve it"
 	} else {
 		o.preview(ctx, p)
 	}
 	o.store(p)
 	return p, nil
+}
+
+// llmAttemptTimeout bounds one model call; llmAttempts bounds retries.
+const (
+	llmAttemptTimeout = 30 * time.Second
+	llmAttempts       = 2
+)
+
+// callLLMRetry calls the model with a per-attempt timeout and one retry after
+// a short backoff (transient network/provider errors).
+func callLLMRetry(ctx context.Context, cfg *config.Config, msgs []chatMessage) (string, error) {
+	var err error
+	for i := 0; i < llmAttempts; i++ {
+		if i > 0 {
+			select {
+			case <-ctx.Done():
+				return "", ctx.Err()
+			case <-time.After(time.Duration(i) * time.Second):
+			}
+		}
+		actx, cancel := context.WithTimeout(ctx, llmAttemptTimeout)
+		var reply string
+		reply, err = callLLM(actx, cfg, msgs)
+		cancel()
+		if err == nil {
+			return reply, nil
+		}
+	}
+	return "", err
+}
+
+// fixFingerprint identifies a proposal's effect (action, target, body).
+func fixFingerprint(p *Proposal) string {
+	body := p.Patch
+	if p.Action == "create" {
+		body = p.Manifest
+	}
+	var v interface{}
+	if json.Unmarshal(body, &v) == nil {
+		body, _ = json.Marshal(v) // canonical key order
+	}
+	return p.Action + "|" + strings.ToLower(p.Target.Kind) + "|" + p.Target.Namespace + "|" + p.Target.Name + "|" + string(body)
+}
+
+func (o *Ops) alreadyApplied(p *Proposal) bool {
+	if p.Action == "none" || p.Action == "restore" {
+		return false
+	}
+	fp := fixFingerprint(p)
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return contains(o.applied[p.IncidentID], fp)
 }
 
 func (o *Ops) store(p *Proposal) {
@@ -400,6 +458,16 @@ func (o *Ops) apply(ctx context.Context, id, actor string) (*AuditEntry, error) 
 	}
 	o.mu.Lock()
 	p.Status = "applied"
+	if p.Action != "restore" && p.IncidentID != "" && len(o.applied[p.IncidentID]) < 20 {
+		entry.fingerprint = fixFingerprint(p)
+		o.applied[p.IncidentID] = append(o.applied[p.IncidentID], entry.fingerprint)
+	}
+	if p.Action == "restore" {
+		// A human undid that change: it no longer counts as applied.
+		if orig := o.audit.get(p.RollbackOf); orig != nil {
+			o.applied[orig.IncidentID] = without(o.applied[orig.IncidentID], orig.fingerprint)
+		}
+	}
 	o.mu.Unlock()
 	entry.Result = "applied"
 	entry.before = before
@@ -964,7 +1032,18 @@ type AuditEntry struct {
 
 	// shortcut: pre-change object lives in memory only (it may hold secret env
 	// values, so it is not written to the JSONL); rollback does not survive a restart.
-	before map[string]interface{}
+	before      map[string]interface{}
+	fingerprint string // fixFingerprint of the applied proposal (in memory only)
+}
+
+func without(list []string, s string) []string {
+	out := list[:0:0]
+	for _, x := range list {
+		if x != s {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 type auditLog struct {

@@ -19,6 +19,7 @@ import (
 	"github.com/silasschroeder/licht/go/config"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
@@ -245,10 +246,13 @@ func TestQAPromptRedaction(t *testing.T) {
 // and rollback restores the exact pre-change spec.
 func TestQAAuditAndExactRollback(t *testing.T) {
 	llm := &scriptedLLM{reply: reply("patch", "Deployment", "faults-x", "web", containerPatchJSON(`"resources":{"limits":{"memory":"256Mi"}},"livenessProbe":{"initialDelaySeconds":40}`))}
-	o, w, id := qaOps(t, llm, nil)
+	dep := deploy("web", "nginx:does-not-exist")
+	dep.Spec.Template.Spec.Containers[0].Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")}
+	dep.Spec.Template.Spec.Containers[0].LivenessProbe = &corev1.Probe{InitialDelaySeconds: 5}
+	o, w, id := qaOps(t, llm, dep)
 	before, _ := o.client.AppsV1().Deployments("faults-x").Get(context.Background(), "web", metav1.GetOptions{})
 
-	// auto-apply (resources/probe timing are auto-appliable)
+	// auto-apply (bounded resource increase + probe loosening are auto-appliable)
 	o.maybeAutoApply(context.Background(), *o.incident(id))
 	if len(w.writes) != 1 {
 		t.Fatalf("auto-apply did not write: %v", w.writes)

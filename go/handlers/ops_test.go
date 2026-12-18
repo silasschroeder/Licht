@@ -19,6 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/strategicpatch"
 	"k8s.io/client-go/kubernetes/fake"
 )
@@ -165,7 +166,7 @@ func TestDetectorViaInformers(t *testing.T) {
 		return corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{Name: "app", Ready: ready, RestartCount: restarts, State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}
 	}
 	oom := running(true, 2)
-	oom.ContainerStatuses[0].LastTerminationState.Terminated = &corev1.ContainerStateTerminated{Reason: "OOMKilled", ExitCode: 137}
+	oom.ContainerStatuses[0].LastTerminationState.Terminated = &corev1.ContainerStateTerminated{Reason: "OOMKilled", ExitCode: 137, FinishedAt: metav1.NewTime(time.Now().Add(-time.Minute))}
 	pending := corev1.PodStatus{Phase: corev1.PodPending, Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse, Reason: "Unschedulable", Message: "0/3 nodes are available: 3 Insufficient cpu."}}}
 	roll := deploy("roll", "x")
 	roll.Status.Conditions = []appsv1.DeploymentCondition{{Type: appsv1.DeploymentProgressing, Status: corev1.ConditionFalse, Reason: "ProgressDeadlineExceeded", Message: "ReplicaSet roll-1 has timed out progressing."}}
@@ -293,7 +294,9 @@ func TestValidateProposal(t *testing.T) {
 	patchOnly := defaultOpsSettings()
 	all := OpsSettings{EnabledActions: []string{"patch", "create", "delete"}}
 	tgt := inc.Object
-	pp := func(patch string) *Proposal { return &Proposal{Action: "patch", Target: tgt, Patch: json.RawMessage(patch)} }
+	pp := func(patch string) *Proposal {
+		return &Proposal{Action: "patch", Target: tgt, Patch: json.RawMessage(patch)}
+	}
 	c := func(fields string) string {
 		return `{"spec":{"template":{"spec":{"containers":[{"name":"app",` + fields + `}]}}}}`
 	}
@@ -661,25 +664,63 @@ func TestAutoApplyNeverRunsModelImageChange(t *testing.T) {
 	}
 }
 
+// Model-sourced patches auto-apply only when strictly relaxing and bounded
+// against the live object (QA B-007: replicas 0, starving limits and probe
+// tightening used to auto-apply).
 func TestAutoApplyBlocker(t *testing.T) {
+	d := deploy("web", "nginx:1")
+	c := &d.Spec.Template.Spec.Containers[0]
+	c.Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("256Mi"), corev1.ResourceCPU: resource.MustParse("500m")}
+	c.Resources.Requests = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")}
+	c.LivenessProbe = &corev1.Probe{InitialDelaySeconds: 10, FailureThreshold: 3, ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/", Port: intstr.FromInt(9999)}}}
+	c.Ports = []corev1.ContainerPort{{Name: "http", ContainerPort: 8080}}
+	replicas := int32(3)
+	d.Spec.Replicas = &replicas
+	live := toMap(d)
+	cp := func(fields string) []byte { return []byte(containerPatchJSON(fields)) }
 	cases := []struct {
+		name string
 		p    Proposal
 		safe bool
 	}{
-		{Proposal{Source: "mock", Action: "patch", Patch: []byte(`{"spec":{"template":{"spec":{"containers":[{"name":"app","resources":{"limits":{"memory":"1Gi"}}}]}}}}`)}, true},
-		{Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"replicas":2}}`)}, true},
-		{Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"template":{"spec":{"containers":[{"name":"app","image":"evil/miner"}]}}}}`)}, false},
-		{Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"template":{"spec":{"containers":[{"name":"app","command":["sh"]}]}}}}`)}, false},
-		{Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"template":{"spec":{"nodeSelector":null}}}}`)}, false},
-		{Proposal{Source: "llm", Action: "create"}, false},
-		{Proposal{Source: "rules", Action: "delete"}, false},
-		{Proposal{Source: "rules", Action: "patch"}, true},
-		{Proposal{Source: "rollback", Action: "restore"}, false},
+		{"memory limit 2x", Proposal{Source: "mock", Action: "patch", Patch: cp(`"resources":{"limits":{"memory":"512Mi"}}`)}, true},
+		{"memory 4x + cpu up", Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"limits":{"memory":"1Gi","cpu":"1"},"requests":{"memory":"256Mi"}}`)}, true},
+		{"memory > 4x", Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"limits":{"memory":"2Gi"}}`)}, false},
+		{"memory decrease (starve)", Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"limits":{"memory":"4Mi","cpu":"1m"}}`)}, false},
+		{"memory unchanged", Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"limits":{"memory":"256Mi"}}`)}, false},
+		{"cpu request missing today", Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"requests":{"cpu":"100m"}}`)}, false},
+		{"memory removal", Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"limits":{"memory":null}}`)}, false},
+		{"ephemeral-storage", Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"limits":{"ephemeral-storage":"1Gi"}}`)}, false},
+		{"probe loosened", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"initialDelaySeconds":40,"failureThreshold":6}`)}, true},
+		{"probe tightened", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"failureThreshold":1}`)}, false},
+		{"probe default period tightened", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"periodSeconds":1}`)}, false},
+		{"probe over cap", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"initialDelaySeconds":100000}`)}, false},
+		{"new probe", Proposal{Source: "llm", Action: "patch", Patch: cp(`"readinessProbe":{"initialDelaySeconds":40}`)}, false},
+		{"probe successThreshold", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"successThreshold":5}`)}, false},
+		{"probe port to declared port", Proposal{Source: "mock", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":8080}}`)}, true},
+		{"probe port to declared name", Proposal{Source: "mock", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":"http"}}`)}, true},
+		{"probe port undeclared", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":22}}`)}, false},
+		{"probe path", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"httpGet":{"port":8080,"path":"/x"}}`)}, false},
+		{"probe handler type switch", Proposal{Source: "llm", Action: "patch", Patch: cp(`"livenessProbe":{"tcpSocket":{"port":8080}}`)}, false},
+		{"replicas up", Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"replicas":5}}`)}, false},
+		{"replicas zero", Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"replicas":0}}`)}, false},
+		{"image", Proposal{Source: "llm", Action: "patch", Patch: cp(`"image":"evil/miner"`)}, false},
+		{"command", Proposal{Source: "llm", Action: "patch", Patch: cp(`"command":["sh"]`)}, false},
+		{"nodeSelector", Proposal{Source: "llm", Action: "patch", Patch: []byte(`{"spec":{"template":{"spec":{"nodeSelector":null}}}}`)}, false},
+		{"model create", Proposal{Source: "llm", Action: "create"}, false},
+		{"rules delete", Proposal{Source: "rules", Action: "delete"}, false},
+		{"rules patch", Proposal{Source: "rules", Action: "patch"}, true},
+		{"rollback", Proposal{Source: "rollback", Action: "restore"}, false},
 	}
-	for i, c := range cases {
+	for _, c := range cases {
+		c.p.live = live
 		if got := autoApplyBlocker(&c.p) == ""; got != c.safe {
-			t.Errorf("case %d: safe=%v want %v (%s)", i, got, c.safe, autoApplyBlocker(&c.p))
+			t.Errorf("%s: safe=%v want %v (%s)", c.name, got, c.safe, autoApplyBlocker(&c.p))
 		}
+	}
+	noLive := Proposal{Source: "llm", Action: "patch", Patch: cp(`"resources":{"limits":{"memory":"512Mi"}}`)}
+	if autoApplyBlocker(&noLive) == "" {
+		t.Error("model patch without a live object to compare must not auto-apply")
 	}
 }
 
@@ -795,10 +836,13 @@ func TestProbeHandlersRestricted(t *testing.T) {
 	if err := validateProposal(probe(`{"initialDelaySeconds":30,"httpGet":{"path":"/healthz","port":8080}}`), inc, live, s); err != nil {
 		t.Errorf("safe probe rejected: %v", err)
 	}
-	if why := autoApplyBlocker(&Proposal{Source: "llm", Action: "patch", Patch: probe(`{"httpGet":{"path":"/x","port":1}}`).Patch}); why == "" {
+	withProbe := deploy("web", "nginx:1")
+	withProbe.Spec.Template.Spec.Containers[0].LivenessProbe = &corev1.Probe{InitialDelaySeconds: 5}
+	pl := toMap(withProbe)
+	if why := autoApplyBlocker(&Proposal{Source: "llm", Action: "patch", Patch: probe(`{"httpGet":{"path":"/x","port":1}}`).Patch, live: pl}); why == "" {
 		t.Error("model-proposed probe handler change must need approval")
 	}
-	if why := autoApplyBlocker(&Proposal{Source: "llm", Action: "patch", Patch: probe(`{"initialDelaySeconds":30}`).Patch}); why != "" {
+	if why := autoApplyBlocker(&Proposal{Source: "llm", Action: "patch", Patch: probe(`{"initialDelaySeconds":30}`).Patch, live: pl}); why != "" {
 		t.Errorf("timing-only probe change should auto-apply: %s", why)
 	}
 	res := &Proposal{Action: "patch", Target: inc.Object, Patch: json.RawMessage(`{"spec":{"template":{"spec":{"containers":[{"name":"app","resources":{"claims":[{"name":"gpu"}]}}]}}}}`)}

@@ -72,6 +72,9 @@ type Ops struct {
 	proposals map[string]*Proposal
 	settings  OpsSettings
 	autoTried map[string]bool
+	autoRetry map[string]autoRetryState // incident -> model-failure backoff
+	applied   map[string][]string       // incident -> fingerprints of applied fixes
+	autoSem   chan struct{}             // bounds concurrent background diagnoses
 	updatedAt time.Time
 	logsFn    func(ns, pod, container string) string // tests only
 
@@ -91,6 +94,8 @@ func NewOps(client kubernetes.Interface, cfg *config.Config, w opsWriter) *Ops {
 		client: client, cfg: cfg, w: w, audit: newAuditLog(cfg.AuditLog),
 		incidents: map[string]*Incident{}, proposals: map[string]*Proposal{},
 		settings: defaultOpsSettings(), autoTried: map[string]bool{},
+		autoRetry: map[string]autoRetryState{}, applied: map[string][]string{},
+		autoSem: make(chan struct{}, autoConcurrency),
 	}
 }
 
@@ -137,8 +142,45 @@ func (o *Ops) reconcileFromCache(ctx context.Context) {
 	rss, _ := o.rsLister.List(labels.Everything())
 	deps, _ := o.depLister.List(labels.Everything())
 	for _, inc := range o.reconcile(detectIncidents(pods, rss, deps)) {
-		o.maybeAutoApply(ctx, inc)
+		if !o.autoCandidate(inc) {
+			continue
+		}
+		// Diagnosis may call a slow model: never block detection on it.
+		select {
+		case o.autoSem <- struct{}{}:
+			go func(inc Incident) {
+				defer func() { <-o.autoSem }()
+				actx, cancel := context.WithTimeout(ctx, autoTimeout)
+				defer cancel()
+				o.maybeAutoApply(actx, inc)
+			}(inc)
+		default: // all slots busy; the next reconcile retries
+		}
 	}
+}
+
+const (
+	autoConcurrency = 4
+	autoTimeout     = 2 * time.Minute // whole background diagnose+apply
+	autoMaxRetries  = 3
+	autoRetryBase   = 30 * time.Second
+)
+
+type autoRetryState struct {
+	attempts int
+	next     time.Time
+}
+
+// autoCandidate is a cheap pre-check so reconcile only spawns work that
+// maybeAutoApply would actually do.
+func (o *Ops) autoCandidate(inc Incident) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.autoTried[inc.ID] || !contains(o.settings.AutoApplyNamespaces, inc.Namespace) {
+		return false
+	}
+	r, ok := o.autoRetry[inc.ID]
+	return !ok || !time.Now().Before(r.next)
 }
 
 // reconcile merges a fresh detection pass into the store and returns copies
@@ -166,8 +208,10 @@ func (o *Ops) reconcile(cur map[string]*Incident) []Incident {
 		} else if inc.Status == "open" {
 			inc.Status = "resolved"
 			delete(o.autoTried, id)
+			delete(o.autoRetry, id)
 		} else if now.Sub(inc.LastSeen) > time.Hour {
 			delete(o.incidents, id)
+			delete(o.applied, id)
 		}
 	}
 	o.updatedAt = now
@@ -241,11 +285,18 @@ func detectIncidents(pods []*corev1.Pod, rss []*appsv1.ReplicaSet, deps []*appsv
 	return out
 }
 
+// oomRecent is how long a past OOM kill keeps a ready container in an incident.
+const oomRecent = 10 * time.Minute
+
 // detectPod classifies one pod. Returns empty kind when healthy.
 func detectPod(p *corev1.Pod) (kind, reason, container, evidence string) {
 	statuses := append(append([]corev1.ContainerStatus{}, p.Status.InitContainerStatuses...), p.Status.ContainerStatuses...)
 	for _, cs := range statuses {
-		if t := cs.LastTerminationState.Terminated; t != nil && t.Reason == "OOMKilled" {
+		// A past OOM kill only counts while it still matters: the container is
+		// not ready, or the kill was recent. A stale LastTerminationState on a
+		// healthy container must not keep the incident open (and keep raising
+		// the limit).
+		if t := cs.LastTerminationState.Terminated; t != nil && t.Reason == "OOMKilled" && (!cs.Ready || time.Since(t.FinishedAt.Time) < oomRecent) {
 			return "OOMKilled", "OOMKilled", cs.Name, fmt.Sprintf("container %s OOMKilled (exit %d), restarts %d", cs.Name, t.ExitCode, cs.RestartCount)
 		}
 		if t := cs.State.Terminated; t != nil && t.Reason == "OOMKilled" {
@@ -323,13 +374,35 @@ func (o *Ops) maybeAutoApply(ctx context.Context, inc Incident) {
 	s := o.getSettings()
 	o.mu.Lock()
 	tried := o.autoTried[inc.ID]
-	o.autoTried[inc.ID] = true
+	r, backoff := o.autoRetry[inc.ID]
+	waiting := backoff && time.Now().Before(r.next)
+	done := len(o.applied[inc.ID]) > 0
+	if !waiting {
+		o.autoTried[inc.ID] = true
+	}
 	o.mu.Unlock()
-	if tried || !contains(s.AutoApplyNamespaces, inc.Namespace) {
+	if tried || waiting || !contains(s.AutoApplyNamespaces, inc.Namespace) {
+		return
+	}
+	if done {
+		log.Printf("[ops] not auto-applying for incident %s: a fix was already applied; further changes need a human", inc.ID)
 		return
 	}
 	p, err := o.diagnose(ctx, inc.ID)
-	if err != nil || p.Status != "proposed" {
+	if err != nil {
+		return
+	}
+	if p.llmFailed {
+		// The model was unreachable: try again later with backoff (bounded),
+		// unless the rules fallback below gets applied.
+		o.mu.Lock()
+		if r.attempts+1 < autoMaxRetries {
+			o.autoRetry[inc.ID] = autoRetryState{attempts: r.attempts + 1, next: time.Now().Add(autoRetryBase << r.attempts)}
+			delete(o.autoTried, inc.ID)
+		}
+		o.mu.Unlock()
+	}
+	if p.Status != "proposed" {
 		return // blocked / failed proposals always wait for a human
 	}
 	if why := autoApplyBlocker(p); why != "" {
@@ -358,7 +431,9 @@ var (
 //     4x the current value and at most 8Gi / 4 cores; a missing current value
 //     cannot be bounded and needs a human;
 //   - probe timing (initialDelay/period/timeout/failureThreshold) may only be
-//     loosened, on a probe that already exists, within fixed caps.
+//     loosened, on a probe that already exists, within fixed caps;
+//   - an existing httpGet/tcpSocket probe may be re-pointed at a port the
+//     container declares (the probePortFix shape), nothing else about it.
 //
 // Everything else (replicas, image, command, args, env, ports, probe handlers,
 // successThreshold, scheduling, creates, deletes) waits for approval.
@@ -490,6 +565,34 @@ func resourcesRelaxing(v interface{}, cur map[string]interface{}) string {
 	return ""
 }
 
+// probePortRelaxing allows re-pointing an existing httpGet/tcpSocket probe
+// handler at a port the container itself declares (by number or name), and
+// nothing else (no path, scheme or handler-type change).
+func probePortRelaxing(probe, handler string, raw interface{}, curPr, cur map[string]interface{}) string {
+	hm, ok := raw.(map[string]interface{})
+	if !ok || len(hm) != 1 || hm["port"] == nil {
+		return "model-proposed " + probe + "." + handler + " change other than its port needs approval"
+	}
+	if _, ok := curPr[handler].(map[string]interface{}); !ok {
+		return "model-proposed new " + probe + " handler needs approval"
+	}
+	ports, _ := cur["ports"].([]interface{})
+	for _, it := range ports {
+		pm, _ := it.(map[string]interface{})
+		switch want := hm["port"].(type) {
+		case float64:
+			if n, ok := pm["containerPort"].(float64); ok && n == want {
+				return ""
+			}
+		case string:
+			if n, ok := pm["name"].(string); ok && n != "" && n == want {
+				return ""
+			}
+		}
+	}
+	return fmt.Sprintf("%s.%s port %v is not a declared containerPort; needs approval", probe, handler, hm["port"])
+}
+
 // probeRelaxing allows only loosening the timing of an existing probe.
 func probeRelaxing(probe string, v interface{}, cur map[string]interface{}) string {
 	pr, ok := v.(map[string]interface{})
@@ -501,6 +604,12 @@ func probeRelaxing(probe string, v interface{}, cur map[string]interface{}) stri
 		return "model-proposed new " + probe + " needs approval"
 	}
 	for k, raw := range pr {
+		if k == "httpGet" || k == "tcpSocket" {
+			if why := probePortRelaxing(probe, k, raw, curPr, cur); why != "" {
+				return why
+			}
+			continue
+		}
 		def, timing := probeDefaults[k]
 		if !timing {
 			return "model-proposed probe " + k + " change needs approval"
