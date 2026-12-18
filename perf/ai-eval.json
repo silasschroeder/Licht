@@ -1,12 +1,12 @@
 {
-  "ts": "2026-12-18T13:31:11.56972Z",
-  "commit": "1c249d8",
+  "ts": "2026-12-18T13:36:06.073246Z",
+  "commit": "3067c55",
   "provider": "mock",
   "apply": true,
   "passed": 8,
   "total": 8,
   "rate": 1,
-  "durationS": 26,
+  "durationS": 25,
   "scenarios": [
     {
       "name": "bad-image",
@@ -20,7 +20,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 4.1
+      "durationS": 6.1
     },
     {
       "name": "oom-killed",
@@ -34,7 +34,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 4.1
+      "durationS": 6
     },
     {
       "name": "probe-port",
@@ -62,7 +62,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 14.1
+      "durationS": 14
     },
     {
       "name": "unschedulable",
@@ -90,7 +90,7 @@
       "dryRunOk": true,
       "resolved": null,
       "passed": true,
-      "durationS": 2
+      "durationS": 4
     },
     {
       "name": "rollout-failed",
