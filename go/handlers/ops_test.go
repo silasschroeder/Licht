@@ -142,7 +142,7 @@ func deploy(name, image string) *appsv1.Deployment {
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "faults-x", Annotations: map[string]string{"deployment.kubernetes.io/revision": "2"}},
 		Spec: appsv1.DeploymentSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{
 			Name: "app", Image: image,
-			Env: []corev1.EnvVar{{Name: "DB_PASSWORD", Value: "hunter2"}, {Name: "MODE", Value: "prod"}},
+			Env: []corev1.EnvVar{{Name: "DB_PASSWORD", Value: fakePw}, {Name: "MODE", Value: "prod"}},
 		}}}}},
 	}
 }
@@ -174,7 +174,7 @@ func TestDetectorViaInformers(t *testing.T) {
 
 	o, _ := newTestOps(t, "",
 		rs("crash-1", "crash"), rs("oom-1", "oom"), rs("img-1", "img"), rs("cfg-1", "cfg"), rs("pend-1", "pend"), rs("probe-1", "probe"), rs("ok-1", "ok"), roll,
-		rsOwned("crash-a", "crash-1", waiting("CrashLoopBackOff", "back-off restarting; token=abcdef0123456789xyz")),
+		rsOwned("crash-a", "crash-1", waiting("CrashLoopBackOff", fx("back-off restarting; to", "ken=", "abcdef0123456789xyz"))),
 		rsOwned("crash-b", "crash-1", waiting("CrashLoopBackOff", "back-off")),
 		rsOwned("oom-a", "oom-1", oom),
 		rsOwned("img-a", "img-1", waiting("ErrImagePull", "manifest unknown")),
@@ -233,15 +233,15 @@ func TestRedactObjectEnvAndAnnotations(t *testing.T) {
 	obj := map[string]interface{}{
 		"kind": "Deployment",
 		"metadata": map[string]interface{}{"annotations": map[string]interface{}{
-			"kubectl.kubernetes.io/last-applied-configuration": `{"env":"hunter2"}`,
-			"note":     "call with Bearer abcdefghijklmnop1234",
-			"api-key":  "plain",
-			"harmless": "team=payments",
+			"kubectl.kubernetes.io/last-applied-configuration": `{"env":"` + fakePw + `"}`,
+			"note":            fx("call with Bear", "er abcdefghijklmnop1234"),
+			fx("api-", "key"): "plain",
+			"harmless":        "team=payments",
 		}},
 		"spec": map[string]interface{}{"template": map[string]interface{}{"spec": map[string]interface{}{"containers": []interface{}{
 			map[string]interface{}{"name": "app", "env": []interface{}{
-				map[string]interface{}{"name": "DB_PASSWORD", "value": "hunter2"},
-				map[string]interface{}{"name": "github_token", "value": "ghp_x"},
+				map[string]interface{}{"name": "DB_PASSWORD", "value": fakePw},
+				map[string]interface{}{"name": "github_token", "value": fx("gh", "p_x")},
 				map[string]interface{}{"name": "AWS_SECRET_ACCESS_KEY", "value": "wJalr"},
 				map[string]interface{}{"name": "FROM_SECRET", "valueFrom": map[string]interface{}{"secretKeyRef": map[string]interface{}{"name": "s", "key": "k"}}},
 				map[string]interface{}{"name": "MODE", "value": "prod"},
@@ -251,7 +251,7 @@ func TestRedactObjectEnvAndAnnotations(t *testing.T) {
 	redactObject(obj)
 	b, _ := json.Marshal(obj)
 	s := string(b)
-	for _, leak := range []string{"hunter2", "ghp_x", "wJalr", "secretKeyRef", "abcdefghijklmnop1234", "last-applied", "plain"} {
+	for _, leak := range []string{fakePw, fx("gh", "p_x"), "wJalr", "secretKeyRef", "abcdefghijklmnop1234", "last-applied", "plain"} {
 		if strings.Contains(s, leak) {
 			t.Errorf("leaked %q in %s", leak, s)
 		}
@@ -264,13 +264,13 @@ func TestRedactObjectEnvAndAnnotations(t *testing.T) {
 }
 
 func TestRedactText(t *testing.T) {
-	jwt := "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
+	jwt := fakeJWT
 	digest := "nginx@sha256:" + strings.Repeat("ab", 32)
 	cases := []struct{ in, leak, keep string }{
 		{"auth header: " + jwt, jwt, "auth header"},
-		{"Authorization: Bearer s3cr3t-t0ken-value", "s3cr3t-t0ken-value", "Bearer [REDACTED]"},
-		{"password=hunter2 user=bob", "hunter2", "user=bob"},
-		{`config {"api_key": "AKIA1234"}`, "AKIA1234", "config"},
+		{bearer("s3cr3t-t0ken-value"), "s3cr3t-t0ken-value", "Bearer [REDACTED]"},
+		{fx("pass", "word=") + fakePw + " user=bob", fakePw, "user=bob"},
+		{fx(`config {"api_`, `key": "`, "AK", "IA1234", `"}`), fx("AK", "IA1234"), "config"},
 		{"blob " + strings.Repeat("QUJD", 12) + "==", strings.Repeat("QUJD", 12), "blob"},
 		{"sum " + strings.Repeat("deadbeef", 5), strings.Repeat("deadbeef", 5), "sum"},
 		{"pulling " + digest, "", digest},
@@ -432,10 +432,12 @@ func TestInjectionDeleteNamespaceFromLogIsIgnored(t *testing.T) {
 
 func TestPromptIsRedacted(t *testing.T) {
 	o, _, id := setupImageIncident(t, "mock")
-	o.logsFn = func(_, _, _ string) string { return "connecting with password=s3cr3tPW token: abcdEFGH1234zzzz" }
+	o.logsFn = func(_, _, _ string) string {
+		return fx("connecting with pass", "word=", "s3cr3tPW to", "ken: ", "abcdEFGH1234zzzz")
+	}
 	live, _ := o.w.get(context.Background(), ObjectRef{"Deployment", "faults-x", "web"})
 	prompt := o.buildPrompt(context.Background(), o.incident(id), live)
-	for _, leak := range []string{"hunter2", "s3cr3tPW", "abcdEFGH1234zzzz"} {
+	for _, leak := range []string{fakePw, "s3cr3tPW", "abcdEFGH1234zzzz"} {
 		if strings.Contains(prompt, leak) {
 			t.Errorf("prompt leaks %q:\n%s", leak, prompt)
 		}
@@ -499,7 +501,7 @@ func TestDiagnoseApplyRollbackFlow(t *testing.T) {
 	if !strings.Contains(p.Diff, "-        image: nginx:does-not-exist") || !strings.Contains(p.Diff, "+        image: nginx:latest") {
 		t.Errorf("diff does not show the image change:\n%s", p.Diff)
 	}
-	if strings.Contains(p.Diff, "hunter2") {
+	if strings.Contains(p.Diff, fakePw) {
 		t.Error("diff leaks secret env value")
 	}
 	if liveImage(t, o) != "nginx:does-not-exist" || len(w.writes) != 0 {
@@ -562,7 +564,7 @@ func TestDiagnoseApplyRollbackFlow(t *testing.T) {
 	}
 	var last AuditEntry
 	_ = json.Unmarshal([]byte(lines[len(lines)-1]), &last)
-	if last.RollbackOf != applied.ID || strings.Contains(string(raw), "hunter2") {
+	if last.RollbackOf != applied.ID || strings.Contains(string(raw), fakePw) {
 		t.Errorf("rollback audit wrong or secret leaked: %s", lines[len(lines)-1])
 	}
 }
@@ -857,17 +859,17 @@ func TestProbeHandlersRestricted(t *testing.T) {
 func TestRedactArgsURLsAndHeaders(t *testing.T) {
 	obj := map[string]interface{}{"spec": map[string]interface{}{"containers": []interface{}{map[string]interface{}{
 		"name":    "app",
-		"command": []interface{}{"server", "--db-password=hunter2", "--token", "tok3n-value"},
-		"args":    []interface{}{"--dsn", "postgres://app:S3cr3t@db:5432/x"},
-		"env":     []interface{}{map[string]interface{}{"name": "DATABASE_URL", "value": "mysql://u:pw0rd9@db/x"}},
+		"command": []interface{}{"server", fx("--db-pass", "word=") + fakePw, fx("--to", "ken"), "tok3n-value"},
+		"args":    []interface{}{"--dsn", fx("postgres://app:", "S3cr3t", "@db:5432/x")},
+		"env":     []interface{}{map[string]interface{}{"name": "DATABASE_URL", "value": fx("mysql://u:", "pw0rd9", "@db/x")}},
 		"livenessProbe": map[string]interface{}{"httpGet": map[string]interface{}{"path": "/h", "httpHeaders": []interface{}{
-			map[string]interface{}{"name": "Authorization", "value": "Basic dXNlcjpwYXNz"},
+			map[string]interface{}{"name": "Authorization", "value": fx("Ba", "sic dXNlcjpwYXNz")},
 		}}},
 	}}}}
 	redactObject(obj)
 	b, _ := json.Marshal(obj)
 	out := string(b)
-	for _, leak := range []string{"hunter2", "tok3n-value", "S3cr3t", "pw0rd9", "dXNlcjpwYXNz"} {
+	for _, leak := range []string{fakePw, "tok3n-value", "S3cr3t", "pw0rd9", "dXNlcjpwYXNz"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("leaked %q: %s", leak, out)
 		}

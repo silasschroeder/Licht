@@ -494,10 +494,10 @@ func (o *Ops) apply(ctx context.Context, id, actor string) (*AuditEntry, error) 
 	if why := o.rbacBlock(ctx, p); why != "" {
 		return fail(http.StatusForbidden, errors.New(why))
 	}
-	if p.Action != "restore" {
-		if err := o.validate(ctx, p, o.incident(p.IncidentID), o.getSettings()); err != nil {
-			return fail(http.StatusUnprocessableEntity, fmt.Errorf("re-validation failed: %v", err))
-		}
+	// Restores are re-validated too: the settings (enabled actions) may have
+	// changed since the rollback was proposed.
+	if err := o.validate(ctx, p, o.incident(p.IncidentID), o.getSettings()); err != nil {
+		return fail(http.StatusUnprocessableEntity, fmt.Errorf("re-validation failed: %v", err))
 	}
 	check := *p
 	o.preview(ctx, &check)
