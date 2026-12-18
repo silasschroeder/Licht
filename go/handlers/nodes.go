@@ -11,6 +11,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	policyv1 "k8s.io/api/policy/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/validation/path"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/types"
@@ -83,6 +84,20 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v interface{}) bool {
 	return true
 }
 
+// validNodeName rejects empty names and names that are not a single URL path
+// segment (e.g. "../x") with a 400 instead of letting client-go fail with a 500.
+func validNodeName(w http.ResponseWriter, name string) bool {
+	if name == "" {
+		writeError(w, http.StatusBadRequest, "missing name")
+		return false
+	}
+	if msgs := path.IsValidPathSegmentName(name); len(msgs) > 0 {
+		writeError(w, http.StatusBadRequest, "invalid node name: "+msgs[0])
+		return false
+	}
+	return true
+}
+
 func setUnschedulable(ctx context.Context, client kubernetes.Interface, name string, v, dry bool) error {
 	patch := []byte(fmt.Sprintf(`{"spec":{"unschedulable":%t}}`, v))
 	opts := metav1.PatchOptions{}
@@ -102,8 +117,7 @@ func CordonNode(client kubernetes.Interface) http.HandlerFunc {
 		if !decodeBody(w, r, &req) {
 			return
 		}
-		if req.Name == "" {
-			writeError(w, http.StatusBadRequest, "missing name")
+		if !validNodeName(w, req.Name) {
 			return
 		}
 		ctx := r.Context()
@@ -187,8 +201,7 @@ func DrainNode(client kubernetes.Interface) http.HandlerFunc {
 		if !decodeBody(w, r, &req) {
 			return
 		}
-		if req.Name == "" {
-			writeError(w, http.StatusBadRequest, "missing name")
+		if !validNodeName(w, req.Name) {
 			return
 		}
 		if g := req.GracePeriodSeconds; g != nil && (*g < 0 || *g > 3600) {

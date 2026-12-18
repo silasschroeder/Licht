@@ -86,7 +86,8 @@
   color: var(--text-tertiary);
 }
 
-.msg {
+/* `table td.msg` out-specifies the shared `.table td { white-space: nowrap }`. */
+table td.msg {
   max-width: 48ch;
   white-space: normal;
   color: var(--text-secondary);

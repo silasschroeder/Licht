@@ -232,3 +232,16 @@ func TestNodeWritesRequireJSONContentType(t *testing.T) {
 		t.Errorf("rejected requests touched the cluster (%d actions)", n)
 	}
 }
+
+func TestNodeWritesRejectPathTraversalNames(t *testing.T) {
+	c := drainFixture()
+	for _, name := range []string{"../x", "a/b", "..", "a%2Fb"} {
+		body := `{"name":"` + name + `","cordon":true}`
+		if rr := post(CordonNode(c), body); rr.Code != http.StatusBadRequest {
+			t.Errorf("cordon %q: got %d, want 400", name, rr.Code)
+		}
+		if rr := post(DrainNode(c), `{"name":"`+name+`"}`); rr.Code != http.StatusBadRequest {
+			t.Errorf("drain %q: got %d, want 400", name, rr.Code)
+		}
+	}
+}
