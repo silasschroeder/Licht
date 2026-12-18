@@ -4,19 +4,19 @@
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
-    "spentUsd": 43,
-    "updatedAt": "2026-12-18T13:28:57.704Z",
+    "spentUsd": 51,
+    "updatedAt": "2026-12-18T13:48:19.692Z",
     "pushOk": true,
-    "notice": ""
+    "notice": "API spending-limit errors (HTTP 402) stopped all agents at ~13:45Z; API reachable again at ~13:48Z, 3 agents resumed. If 402s recur the run pauses again (WIP is always pushed)."
   },
   "agents": [
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 2: 4 agents (qa-lab, ui-integrate, ai-ops-fix, parity-3)",
+      "task": "Cycle 2: resumed after 402s",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T13:25:37.385Z"
+      "lastActivity": "2026-12-18T13:48:19.622Z"
     },
     {
       "name": "builder-ai",
@@ -29,26 +29,26 @@
     {
       "name": "ui-researcher",
       "role": "ui-researcher",
-      "task": "B-017 integrate Treemap as default cluster view (agent/ui-integrate)",
+      "task": "B-017 treemap integration (resumed)",
       "branch": "agent/ui-lab",
       "status": "running",
-      "lastActivity": "2026-12-18T13:16:39.943Z"
+      "lastActivity": "2026-12-18T13:48:19.395Z"
     },
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "B-021 parity batch 3 (agent/parity-3)",
+      "task": "B-021 parity batch 3 (resumed)",
       "branch": "agent/parity-1",
       "status": "running",
-      "lastActivity": "2026-12-18T13:20:52.879Z"
+      "lastActivity": "2026-12-18T13:48:19.474Z"
     },
     {
       "name": "qa-perf",
       "role": "qa-perf",
-      "task": "B-024 verify leaves tree clean (agent/verify-hygiene)",
+      "task": "B-024 merged",
       "branch": "agent/qa-baselines",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:28:57.600Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:48:19.549Z"
     },
     {
       "name": "builder-parity-2",
@@ -61,10 +61,10 @@
     {
       "name": "qa-security",
       "role": "qa-perf",
-      "task": "ai-ops: B-006 sign-off, B-007 reject (2 High)",
+      "task": "Re-QA ai-ops-fix (resumed)",
       "branch": "agent/qa-ai-ops",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:18:02.659Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:48:19.318Z"
     },
     {
       "name": "qa-lab",
@@ -77,10 +77,10 @@
     {
       "name": "builder-ai-fix",
       "role": "builder-ai-fix",
-      "task": "Fix B-007 security findings (agent/ai-ops-fix)",
+      "task": "B-007 fixes c8e207d: VERIFY PASS, ai-eval mock 8/8",
       "branch": "",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:18:02.745Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:33:05.927Z"
     }
   ],
   "verify": [
@@ -232,6 +232,64 @@
           "detail": "0s"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T13:47:44.914Z",
+      "commit": "ecd970f",
+      "branch": "agent/integration",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "3s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "5s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "10s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "68s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "4s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "0s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "PASS",
+          "detail": "0s"
+        }
+      ]
     }
   ],
   "perf": [
@@ -319,6 +377,11 @@
       "id": "Q-3",
       "text": "Helm rbac.customResources.apiGroups default changed from [*] to [] (security). CR browsing in Helm installs now needs explicit groups.",
       "default": "Keep [] (safe); operators list groups"
+    },
+    {
+      "id": "Q-4",
+      "text": "Proxy daily limit (EUR 50) blocks the run at ~1/16 of the  run budget. Raise the limit?",
+      "default": "Run paused until reset or limit raised; resume from handoff in agent/progress.md"
     }
   ],
   "activity": [
@@ -421,6 +484,26 @@
       "ts": "2026-12-18T13:28:57.704Z",
       "who": "orchestrator",
       "text": "Dispatched B-024 verify hygiene"
+    },
+    {
+      "ts": "2026-12-18T13:33:06.125Z",
+      "who": "orchestrator",
+      "text": "builder-ai fixed all 6 B-007 findings (c8e207d), security-review 2 Med fixed; dispatched security re-QA"
+    },
+    {
+      "ts": "2026-12-18T13:45:56.740Z",
+      "who": "orchestrator",
+      "text": "All 4 agents killed by HTTP 402 (proxy daily limit EUR 50). WIP checkpointed + pushed: parity-3, qa-ai-ops-2, verify-hygiene (complete, unverified by orchestrator), ui-integrate."
+    },
+    {
+      "ts": "2026-12-18T13:47:48.951Z",
+      "who": "orchestrator",
+      "text": "Orchestrator merged agent/verify-hygiene (B-024): verify now leaves tree clean (tree-clean check). VERIFY PASS."
+    },
+    {
+      "ts": "2026-12-18T13:48:19.692Z",
+      "who": "orchestrator",
+      "text": "API reachable again; resumed qa-security, ui-researcher, builder-parity from their context"
     }
   ]
 }
