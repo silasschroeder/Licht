@@ -23,6 +23,7 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	api.Handle("/capabilities", handlers.Capabilities(cfg, metricsClient)).Methods("GET")
 
 	api.Handle("/pods", handlers.MakeResourceHandler(client, handlers.FetchPods)).Methods("GET")
+	api.Handle("/topology", handlers.MakeResourceHandler(client, handlers.FetchTopology)).Methods("GET")
 	api.Handle("/nodes", handlers.MakeResourceHandler(client, handlers.FetchNodes)).Methods("GET")
 	api.Handle("/namespaces", handlers.MakeResourceHandler(client, handlers.FetchNamespaces)).Methods("GET")
 	api.Handle("/services", handlers.MakeResourceHandler(client, handlers.FetchServices)).Methods("GET")

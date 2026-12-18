@@ -91,6 +91,11 @@ func spaFileServer(dir string) http.Handler {
 	fs := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := filepath.Join(dir, filepath.Clean(r.URL.Path))
+		// Next static export writes /lab/treemap as lab/treemap.html (and /lab as lab.html next to the lab/ dir).
+		if _, err := os.Stat(path + ".html"); err == nil && path != filepath.Clean(dir) {
+			http.ServeFile(w, r, path+".html")
+			return
+		}
 		if _, err := os.Stat(path); os.IsNotExist(err) {
 			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
 			return

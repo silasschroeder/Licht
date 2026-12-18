@@ -48,7 +48,7 @@ func apiRoutes(t *testing.T, cfg *config.Config) (*mux.Router, []route) {
 // kind) forces an explicit decision here: either list it as read-only, or add it
 // to handlers.readOnlyBlockedGET.
 var knownReadRoutes = map[string]bool{
-	"/api/capabilities": true, "/api/pods": true, "/api/nodes": true, "/api/namespaces": true,
+	"/api/capabilities": true, "/api/pods": true, "/api/topology": true, "/api/nodes": true, "/api/namespaces": true,
 	"/api/services": true, "/api/deployments": true, "/api/replicasets": true,
 	"/api/statefulsets": true, "/api/daemonsets": true, "/api/jobs": true, "/api/cronjobs": true,
 	"/api/persistentvolumeclaims": true, "/api/persistentvolumes": true, "/api/ingresses": true,
