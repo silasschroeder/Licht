@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 16,
-    "updatedAt": "2026-12-18T13:03:03.679Z",
+    "updatedAt": "2026-12-18T13:05:26.731Z",
     "pushOk": true,
     "notice": ""
   },
@@ -21,10 +21,10 @@
     {
       "name": "builder-ai",
       "role": "builder-ai",
-      "task": "B-006/B-007 finish AI-ops + safety + Ops panel",
+      "task": "B-008 kind fault eval suite (mock) on agent/ai-eval",
       "branch": "agent/ai-ops",
       "status": "running",
-      "lastActivity": "2026-12-18T12:55:38.781Z"
+      "lastActivity": "2026-12-18T13:05:26.572Z"
     },
     {
       "name": "ui-researcher",
@@ -204,6 +204,11 @@
       "id": "Q3",
       "text": "Licht has no auth; dashboard binds 127.0.0.1 only.",
       "default": "keep local-only"
+    },
+    {
+      "id": "Q-1",
+      "text": "Default AI_PROVIDER when no AI_BASE_URL is set?",
+      "default": "Keep OpenAI-compatible default; diagnosis falls back to built-in rules when no model is configured"
     }
   ],
   "activity": [
@@ -246,6 +251,11 @@
       "ts": "2026-12-18T13:03:03.679Z",
       "who": "orchestrator",
       "text": "builder-parity finished parity-1 (f0ab8e5): read-only mode + router coverage test, parity 57%->65%; dispatched qa-perf for sign-off"
+    },
+    {
+      "ts": "2026-12-18T13:05:26.653Z",
+      "who": "orchestrator",
+      "text": "builder-ai finished ai-ops bd688b7 (VERIFY PASS; security-review: 2 findings fixed: probe exec injection, secret redaction breadth). Awaiting QA. Dispatched B-008 eval suite."
     }
   ]
 }

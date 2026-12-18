@@ -63,29 +63,39 @@
       "id": "B-006",
       "title": "AI-ops watcher: detect failures, diagnose, propose fix (mock LLM)",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
-      "evidence": [],
+      "evidence": [
+        "docs/ui/ops-light.png",
+        "docs/ui/ops-dark.png",
+        "go/handlers/ops_test.go",
+        "frontend/e2e/ops.spec.ts"
+      ],
       "notes": ""
     },
     {
       "id": "B-007",
       "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
-      "evidence": [],
+      "evidence": [
+        "docs/ui/ops-light.png",
+        "docs/ui/ops-dark.png",
+        "go/handlers/ops_test.go",
+        "frontend/e2e/ops.spec.ts"
+      ],
       "notes": ""
     },
     {
       "id": "B-008",
       "title": "AI fault eval suite on kind (licht-ai-faults)",
       "goal": "G2",
-      "status": "todo",
-      "owner": "",
-      "branch": "",
+      "status": "doing",
+      "owner": "builder-ai",
+      "branch": "agent/ai-eval",
       "evidence": [],
       "notes": "after B-006; creates licht-ai-faults skill"
     },
@@ -183,6 +193,36 @@
       "branch": "",
       "evidence": [],
       "notes": ""
+    },
+    {
+      "id": "B-018",
+      "title": "Ops: persist settings + rollback snapshots across restarts (ConfigMap or audit-log replay)",
+      "goal": "G2",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "gap from B-006/7"
+    },
+    {
+      "id": "B-019",
+      "title": "Ops: cap agent verbs by real RBAC (SelfSubjectAccessReview + helm ops.verbs)",
+      "goal": "G2",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "gap: agent verbs currently not capped by helm rbac.verbs"
+    },
+    {
+      "id": "B-020",
+      "title": "Real-provider AI eval run (<=$15, last third of run, after 15:12Z)",
+      "goal": "G2",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "after B-008"
     }
   ]
 }
