@@ -88,5 +88,14 @@
     "text": "approve",
     "status": "ack",
     "reply": "Approved; default stands."
+  },
+  {
+    "id": "F-restored-1415",
+    "ts": "2026-12-18T14:08:00.000Z",
+    "target": "unknown (restored)",
+    "type": "comment",
+    "text": "Thank you for confirming",
+    "status": "ack",
+    "reply": "Orchestrator error: this entry was accidentally reverted by a git checkout at ~14:10Z and re-added from memory; original id/ts/target lost. Sorry. Noted as a trap so it cannot recur."
   }
 ]
