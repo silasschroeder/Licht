@@ -8,15 +8,21 @@ export interface Mark {
   header?: number; // world height of the container's label header
 }
 export interface Link { a: string; b: string; x1: number; y1: number; x2: number; y2: number; broken: boolean }
-export interface Layout { marks: Mark[]; links: Link[]; width: number; height: number; fit: "all" | "width" }
+export interface Layout {
+  marks: Mark[]; links: Link[]; width: number; height: number; fit: "all" | "width";
+  levels?: [number, number]; // zoom (k / fit-k) where semantic level 2 and 3 start; default [2.5, 10]
+  focusZoom?: number; // zoom (k / fit-k) used when jumping to an item whose parent is too wide to fit; default 4
+}
 export type LayoutFn = (g: Graph, w: number, h: number) => Layout;
 
 interface Rect { x: number; y: number; w: number; h: number }
 
 // squarify (Bruls, Huizing, van Wijk 2000): rows along the shorter side, keep the worst aspect ratio low.
-export function squarify<T>(items: { value: number; item: T }[], box: Rect): (Rect & { item: T })[] {
+// keepOrder lays items out in the given order (e.g. broken first) instead of by descending value.
+export function squarify<T>(items: { value: number; item: T }[], box: Rect, keepOrder = false): (Rect & { item: T })[] {
   const out: (Rect & { item: T })[] = [];
-  const sorted = items.filter((i) => i.value > 0).sort((a, b) => b.value - a.value);
+  const sorted = items.filter((i) => i.value > 0);
+  if (!keepOrder) sorted.sort((a, b) => b.value - a.value);
   const total = sorted.reduce((a, b) => a + b.value, 0);
   if (!total) return out;
   const scale = (box.w * box.h) / total;
@@ -79,10 +85,16 @@ export const treemapLayout: LayoutFn = (g, W, H) => {
   const podCount = (wid: string) => g.workloadPods.get(wid)?.length || 0;
   const nsW = (ns: string) => (g.nsWorkloads.get(ns) || []).reduce((a, w) => a + podCount(w) + 1, 0);
   const total = nss.reduce((a, ns) => a + nsW(ns), 0);
-  // area = pod count, but every namespace keeps >= 1.5% so a 3-pod namespace is still a clickable, labelled region
-  for (const r of squarify(nss.map((ns) => ({ value: Math.max(nsW(ns), total * 0.015), item: ns })), { x: 0, y: 0, w: W, h: H })) {
+  const brokenIn = new Map<string, number>();
+  for (const id of g.broken) { const ns = g.entities.get(id)?.ns; if (ns) brokenIn.set(ns, (brokenIn.get(ns) || 0) + 1); }
+  // area = pod count, but every namespace keeps >= 1.5% so a 3-pod namespace is still a clickable, labelled region.
+  // Namespaces with problems come first (top-left) and keep >= 6%, so failures are never a sliver at the far edge.
+  const items = nss.map((ns) => ({ value: Math.max(nsW(ns), total * (brokenIn.has(ns) ? 0.06 : 0.015)), item: ns }))
+    .sort((a, b) => (brokenIn.get(b.item) || 0) - (brokenIn.get(a.item) || 0) || b.value - a.value);
+  for (const r of squarify(items, { x: 0, y: 0, w: W, h: H }, true)) {
     const ns = r.item, hdr = Math.min(16, Math.max(3, Math.min(r.w, r.h) * 0.08)), pad = hdr * 0.3;
-    marks.push({ id: nsId(ns), kind: "ns", ...r, status: nsStatus(g, ns), depth: 1, label: ns, container: true, header: hdr });
+    const nb = brokenIn.get(ns);
+    marks.push({ id: nsId(ns), kind: "ns", ...r, status: nsStatus(g, ns), depth: 1, label: nb ? `${ns}  (${nb} broken)` : ns, container: true, header: hdr });
     const wls = g.nsWorkloads.get(ns) || [];
     for (const wr of squarify(wls.map((w) => ({ value: podCount(w) + 1, item: w })), inset(r, hdr, pad))) {
       const wid = wr.item, e = g.entities.get(wid)!, h2 = Math.min(10, Math.max(1.5, Math.min(wr.w, wr.h) * 0.12));
@@ -194,5 +206,6 @@ export const flowLayout: LayoutFn = (g) => {
     band.h = y - top;
     y += BAND_GAP;
   }
-  return { marks, links, width: COL.pv + 180, height: y, fit: "width" };
+  // the flow is wide: level 2 must still show service, workload and pod columns side by side
+  return { marks, links, width: COL.pv + 180, height: y, fit: "width", levels: [1.2, 4], focusZoom: 1.25 };
 };

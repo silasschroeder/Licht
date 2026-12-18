@@ -1,0 +1,58 @@
+# Known faults for the /lab prototypes and their rubric (B-009):
+# ImagePullBackOff behind a Service, Pending PVC (missing StorageClass) blocking a pod, an unschedulable pod.
+# kubectl --context kind-licht-dev apply -f scripts/lab-broken.yaml   (remove: delete namespace lab-broken)
+apiVersion: v1
+kind: Namespace
+metadata: { name: lab-broken }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: bad-image, namespace: lab-broken }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: bad-image } }
+  template:
+    metadata: { labels: { app: bad-image } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: licht-dev-control-plane }
+      tolerations: [{ operator: Exists }]
+      containers: [{ name: web, image: "nginx:does-not-exist" }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: bad-image, namespace: lab-broken }
+spec:
+  selector: { app: bad-image }
+  ports: [{ port: 80, targetPort: 80 }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: orphan-data, namespace: lab-broken }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: does-not-exist
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: needs-volume, namespace: lab-broken }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: needs-volume } }
+  template:
+    metadata: { labels: { app: needs-volume } }
+    spec:
+      containers: [{ name: web, image: nginx }]
+      volumes: [{ name: d, persistentVolumeClaim: { claimName: orphan-data } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: unschedulable, namespace: lab-broken }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: unschedulable } }
+  template:
+    metadata: { labels: { app: unschedulable } }
+    spec:
+      nodeSelector: { lab.licht/impossible: "true" }
+      containers: [{ name: web, image: nginx }]

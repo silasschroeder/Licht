@@ -71,7 +71,8 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
   const byId = useMemo(() => new Map((layout?.marks || []).map((m) => [m.id, m])), [layout]);
   const brokenMarks = useMemo(() => (graph && layout ? graph.broken.filter((id) => byId.has(id)) : []), [graph, layout, byId]);
 
-  const levelOf = (k: number) => (k / fitK.current < 2.5 ? 1 : k / fitK.current < 10 ? 2 : 3);
+  const [l2, l3] = layout?.levels || [2.5, 10];
+  const levelOf = (k: number) => (k / fitK.current < l2 ? 1 : k / fitK.current < l3 ? 2 : 3);
 
   const draw = useCallback(() => {
     const c = canvasRef.current, t = theme;
@@ -206,6 +207,10 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     if (st.firstRenderMs === undefined) st.firstRenderMs = performance.now();
   }, [theme, layout, size, blast, focus, byId]);
 
+  // the rAF loop must always paint with the latest focus/blast/theme, not the closure it started with
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+
   const request = useCallback(() => {
     if (raf.current) return;
     raf.current = requestAnimationFrame(function step(now) {
@@ -216,12 +221,12 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
         cam.current = { x: a.from.x + (a.to.x - a.from.x) * e, y: a.from.y + (a.to.y - a.from.y) * e, k: a.from.k + (a.to.k - a.from.k) * e };
         if (p < 1) raf.current = requestAnimationFrame(step); else anim.current = null;
       }
-      draw();
+      drawRef.current();
       const lv = levelOf(cam.current.k);
       stats.current.level = lv;
       setLevel(lv);
     });
-  }, [draw]);
+  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { request(); }, [request]);
 
@@ -270,11 +275,15 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
     if (zoom === "none" || !size) return;
     const box = target || m;
     // a wide parent (flow band) would not zoom in at all: centre on the item at zoom level 2 instead
-    if (Math.min(size.w / box.w, size.h / box.h) < fitK.current * 2.5) {
-      const k = fitK.current * 4;
-      moveCam({ k, x: m.x + m.w / 2 - size.w / 2 / k, y: m.y + m.h / 2 - size.h / 2 / k });
+    if (Math.min(size.w / box.w, size.h / box.h) < fitK.current * l2) {
+      const k = fitK.current * (layout?.focusZoom || 4), vw = size.w / k, vh = size.h / k;
+      // keep the view inside the layout so neighbours fill the screen instead of empty margin
+      const clamp = (v: number, max: number) => Math.max(-12, Math.min(v, max));
+      const x = clamp(m.x + m.w / 2 - vw / 2, (layout?.width || 0) - vw + 12);
+      const y = clamp(m.y + m.h / 2 - vh / 2, (layout?.height || 0) - vh + 12);
+      moveCam({ k, x, y });
     } else fitTo(box);
-  }, [byId, fitTo, size, moveCam]);
+  }, [byId, fitTo, size, moveCam, layout, l2]);
 
   const children = useCallback((id: string) => layout?.marks.filter((m) => m.parent === id) || [], [layout]);
 
@@ -383,22 +392,20 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
         <button className={s.themeBtn} onClick={toggle} aria-label={`Switch to ${themeName === "dark" ? "light" : "dark"} theme`}>{themeName === "dark" ? "Light" : "Dark"}</button>
       </header>
       <div className={s.body}>
-        <div className={s.stage} ref={wrapRef}>
-          {error && <div className={s.error} role="alert">Could not load the cluster: {error}. Start Licht against licht-dev, or open this page with ?synthetic=10000.</div>}
-          <canvas
-            ref={canvasRef} className={s.canvas} tabIndex={0} role="application" aria-roledescription="cluster map"
-            aria-label={`${name} cluster map. Arrows move, Enter zooms in, Escape zooms out, n jumps to the next broken item, b shows its blast radius, plus and minus zoom.`}
-            aria-describedby="lab-live" onKeyDown={onKey} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
-            style={{ width: size?.w, height: size?.h }} data-testid="lab-canvas"
-          />
+        <div className={s.main}>
           <ol className={s.crumbs} aria-label="Location">
             <li>Cluster</li>
             {crumbs.map((m) => <li key={m.id}>{graph?.entities.get(m.id)?.name || m.label}</li>)}
             <li className={s.zoom}>Zoom {level} of 3</li>
           </ol>
-          <div className={s.legend} aria-label="Legend">
-            <div className={s.legendRow}>{legendKinds.map((k) => <span key={k}><Swatch kind={k} status="ok" theme={theme} />{KIND_NAME[k] || k}</span>)}</div>
-            <div className={s.legendRow}>{(["ok", "warn", "pending", "failed", "succeeded", "unknown"] as Status[]).map((st) => <span key={st}><Swatch kind="Pod" status={st} theme={theme} />{STATUS_LABEL[st]}</span>)}</div>
+          <div className={s.stage} ref={wrapRef}>
+            {error && <div className={s.error} role="alert">Could not load the cluster: {error}. Start Licht against licht-dev, or open this page with ?synthetic=10000.</div>}
+            <canvas
+              ref={canvasRef} className={s.canvas} tabIndex={0} role="application" aria-roledescription="cluster map"
+              aria-label={`${name} cluster map. Arrows move, Enter zooms in, Escape zooms out, n jumps to the next broken item, b shows its blast radius, plus and minus zoom.`}
+              aria-describedby="lab-live" onKeyDown={onKey} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
+              style={{ width: size?.w, height: size?.h }} data-testid="lab-canvas"
+            />
           </div>
         </div>
         <aside className={s.panel} aria-label="Details">
@@ -418,6 +425,12 @@ export default function LabView({ name, layout: layoutFn, legendKinds }: { name:
           ) : (
             <p className={s.hint}>{graph ? <>Press <kbd>n</kbd> to jump to the worst problem, or click any mark. Arrows move between neighbours, <kbd>Enter</kbd> zooms in, <kbd>Esc</kbd> zooms out.</> : null}</p>
           )}
+          <div className={s.legend} aria-label="Legend">
+            <h3 className={s.legendHead}>Shape says what it is</h3>
+            <div className={s.legendRow}>{legendKinds.map((k) => <span key={k}><Swatch kind={k} status="ok" theme={theme} />{KIND_NAME[k] || k}</span>)}</div>
+            <h3 className={s.legendHead}>Fill and mark say its state</h3>
+            <div className={s.legendRow}>{(["ok", "warn", "pending", "failed", "succeeded", "unknown"] as Status[]).map((st) => <span key={st}><Swatch kind="Pod" status={st} theme={theme} />{STATUS_LABEL[st]}</span>)}</div>
+          </div>
         </aside>
       </div>
       <div className={s.srOnly} role="tree" aria-label={`${name} items at this level`} aria-activedescendant={focus ? `lab-item-${focus}` : undefined}>
