@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/silasschroeder/licht/go/config"
 )
 
 func TestReadOnlyGuard(t *testing.T) {
@@ -43,8 +45,10 @@ func TestReadOnlyGuard(t *testing.T) {
 
 func TestCapabilities(t *testing.T) {
 	rec := httptest.NewRecorder()
-	Capabilities(true)(rec, httptest.NewRequest("GET", "/api/capabilities", nil))
-	if !strings.Contains(rec.Body.String(), `"readOnly":true`) {
-		t.Fatalf("body=%s", rec.Body.String())
+	Capabilities(&config.Config{ReadOnly: true, AIEnabled: true, AIBaseURL: "http://x", AIModel: "m"}, nil)(rec, httptest.NewRequest("GET", "/api/capabilities", nil))
+	for _, want := range []string{`"readOnly":true`, `"ai":true`, `"metrics":false`} {
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Fatalf("body=%s missing %s", rec.Body.String(), want)
+		}
 	}
 }
