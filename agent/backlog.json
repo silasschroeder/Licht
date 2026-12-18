@@ -66,14 +66,15 @@
       "id": "B-006",
       "title": "AI-ops watcher: detect failures, diagnose, propose fix (mock LLM)",
       "goal": "G2",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
       "evidence": [
         "docs/ui/ops-light.png",
         "docs/ui/ops-dark.png",
         "go/handlers/ops_test.go",
-        "frontend/e2e/ops.spec.ts"
+        "frontend/e2e/ops.spec.ts",
+        "perf/last-verify.json"
       ],
       "notes": "Security QA SIGN-OFF (live detect->approve->rollback on kind); merge with B-007 fix"
     },
@@ -81,14 +82,15 @@
       "id": "B-007",
       "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist",
       "goal": "G2",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-ai",
       "branch": "agent/ai-ops",
       "evidence": [
         "docs/ui/ops-light.png",
         "docs/ui/ops-dark.png",
         "go/handlers/ops_test.go",
-        "frontend/e2e/ops.spec.ts"
+        "frontend/e2e/ops.spec.ts",
+        "perf/last-verify.json"
       ],
       "notes": "6 QA findings fixed on agent/ai-ops-fix c8e207d (+ai-eval merged); security re-QA running"
     },
@@ -96,13 +98,14 @@
       "id": "B-008",
       "title": "AI fault eval suite on kind (licht-ai-faults)",
       "goal": "G2",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-ai",
       "branch": "agent/ai-eval",
       "evidence": [
         ".claude/skills/licht-ai-faults/SKILL.md",
         "deploy/faults/scenarios.yaml",
-        "perf/ai-eval.json"
+        "perf/ai-eval.json",
+        "perf/last-verify.json"
       ],
       "notes": "mock 8/8 (scenario-aware mock: proves harness, not model quality; real-provider run = B-020). Merging into agent/ai-ops-fix."
     },
@@ -219,13 +222,14 @@
       "id": "B-017",
       "title": "Integrate winning /lab view into main app, old view reachable",
       "goal": "G3",
-      "status": "qa",
+      "status": "done",
       "owner": "ui-researcher",
       "branch": "agent/ui-integrate",
       "evidence": [
         "docs/ui/integrated-treemap-light.png",
         "docs/ui/integrated-treemap-dark.png",
-        "frontend/e2e/cluster-map.spec.ts"
+        "frontend/e2e/cluster-map.spec.ts",
+        "perf/last-verify.json"
       ],
       "notes": ""
     },
@@ -243,7 +247,7 @@
       "id": "B-019",
       "title": "Ops: cap agent verbs by real RBAC (SelfSubjectAccessReview + helm ops.verbs)",
       "goal": "G2",
-      "status": "doing",
+      "status": "qa",
       "owner": "",
       "branch": "",
       "evidence": [],
@@ -263,10 +267,12 @@
       "id": "B-021",
       "title": "Parity batch 3: log search, label selectors, cluster events feed, node cordon/drain, StorageClasses",
       "goal": "G1",
-      "status": "qa",
+      "status": "done",
       "owner": "builder-parity",
       "branch": "agent/parity-3",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": "cut from bottom if late"
     },
     {
@@ -307,16 +313,18 @@
       "id": "B-025",
       "title": "Lab topology correctness gaps (init containers, sidecar masking, services w/o listed controllers)",
       "goal": "G3",
-      "status": "qa",
+      "status": "done",
       "owner": "",
       "branch": "",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json"
+      ],
       "notes": "QA medium; fix in B-017 integration if possible"
     },
     {
       "id": "B-026",
       "title": "Remove classic cluster view; treemap is the only view (feedback F-17976023884297cf2)",
-      "status": "todo",
+      "status": "doing",
       "owner": "",
       "branch": "",
       "evidence": [],
@@ -326,7 +334,7 @@
     {
       "id": "B-027",
       "title": "Security hardening: require application/json on scale/restart/rollback (CSRF); gate pods/eviction on delete verb",
-      "status": "todo",
+      "status": "doing",
       "owner": "",
       "branch": "",
       "evidence": [],
@@ -336,7 +344,7 @@
     {
       "id": "B-028",
       "title": "Stop GitGuardian alerts: build fake secret fixtures at runtime + .gitguardian.yaml paths-ignore for test files",
-      "status": "todo",
+      "status": "doing",
       "owner": "",
       "branch": "",
       "evidence": [],
