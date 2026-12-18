@@ -70,7 +70,8 @@ test("ui: browse a custom resource from the rail and open its YAML", async ({ pa
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Overview" })).toHaveCount(0);
 
-  await page.screenshot({ path: "../docs/evidence/parity-crd-ui-dark.png" });
+  // Evidence PNGs are tracked: only rewritten on request (EVIDENCE=1), so `make verify` leaves the tree clean.
+  if (process.env.EVIDENCE === "1") await page.screenshot({ path: "../docs/evidence/parity-crd-ui-dark.png" });
   expect(errors).toEqual([]);
 });
 
@@ -84,5 +85,5 @@ test("ui: Helm releases view", async ({ page }) => {
   await expect(table).toContainText("0.3.1");
   await expect(table).toContainText("7.2.4");
   await expect(table).toContainText("deployed");
-  await page.screenshot({ path: "../docs/evidence/parity-helm-ui-dark.png" });
+  if (process.env.EVIDENCE === "1") await page.screenshot({ path: "../docs/evidence/parity-helm-ui-dark.png" });
 });
