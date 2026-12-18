@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T13:51:52.226Z",
+    "updatedAt": "2026-12-18T13:52:22.294Z",
     "pushOk": true,
     "notice": "API spending-limit errors (HTTP 402) stopped all agents at ~13:45Z; API reachable again at ~13:48Z, 3 agents resumed. If 402s recur the run pauses again (WIP is always pushed)."
   },
@@ -37,10 +37,10 @@
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "B-021 parity batch 3 (resumed)",
+      "task": "B-021 parity batch 3 7363fad (VERIFY PASS), in QA",
       "branch": "agent/parity-1",
-      "status": "running",
-      "lastActivity": "2026-12-18T13:48:19.474Z"
+      "status": "done",
+      "lastActivity": "2026-12-18T13:52:22.127Z"
     },
     {
       "name": "qa-perf",
@@ -89,6 +89,14 @@
       "branch": "",
       "status": "running",
       "lastActivity": "2026-12-18T13:51:51.979Z"
+    },
+    {
+      "name": "qa-parity3",
+      "role": "qa-parity3",
+      "task": "QA parity-3 + app-wide CSRF check",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T13:52:22.213Z"
     }
   ],
   "verify": [
@@ -519,6 +527,11 @@
       "ts": "2026-12-18T13:51:52.226Z",
       "who": "orchestrator",
       "text": "B-017 treemap integrated as default Home (live data, Map|Classic, impact panel, / search); QA dispatched"
+    },
+    {
+      "ts": "2026-12-18T13:52:22.294Z",
+      "who": "orchestrator",
+      "text": "parity-3 done (7363fad): log filter, label selectors, events feed, cordon/drain, StorageClasses. QA dispatched incl. app-wide CSRF check (text/plain POST)."
     }
   ]
 }

@@ -263,7 +263,7 @@
       "id": "B-021",
       "title": "Parity batch 3: log search, label selectors, cluster events feed, node cordon/drain, StorageClasses",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-3",
       "evidence": [],
