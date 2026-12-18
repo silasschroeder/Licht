@@ -1,9 +1,0 @@
-?   	github.com/silasschroeder/licht/go	[no test files]
-?   	github.com/silasschroeder/licht/go/config	[no test files]
-goos: darwin
-goarch: arm64
-pkg: github.com/silasschroeder/licht/go/handlers
-cpu: Apple M5 Pro
-BenchmarkListPods10k-15    	      20	  16454638 ns/op
-PASS
-ok  	github.com/silasschroeder/licht/go/handlers	0.954s
