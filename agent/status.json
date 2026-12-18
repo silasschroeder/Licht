@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T13:45:56.811Z",
+    "updatedAt": "2026-12-18T13:47:48.951Z",
     "pushOk": true,
     "notice": "PAUSED: LLM proxy daily spending limit reached (EUR 50/day, resets 00:00 UTC). All agents stopped; WIP pushed on agent/* branches. Raise the proxy daily limit or restart after reset to continue."
   },
@@ -232,6 +232,64 @@
           "detail": "0s"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T13:47:44.914Z",
+      "commit": "ecd970f",
+      "branch": "agent/integration",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "3s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "5s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "10s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "68s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "4s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "0s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "PASS",
+          "detail": "0s"
+        }
+      ]
     }
   ],
   "perf": [
@@ -436,6 +494,11 @@
       "ts": "2026-12-18T13:45:56.740Z",
       "who": "orchestrator",
       "text": "All 4 agents killed by HTTP 402 (proxy daily limit EUR 50). WIP checkpointed + pushed: parity-3, qa-ai-ops-2, verify-hygiene (complete, unverified by orchestrator), ui-integrate."
+    },
+    {
+      "ts": "2026-12-18T13:47:48.951Z",
+      "who": "orchestrator",
+      "text": "Orchestrator merged agent/verify-hygiene (B-024): verify now leaves tree clean (tree-clean check). VERIFY PASS."
     }
   ]
 }

@@ -22,7 +22,7 @@
 - Merged in agent/integration (VERIFY PASS 75d2e2b): B-005, B-009 (/lab), B-010..B-016 (logs, RBAC, rollback, read-only, CRDs, Helm), B-014 perf budgets. Parity 25/36.
 - Pending, in order of next steps:
   1. agent/qa-ai-ops-2 (WIP): security re-QA of agent/ai-ops-fix (c8e207d = B-006 ok + B-007 fixes + B-008 eval, mock 8/8, builder VERIFY PASS). It contains a half-done merge with integration. Re-run the re-QA, then merge into integration. This is the whole G2 stream.
-  2. agent/verify-hygiene (74f3668, agent's last commit looked complete): verify leaves the tree clean. Needs a VERIFY run and a quick QA, then merge (B-024).
+  2. DONE: agent/verify-hygiene merged (B-024), VERIFY PASS incl. tree-clean.
   3. agent/ui-integrate (WIP): B-017 Treemap as the default cluster view, built on live ResourceData; classic view kept. Unfinished and unverified.
   4. agent/parity-3 (WIP): B-021 log search, label selectors, events feed, cordon/drain, StorageClasses. Unfinished and unverified; the cordon/drain write path needs security-review.
   5. B-020 real-provider eval (<=$15) after 15:12Z, only if the proxy allows it. Then the final docs/RUN_REPORT.md and B-023 consolidation of all agent/* branches.
