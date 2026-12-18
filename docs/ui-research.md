@@ -1,6 +1,6 @@
 # UI research: structural cluster views
 
-Status: research and design only. Nothing here ships until the `/lab` prototypes are built and re-scored (section 5).
+Status: three `/lab` prototypes built and scored (section 4, B-009); not integrated into the main app. As built, data comes from one `GET /api/topology` snapshot (`go/handlers/topology.go`, client in `frontend/lib/lab/topology.ts`, which also holds the `?synthetic=N` generator), the graph and blast radius live in `lib/lab/graph.ts`, layouts in `lib/lab/layouts.ts`, drawing in `lib/lab/draw.ts` and the shared shell in `components/lab/LabView.tsx`. The `app/lab/_lib/*` paths in section 3 were the plan, not the result. How to add a prototype: `.claude/skills/licht-ui-lab/SKILL.md`.
 
 ## 0. Problem and goal
 
@@ -183,12 +183,30 @@ Rationale for the predictions:
 - P2 has the cheapest render. Its fleet-zoom cells of 2-4 px are too small for glyphs, so it leans on size and alpha, hence a 3 for colour-blind safety.
 - P3 is best at impact, but zoom 1 is abstract (counts, not shapes) and dense link areas get busy, hence a 3 for readability.
 
-### Re-score after building (fill in)
+### Re-score after building (B-009, measured)
+
+Data: live `licht-dev` (101 nodes: 100 kwok + control plane, ~10k pods across `scale-1..20`, plus the faults in `scripts/lab-broken.yaml`: ImagePullBackOff behind a Service, a Pending PVC blocking a pod, an unschedulable pod) and the seeded generator at `?synthetic=10000` (100 nodes, 40 namespaces, 10k pods, ~2% failed). Viewport 1440 x 900, headless Chromium, `LAB_RECORD=1 npx playwright test e2e/lab.spec.ts`. Numbers are in `perf/frontend-metrics.json` (`lab_*`).
+
+| Prototype | Draw p95, live 10k | Draw p95, synthetic 10k | rAF fps while panning + zooming | First render | `n` focuses worst problem at |
+|---|---|---|---|---|---|
+| P1 Treemap | 3.5 ms | 7.8 ms (11 259 marks) | 60.4 | 525 ms | 0.87 s after navigation |
+| P2 Racks | 1.5 ms | 1.6 ms (10 095 marks) | 60.4 | 534 ms | 0.86 s |
+| P3 Flow | 0.8 ms | 0.9 ms (12 133 marks) | 60.4 | 523 ms | 0.91 s |
+
+fps is capped by vsync, so draw p95 (time inside one `draw()`) is the meaningful number; every prototype stays well inside the 16 ms frame budget, and the e2e asserts p95 < 16 ms. "Find broken" was measured as a scripted proxy (load, Tab to the map, press `n`, check that the focused id is in `deriveProblems` order and the blast radius panel opened), not with fresh users. Colour-blind safety was checked with Chromium's vision-deficiency emulation (`docs/ui/treemap-deuteranopia.png`, `racks-protanopia.png`, `flow-achromatopsia.png`): in all three, failed (X), pending (hatch), completed (outline + check), not ready (notch) and unknown (dotted + ?) stay distinct without hue. The palette validator confirms why this matters: `--status-running` vs `--status-pending` is only ΔE 5.7 under protanopia, below the floor, so hue alone would fail.
 
 | Prototype | Find broken <10s | 60fps @100 nodes/10k pods | Readable at 3 zooms | Colour-blind safe | Keyboard | Total /25 | Notes |
 |---|---|---|---|---|---|---|---|
-| P1 Treemap | | | | | | | |
-| P2 Racks | | | | | | | |
-| P3 Flow | | | | | | | |
+| P1 Treemap | 5 | 5 | 4 | 4 | 4 | **22** | Namespaces with problems are placed first (top-left) with at least 6% area and a "(n broken)" label, so faults are never a sliver at the edge. Failed pods are the only full-alpha marks. At zoom 1 the pod cells are 3-6 px, too small for glyphs, so separation there rests on alpha, size and position. Shows containment (namespace > workload > pod) best; node placement is text only. Highest draw cost of the three, still half the budget. |
+| P2 Racks | 4 | 5 | 4 | 4 | 4 | **21** | Racks with problems sort first and lead their label with "n broken:"; unscheduled pods get their own hatched rack. Best answer to "is it the machine or the app". Impact (which service, which PVC) appears only in the side panel sentence, not on the map. The 8 px header text at fleet zoom is near the legibility limit. |
+| P3 Flow | 5 | 5 | 3 | 5 | 4 | **22** | Answers "what does it affect" most directly: broken bands first, dashed links on broken paths (works even in achromatopsia), and the blast path sentence. Zoom 1 is a tall, width-fitted list that needs scrolling with 20+ namespaces, so most of the cluster is off screen and big workloads collapse into pod stripes. |
 
-Likely outcome to test: P2's fleet view and P3's impact path may combine into the final view, with racks as the overview and a flow panel for the focused item. The rubric should confirm or refute this before any change to the main app.
+Keyboard (all three): Tab reaches the map (`role="application"`, visible 2 px focus ring), arrows move spatially between siblings, Enter zooms into the focused item and focuses its worst child, Esc/Backspace zooms out, `n`/`N` cycle problems, `b` toggles the blast radius, `+`/`-` zoom. A hidden ARIA tree and a polite live region announce the focused item. All score 4, not 5, because `/` search and `?` key help from section 2 are not built yet.
+
+### Recommendation: P1 Treemap as the overview, with P3's dependency path in the detail panel
+
+P1 and P3 tie on points, and P1 wins on the requirement that breaks the tie: neighbours stay visible. The treemap puts all 10k pods, every namespace and every workload on one screen with no scrolling, the form of each region says what it is (dashed namespace, hexagon or triangle workload, square pod, circle and cylinder badges for services and PVCs), and the problem namespace is pinned top-left with its broken count, so "what is broken" is answered at first glance and `n` lands on it in under a second. P3 is better at "what does it affect", but at cluster zoom it is a long list where most neighbours are off screen. That strength travels well as text: the blast-radius sentence and outlined related items already work on top of the treemap. For integration, build P1 as the map, keep P3's Service -> Workload -> Pod -> PVC -> PV path as the side-panel view for the focused item, and add P2's per-node grouping as a toggle (group pods by node instead of workload) rather than a separate view.
+
+Remaining gaps before integration: live updates are not wired (the lab loads one compact snapshot from `/api/topology` and needs a delta stream in the same slim shape); `/` search and `?` help are missing; find-broken still needs a timed session with real users.
+
+The pre-build guess that racks plus a flow panel would win was refuted: the treemap overview with the flow path as text scored higher, because racks hide impact and flow hides neighbours.
