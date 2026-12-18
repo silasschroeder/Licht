@@ -10,13 +10,45 @@ interface LogViewerProps {
 
 const API_BASE = "";
 
+/** Query for /api/pods/logs; shared by the stream and the full-log download. */
+export function logParams(o: {
+  namespace: string;
+  name: string;
+  container?: string;
+  previous?: boolean;
+  timestamps?: boolean;
+  since?: string;
+  tail: string;
+}): URLSearchParams {
+  const params = new URLSearchParams({ namespace: o.namespace, name: o.name });
+  if (o.container) params.set("container", o.container);
+  if (o.previous) params.set("previous", "true");
+  if (o.timestamps) params.set("timestamps", "true");
+  if (o.since && o.since !== "all") params.set("since", o.since);
+  params.set("tail", o.tail);
+  return params;
+}
+
+/** URL of the non-streaming full-log download (same options, no screen cap). */
+export function logDownloadUrl(o: Parameters<typeof logParams>[0]): string {
+  const params = logParams(o);
+  params.set("download", "1");
+  return `${API_BASE}/api/pods/logs?${params}`;
+}
+
 export function LogViewer({ namespace, name }: LogViewerProps) {
   const [lines, setLines] = useState<string[]>([]);
+  // Lines received for the current stream, including ones trimmed from `lines`.
+  const [received, setReceived] = useState(0);
   const [containers, setContainers] = useState<string[]>([]);
   const [container, setContainer] = useState<string>("");
   const [follow, setFollow] = useState(true);
   const [wrap, setWrap] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previous, setPrevious] = useState(false);
+  const [timestamps, setTimestamps] = useState(false);
+  const [since, setSince] = useState("all");
+  const [tail, setTail] = useState("500");
 
   const outputRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(follow);
@@ -51,15 +83,16 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
   useEffect(() => {
     if (!namespace || !name) return;
     setLines([]);
+    setReceived(0);
     setError(null);
 
-    const params = new URLSearchParams({ namespace, name });
-    if (container) params.set("container", container);
+    const params = logParams({ namespace, name, container, previous, timestamps, since, tail });
     const es = new EventSource(`${API_BASE}/api/pods/logs?${params}`);
 
     es.addEventListener("log", (ev) => {
       try {
         const line = JSON.parse((ev as MessageEvent).data);
+        setReceived((n) => n + 1);
         setLines((prev) => {
           // Cap retained lines so a long-running follow does not grow unbounded.
           const next = prev.length > 5000 ? prev.slice(-4000) : prev;
@@ -71,6 +104,8 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     });
     es.addEventListener("error", (ev) => {
       const data = (ev as MessageEvent).data;
+      // A non-following (previous) stream ends by closing; do not reconnect.
+      if (previous && !data) es.close();
       if (data) {
         try {
           setError(JSON.parse(data));
@@ -81,7 +116,7 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     });
 
     return () => es.close();
-  }, [namespace, name, container]);
+  }, [namespace, name, container, previous, timestamps, since, tail]);
 
   // Auto-scroll to bottom while following.
   useEffect(() => {
@@ -105,6 +140,14 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
     setFollow(true);
   };
 
+  // The on-screen buffer is capped, so download asks the server for the full
+  // log with the same options instead of saving what is on screen.
+  const downloadHref =
+    namespace && name
+      ? logDownloadUrl({ namespace, name, container, previous, timestamps, since, tail })
+      : "";
+  const hidden = received - lines.length;
+
   return (
     <div className={styles.logsPane}>
       <div className={styles.toolbar}>
@@ -123,6 +166,54 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
           </select>
         )}
         <button
+          className={`${styles.toggle} ${previous ? styles.toggleOn : ""}`}
+          onClick={() => setPrevious((p) => !p)}
+          title="Logs of the previous (crashed/restarted) container instance"
+        >
+          previous
+        </button>
+        <button
+          className={`${styles.toggle} ${timestamps ? styles.toggleOn : ""}`}
+          onClick={() => setTimestamps((t) => !t)}
+        >
+          timestamps
+        </button>
+        <select
+          className={styles.select}
+          value={since}
+          onChange={(e) => setSince(e.target.value)}
+          aria-label="Since"
+        >
+          <option value="all">since: all</option>
+          <option value="5m">last 5m</option>
+          <option value="15m">last 15m</option>
+          <option value="1h">last 1h</option>
+          <option value="6h">last 6h</option>
+        </select>
+        <select
+          className={styles.select}
+          value={tail}
+          onChange={(e) => setTail(e.target.value)}
+          aria-label="Tail lines"
+        >
+          {["100", "500", "1000", "5000", "all"].map((t) => (
+            <option key={t} value={t}>
+              {t === "all" ? "all lines" : `tail ${t}`}
+            </option>
+          ))}
+        </select>
+        <a
+          className={styles.toggle}
+          href={downloadHref}
+          download
+          aria-label="Download full log"
+          title="Download the full log from the server (not just what is shown)"
+          aria-disabled={lines.length === 0}
+          data-testid="log-download"
+        >
+          download
+        </a>
+        <button
           className={`${styles.toggle} ${wrap ? styles.toggleOn : ""}`}
           onClick={() => setWrap((w) => !w)}
         >
@@ -135,6 +226,13 @@ export function LogViewer({ namespace, name }: LogViewerProps) {
           {follow ? "following" : "follow"}
         </button>
       </div>
+
+      {hidden > 0 && !error && (
+        <div className={styles.truncNote} role="status" data-testid="log-truncated-note">
+          Showing last {lines.length.toLocaleString()} of {received.toLocaleString()} lines.{" "}
+          {hidden.toLocaleString()} earlier lines are not shown; use download for the full log.
+        </div>
+      )}
 
       <div
         ref={outputRef}

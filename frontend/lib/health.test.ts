@@ -18,6 +18,11 @@ function emptyData(): ResourceData {
     horizontalPodAutoscalers: [],
     configMaps: [],
     secrets: [],
+    serviceAccounts: [],
+    roles: [],
+    clusterRoles: [],
+    roleBindings: [],
+    clusterRoleBindings: [],
   };
 }
 

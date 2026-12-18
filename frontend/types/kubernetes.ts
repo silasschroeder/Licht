@@ -217,6 +217,31 @@ export interface Secret {
   createdAt?: string | null;
 }
 
+export interface ServiceAccount {
+  name: string;
+  namespace: string;
+  secrets: number;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface Role {
+  name: string;
+  namespace?: string; // absent for ClusterRole
+  rules: number;
+  age: string;
+  createdAt?: string | null;
+}
+
+export interface RoleBinding {
+  name: string;
+  namespace?: string; // absent for ClusterRoleBinding
+  role: string;
+  subjects: string;
+  age: string;
+  createdAt?: string | null;
+}
+
 export interface ResourceData {
   pods: Pod[];
   services: Service[];
@@ -232,6 +257,11 @@ export interface ResourceData {
   horizontalPodAutoscalers: HorizontalPodAutoscaler[];
   configMaps: ConfigMap[];
   secrets: Secret[];
+  serviceAccounts: ServiceAccount[];
+  roles: Role[];
+  clusterRoles: Role[];
+  roleBindings: RoleBinding[];
+  clusterRoleBindings: RoleBinding[];
 }
 
 export type ResourceType =
@@ -248,7 +278,12 @@ export type ResourceType =
   | "ingresses"
   | "horizontalPodAutoscalers"
   | "configMaps"
-  | "secrets";
+  | "secrets"
+  | "serviceAccounts"
+  | "roles"
+  | "clusterRoles"
+  | "roleBindings"
+  | "clusterRoleBindings";
 
 export type ResourceItem =
   | Pod
@@ -264,4 +299,59 @@ export type ResourceItem =
   | Ingress
   | HorizontalPodAutoscaler
   | ConfigMap
-  | Secret;
+  | Secret
+  | ServiceAccount
+  | Role
+  | RoleBinding;
+
+// --- Custom resources (CRD browsing, read-only) ---
+
+export interface CRDColumn {
+  name: string;
+  type: string;
+  jsonPath: string;
+}
+
+export interface CRDInfo {
+  name: string; // plural.group
+  group: string;
+  version: string;
+  kind: string;
+  plural: string;
+  scope: "Namespaced" | "Cluster";
+  shortNames: string[];
+  columns: CRDColumn[];
+}
+
+export interface CustomResourceRow {
+  name: string;
+  namespace: string;
+  createdAt: string;
+  cells: Record<string, string>;
+}
+
+export interface CustomResourceList {
+  columns: CRDColumn[];
+  scope: "Namespaced" | "Cluster";
+  items: CustomResourceRow[];
+}
+
+/** Locates a custom resource type for the API (/api/custom/{group}/{version}/{plural}). */
+export interface CustomRef {
+  group: string;
+  version: string;
+  plural: string;
+}
+
+// --- Helm releases (read-only metadata) ---
+
+export interface HelmRelease {
+  name: string;
+  namespace: string;
+  chart: string;
+  version: string;
+  appVersion: string;
+  status: string;
+  revision: number;
+  updated: string;
+}

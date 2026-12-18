@@ -1,5 +1,6 @@
 "use client";
 
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useEffect, useRef, useState } from "react";
 import styles from "./AIAssistant.module.css";
 
@@ -162,6 +163,7 @@ export function AIAssistant({
 // ActionCard renders a model-proposed change and only executes it on an
 // explicit Apply click, via the same endpoints the drawer buttons use.
 function ActionCard({ action }: { action: ProposedAction }) {
+  const { readOnly } = useCapabilities();
   const [state, setState] = useState<"idle" | "applying" | "done" | "error">(
     "idle"
   );
@@ -199,6 +201,10 @@ function ActionCard({ action }: { action: ProposedAction }) {
         <div className={styles.actionDone}>Applied.</div>
       ) : state === "error" ? (
         <div className={styles.actionError}>{msg}</div>
+      ) : readOnly ? (
+        <div className={styles.actionError}>
+          Read-only mode: this change can only be applied by an admin with write access.
+        </div>
       ) : (
         <button
           className={styles.applyBtn}

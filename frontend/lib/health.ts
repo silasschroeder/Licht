@@ -20,7 +20,7 @@ function parseRatio(s: string | undefined): [number, number] | null {
   return [parseInt(m[1], 10), parseInt(m[2], 10)];
 }
 
-const CRITICAL_POD_STATUSES = new Set([
+export const CRITICAL_POD_STATUSES = new Set([
   "CrashLoopBackOff",
   "Failed",
   "Error",

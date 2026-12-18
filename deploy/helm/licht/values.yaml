@@ -25,12 +25,25 @@ serviceAccount:
   create: true
   name: ""
 
+# Read-only mode: the API rejects every write (scale, restart, rollback, delete,
+# apply, create, exec) with 403 and the UI hides those controls. Also narrows
+# the ClusterRole to get/list/watch and drops pods/exec and */scale.
+readOnly: false
+
 rbac:
   create: true
   # Verbs granted on every managed resource type (core, apps, batch).
   # Default is full read/write. For a read-only dashboard, replace with
   # [get, list, watch].
   verbs: [get, list, watch, create, update, patch, delete]
+  # Read access (get, list) for browsing custom resources: the API groups whose
+  # resources the Custom Resources section may read. Empty by default (least
+  # privilege): CRD discovery still works but instances cannot be listed until
+  # you name the groups, e.g. ["cert-manager.io", "argoproj.io"]. Do NOT use
+  # ["*"]: with resources ["*"] it grants get/list on every type and
+  # subresource, including nodes/proxy and pods/exec, even when readOnly=true.
+  customResources:
+    apiGroups: []
 
 resources:
   requests:
