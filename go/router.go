@@ -35,6 +35,7 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	api.Handle("/cronjobs", handlers.MakeResourceHandler(client, handlers.FetchCronJobs)).Methods("GET")
 	api.Handle("/persistentvolumeclaims", handlers.MakeResourceHandler(client, handlers.FetchPVCs)).Methods("GET")
 	api.Handle("/persistentvolumes", handlers.MakeResourceHandler(client, handlers.FetchPVs)).Methods("GET")
+	api.Handle("/storageclasses", handlers.MakeResourceHandler(client, handlers.FetchStorageClasses)).Methods("GET")
 	api.Handle("/ingresses", handlers.MakeResourceHandler(client, handlers.FetchIngresses)).Methods("GET")
 	api.Handle("/horizontalpodautoscalers", handlers.MakeResourceHandler(client, handlers.FetchHPAs)).Methods("GET")
 	api.Handle("/configmaps", handlers.MakeResourceHandler(client, handlers.FetchConfigMaps)).Methods("GET")

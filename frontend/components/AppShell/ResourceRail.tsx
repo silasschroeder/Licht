@@ -22,6 +22,7 @@ export type RailView =
   | "cronJobs"
   | "persistentVolumeClaims"
   | "persistentVolumes"
+  | "storageClasses"
   | "ingresses"
   | "horizontalPodAutoscalers"
   | "configMaps"
@@ -66,6 +67,7 @@ const ITEMS: RailItem[] = [
   { key: "ingresses", label: "Ingresses", mark: "in", group: "resources" },
   { key: "persistentVolumeClaims", label: "PVCs", mark: "pc", group: "resources" },
   { key: "persistentVolumes", label: "PVs", mark: "pv", group: "resources" },
+  { key: "storageClasses", label: "StorageClasses", mark: "sc", group: "resources" },
   { key: "horizontalPodAutoscalers", label: "HPAs", mark: "hp", group: "resources" },
   { key: "serviceAccounts", label: "ServiceAccounts", mark: "sa", group: "access" },
   { key: "roles", label: "Roles", mark: "ro", group: "access" },

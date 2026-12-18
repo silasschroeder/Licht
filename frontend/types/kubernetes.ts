@@ -182,6 +182,17 @@ export interface PersistentVolume {
   createdAt?: string | null;
 }
 
+export interface StorageClass {
+  name: string;
+  provisioner: string;
+  reclaimPolicy: string;
+  volumeBindingMode: string;
+  allowExpansion: boolean;
+  isDefault: boolean;
+  age: string;
+  createdAt?: string | null;
+}
+
 export interface Ingress {
   name: string;
   namespace: string;
@@ -255,6 +266,7 @@ export interface ResourceData {
   cronJobs: CronJob[];
   persistentVolumeClaims: PersistentVolumeClaim[];
   persistentVolumes: PersistentVolume[];
+  storageClasses: StorageClass[];
   ingresses: Ingress[];
   horizontalPodAutoscalers: HorizontalPodAutoscaler[];
   configMaps: ConfigMap[];
@@ -277,6 +289,7 @@ export type ResourceType =
   | "cronJobs"
   | "persistentVolumeClaims"
   | "persistentVolumes"
+  | "storageClasses"
   | "ingresses"
   | "horizontalPodAutoscalers"
   | "configMaps"
@@ -298,6 +311,7 @@ export type ResourceItem =
   | CronJob
   | PersistentVolumeClaim
   | PersistentVolume
+  | StorageClass
   | Ingress
   | HorizontalPodAutoscaler
   | ConfigMap

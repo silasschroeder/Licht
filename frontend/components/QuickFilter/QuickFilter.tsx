@@ -166,6 +166,7 @@ export function QuickFilter({
       cronJobs: [],
       persistentVolumeClaims: [],
       persistentVolumes: [],
+      storageClasses: [],
       ingresses: [],
       horizontalPodAutoscalers: [],
       configMaps: [],

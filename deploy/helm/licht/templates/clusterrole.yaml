@@ -53,6 +53,10 @@ rules:
   - apiGroups: ["autoscaling"]
     resources: [horizontalpodautoscalers]
     verbs: {{ $verbs | toJson }}
+  # StorageClass browsing is read-only, independent of rbac.verbs.
+  - apiGroups: ["storage.k8s.io"]
+    resources: [storageclasses]
+    verbs: [get, list, watch]
   # RBAC browsing is strictly read-only, independent of rbac.verbs.
   - apiGroups: [""]
     resources: [serviceaccounts]

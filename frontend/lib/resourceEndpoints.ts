@@ -12,6 +12,7 @@ export const LIST_ENDPOINT: Record<ResourceType, string> = {
   cronJobs: "/api/cronjobs",
   persistentVolumeClaims: "/api/persistentvolumeclaims",
   persistentVolumes: "/api/persistentvolumes",
+  storageClasses: "/api/storageclasses",
   ingresses: "/api/ingresses",
   horizontalPodAutoscalers: "/api/horizontalpodautoscalers",
   configMaps: "/api/configmaps",

@@ -51,7 +51,7 @@ var knownReadRoutes = map[string]bool{
 	"/api/capabilities": true, "/api/pods": true, "/api/topology": true, "/api/nodes": true, "/api/namespaces": true,
 	"/api/services": true, "/api/deployments": true, "/api/replicasets": true,
 	"/api/statefulsets": true, "/api/daemonsets": true, "/api/jobs": true, "/api/cronjobs": true,
-	"/api/persistentvolumeclaims": true, "/api/persistentvolumes": true, "/api/ingresses": true,
+	"/api/persistentvolumeclaims": true, "/api/persistentvolumes": true, "/api/storageclasses": true, "/api/ingresses": true,
 	"/api/horizontalpodautoscalers": true, "/api/configmaps": true, "/api/secrets": true,
 	"/api/serviceaccounts": true, "/api/roles": true, "/api/clusterroles": true,
 	"/api/rolebindings": true, "/api/clusterrolebindings": true,

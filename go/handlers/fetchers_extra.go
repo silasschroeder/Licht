@@ -30,6 +30,16 @@ type PVInfo struct {
 	Age          string `json:"age"`
 }
 
+type StorageClassInfo struct {
+	Name              string `json:"name"`
+	Provisioner       string `json:"provisioner"`
+	ReclaimPolicy     string `json:"reclaimPolicy"`
+	VolumeBindingMode string `json:"volumeBindingMode"`
+	AllowExpansion    bool   `json:"allowExpansion"`
+	IsDefault         bool   `json:"isDefault"`
+	Age               string `json:"age"`
+}
+
 type IngressInfo struct {
 	Name      string `json:"name"`
 	Namespace string `json:"namespace"`
@@ -217,6 +227,32 @@ func FetchSecrets(ctx context.Context, client kubernetes.Interface) (interface{}
 			Type:      string(s.Type),
 			Keys:      keys,
 			Age:       calculateAge(s.CreationTimestamp.Time),
+		})
+	}
+	return out, nil
+}
+
+// FetchStorageClasses lists StorageClasses (read-only).
+func FetchStorageClasses(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
+	list, err := client.StorageV1().StorageClasses().List(ctx, listOpts(ctx))
+	if err != nil {
+		return nil, err
+	}
+	out := []StorageClassInfo{}
+	for _, sc := range list.Items {
+		reclaim, binding := "Delete", "Immediate"
+		if sc.ReclaimPolicy != nil {
+			reclaim = string(*sc.ReclaimPolicy)
+		}
+		if sc.VolumeBindingMode != nil {
+			binding = string(*sc.VolumeBindingMode)
+		}
+		def := sc.Annotations["storageclass.kubernetes.io/is-default-class"] == "true" ||
+			sc.Annotations["storageclass.beta.kubernetes.io/is-default-class"] == "true"
+		out = append(out, StorageClassInfo{
+			Name: sc.Name, Provisioner: sc.Provisioner, ReclaimPolicy: reclaim, VolumeBindingMode: binding,
+			AllowExpansion: sc.AllowVolumeExpansion != nil && *sc.AllowVolumeExpansion,
+			IsDefault:      def, Age: calculateAge(sc.CreationTimestamp.Time),
 		})
 	}
 	return out, nil

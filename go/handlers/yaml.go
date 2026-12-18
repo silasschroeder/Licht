@@ -149,7 +149,7 @@ func maskSecret(m map[string]interface{}) {
 var canonicalKinds = map[string]string{
 	"replicaset": "ReplicaSet", "statefulset": "StatefulSet", "daemonset": "DaemonSet",
 	"cronjob": "CronJob", "configmap": "ConfigMap", "persistentvolumeclaim": "PersistentVolumeClaim",
-	"persistentvolume": "PersistentVolume", "horizontalpodautoscaler": "HorizontalPodAutoscaler",
+	"persistentvolume": "PersistentVolume", "storageclass": "StorageClass", "horizontalpodautoscaler": "HorizontalPodAutoscaler",
 	"serviceaccount": "ServiceAccount", "clusterrole": "ClusterRole", "rolebinding": "RoleBinding",
 	"clusterrolebinding": "ClusterRoleBinding",
 }
@@ -175,6 +175,8 @@ func defaultAPIVersionForKind(kindLower string) string {
 		return "batch/v1"
 	case "ingress":
 		return "networking.k8s.io/v1"
+	case "storageclass":
+		return "storage.k8s.io/v1"
 	case "horizontalpodautoscaler":
 		return "autoscaling/v2"
 	case "role", "clusterrole", "rolebinding", "clusterrolebinding":
@@ -220,6 +222,8 @@ func getObjectYAMLMap(ctx context.Context, client kubernetes.Interface, kindLowe
 		obj, err = client.CoreV1().PersistentVolumeClaims(ns).Get(ctx, name, metav1.GetOptions{})
 	case "persistentvolume":
 		obj, err = client.CoreV1().PersistentVolumes().Get(ctx, name, metav1.GetOptions{})
+	case "storageclass":
+		obj, err = client.StorageV1().StorageClasses().Get(ctx, name, metav1.GetOptions{})
 	case "horizontalpodautoscaler":
 		obj, err = client.AutoscalingV2().HorizontalPodAutoscalers(ns).Get(ctx, name, metav1.GetOptions{})
 	case "serviceaccount":

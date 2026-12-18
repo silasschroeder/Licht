@@ -94,6 +94,7 @@ function getResourceKind(type: ResourceType): string {
     cronJobs: "CronJob",
     persistentVolumeClaims: "PersistentVolumeClaim",
     persistentVolumes: "PersistentVolume",
+    storageClasses: "StorageClass",
     ingresses: "Ingress",
     horizontalPodAutoscalers: "HorizontalPodAutoscaler",
     configMaps: "ConfigMap",

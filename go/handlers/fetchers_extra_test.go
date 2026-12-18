@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/client-go/kubernetes/fake"
@@ -49,4 +50,34 @@ func TestFetchSecretsHidesValues(t *testing.T) {
 	}
 	// SecretInfo has no values field; this asserts at the type level too, but
 	// double-check the serialized form carries no value bytes.
+}
+
+func TestFetchStorageClasses(t *testing.T) {
+	reclaim := corev1.PersistentVolumeReclaimRetain
+	binding := storagev1.VolumeBindingWaitForFirstConsumer
+	yes := true
+	client := fake.NewSimpleClientset(
+		&storagev1.StorageClass{
+			ObjectMeta:           metav1.ObjectMeta{Name: "standard", Annotations: map[string]string{"storageclass.kubernetes.io/is-default-class": "true"}},
+			Provisioner:          "rancher.io/local-path",
+			ReclaimPolicy:        &reclaim,
+			VolumeBindingMode:    &binding,
+			AllowVolumeExpansion: &yes,
+		},
+		&storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: "plain"}, Provisioner: "x"},
+	)
+	res, err := FetchStorageClasses(context.Background(), client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]StorageClassInfo{}
+	for _, sc := range res.([]StorageClassInfo) {
+		got[sc.Name] = sc
+	}
+	if s := got["standard"]; !s.IsDefault || !s.AllowExpansion || s.ReclaimPolicy != "Retain" || s.VolumeBindingMode != "WaitForFirstConsumer" {
+		t.Errorf("standard: %+v", s)
+	}
+	if p := got["plain"]; p.IsDefault || p.ReclaimPolicy != "Delete" || p.VolumeBindingMode != "Immediate" {
+		t.Errorf("plain defaults wrong: %+v", p)
+	}
 }
