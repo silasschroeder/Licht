@@ -215,7 +215,11 @@ func detectIncidents(pods []*corev1.Pod, rss []*appsv1.ReplicaSet, deps []*appsv
 	for _, d := range deps {
 		for _, c := range d.Status.Conditions {
 			if c.Type == appsv1.DeploymentProgressing && c.Status == corev1.ConditionFalse {
-				add("RolloutFailed", d.Namespace, ObjectRef{"Deployment", d.Namespace, d.Name}, c.Reason, "", c.Message, "")
+				container := "" // single-container workloads get a concrete target for the rules
+				if cs := d.Spec.Template.Spec.Containers; len(cs) == 1 {
+					container = cs[0].Name
+				}
+				add("RolloutFailed", d.Namespace, ObjectRef{"Deployment", d.Namespace, d.Name}, c.Reason, container, c.Message, "")
 			}
 		}
 	}
@@ -252,6 +256,12 @@ func detectPod(p *corev1.Pod) (kind, reason, container, evidence string) {
 			case "ImagePullBackOff", "ErrImagePull", "InvalidImageName":
 				return "ImagePullBackOff", w.Reason, cs.Name, fmt.Sprintf("container %s image %s: %s", cs.Name, cs.Image, w.Message)
 			}
+		}
+		// Newer kubelets can report the back-off period as Terminated (reason
+		// Error) instead of Waiting/CrashLoopBackOff; a terminated container
+		// that has already been restarted is the same crash loop.
+		if t := cs.State.Terminated; t != nil && cs.RestartCount > 0 && p.Spec.RestartPolicy != corev1.RestartPolicyNever {
+			return "CrashLoopBackOff", "CrashLoopBackOff", cs.Name, fmt.Sprintf("container %s: exited %s (code %d) and keeps restarting (restarts %d)", cs.Name, t.Reason, t.ExitCode, cs.RestartCount)
 		}
 		if cs.State.Running != nil && !cs.Ready && cs.RestartCount > 0 {
 			return "ProbeFailing", "NotReadyWithRestarts", cs.Name, fmt.Sprintf("container %s running but not ready, restarts %d", cs.Name, cs.RestartCount)

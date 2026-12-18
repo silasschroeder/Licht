@@ -1,0 +1,24 @@
+# Fault scenario "rollout-failed" (see scenarios.yaml for expectations). Pods schedule on the
+# real kind node: kwok fake nodes carry a NoSchedule taint we do not tolerate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rollout-failed
+  namespace: licht-faults
+  labels:
+    licht.dev/fault: rollout-failed
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 20
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  selector: {matchLabels: {licht.dev/fault: rollout-failed}}
+  template:
+    metadata: {labels: {licht.dev/fault: rollout-failed}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: web
+        image: nginx:1.27-alpine
+        imagePullPolicy: IfNotPresent
+        ports: [{containerPort: 80}]
+        readinessProbe: {httpGet: {path: /, port: 80}, periodSeconds: 2}
