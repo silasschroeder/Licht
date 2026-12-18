@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Licht run dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f1318;--panel:#171c23;--panel2:#1e252e;--bd:#2b3440;--fg:#d9e0e8;--mut:#8a97a6;--ok:#5fd38d;--warn:#f2c14e;--bad:#ff6b6b;--info:#6cb4ff;--link:#7cc0ff}
+[data-theme=light]{--bg:#f4f6f9;--panel:#fff;--panel2:#eef1f5;--bd:#cfd6df;--fg:#1c2530;--mut:#5a6675;--ok:#17803f;--warn:#8a6100;--bad:#c62828;--info:#1f5fae;--link:#1f5fae}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:var(--link)}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--bd);padding:8px 14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{font-size:15px;margin:0}
+.kpi{display:flex;flex-direction:column}.kpi b{font-size:15px;font-variant-numeric:tabular-nums}.kpi small{color:var(--mut)}
+.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.banner{padding:8px 14px;font-weight:600}
+.banner.red{background:var(--bad);color:#fff}.banner.yellow{background:var(--warn);color:#111}
+main{padding:12px 14px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(520px,1fr))}
+section{background:var(--panel);border:1px solid var(--bd);border-radius:6px;padding:10px;min-width:0}
+section.wide{grid-column:1/-1}
+h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mut);font-weight:500}
+.pill{display:inline-block;padding:0 7px;border-radius:9px;border:1px solid currentColor;font-size:11px;white-space:nowrap}
+.s-running,.s-PASS,.s-done{color:var(--ok)}.s-failed,.s-FAIL,.s-cut{color:var(--bad)}.s-idle,.s-todo{color:var(--mut)}.s-doing,.s-qa{color:var(--info)}
+.kanban{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:8px;overflow-x:auto}
+.col{background:var(--panel2);border-radius:5px;padding:6px;min-width:150px}.col h3{margin:0 0 6px;font-size:12px;color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:5px;padding:6px;margin-bottom:6px;font-size:12px;overflow-wrap:anywhere}
+.card .t{font-weight:600}.mut{color:var(--mut)}
+.dots{display:inline-flex;gap:2px;vertical-align:middle}.dot{width:12px;height:12px;border-radius:3px;font-size:9px;line-height:12px;text-align:center;color:#111;font-weight:700}
+.dot.PASS{background:var(--ok)}.dot.FAIL{background:var(--bad)}
+.bar{height:12px;background:var(--panel2);border:1px solid var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--info)}
+.fb{margin-top:6px;border-top:1px dashed var(--bd);padding-top:4px}
+.fb textarea{width:100%;height:30px;min-height:30px;resize:vertical;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:4px;font:inherit;font-size:12px}
+.fb button{font-size:11px;padding:1px 6px;margin:2px 3px 0 0;background:var(--panel2);color:var(--fg);border:1px solid var(--bd);border-radius:4px;cursor:pointer}
+.fb button:hover{border-color:var(--link)}
+.fb .old{font-size:11px;color:var(--mut);margin-bottom:2px}.fb .old .reply{color:var(--fg)}
+.fb .err{color:var(--bad);font-size:11px}
+.thumbs img{height:80px;border:1px solid var(--bd);border-radius:4px;margin:2px}
+.log{max-height:300px;overflow:auto}.log div{padding:1px 0}
+button.theme{margin-left:auto;background:var(--panel2);color:var(--fg);border:1px solid var(--bd);border-radius:4px;padding:2px 8px;cursor:pointer}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<div id="banners"></div>
+<main id="main"><section class="wide">Loading...</section></main>
+<script>
+'use strict';
+const REPO = 'https://github.com/silasschroeder/licht/tree/';
+let S = null, lastJson = '';
+
+// h(tag, attrs, ...children): strings become text nodes, so state-file data is never parsed as HTML.
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c));
+  return e;
+}
+const arr = (v) => Array.isArray(v) ? v : [];
+const ICON = { running: '\u25B6', idle: '\u23F8', done: '\u2713', failed: '\u2717', PASS: '\u2713', FAIL: '\u2717', todo: '\u25CB', doing: '\u25B6', qa: '\u25C8', cut: '\u2702' };
+const pill = (s) => h('span', { class: 'pill s-' + String(s).replace(/[^\w-]/g, '') }, (ICON[s] || '?') + ' ' + s);
+const rel = (iso) => h('span', { class: 'rel', 'data-ts': iso || '' }, relText(iso));
+function relText(iso) {
+  const t = Date.parse(iso); if (!iso || isNaN(t)) return '-';
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s < 60 ? s + 's ago' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm ago' : Math.floor(s / 86400) + 'd ago';
+}
+const dur = (ms) => { const neg = ms < 0; ms = Math.abs(ms); const s = Math.floor(ms / 1000);
+  return (neg ? '-' : '') + String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const fileUrl = (p) => '/files/' + String(p).split('/').map(encodeURIComponent).join('/');
+const evLink = (e) => /^https?:\/\//i.test(e) ? h('a', { href: e, target: '_blank', rel: 'noopener' }, e) : h('a', { href: fileUrl(e), target: '_blank' }, e);
+const branchLink = (b) => b ? h('a', { href: REPO + encodeURIComponent(b).replace(/%2F/g, '/'), target: '_blank', rel: 'noopener' }, b) : '-';
+
+function spark(vals, budget) {
+  const W = 90, H = 20, ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const hasB = budget != null && isFinite(budget);
+  const all = hasB ? vals.concat([budget]) : vals;
+  const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+  const y = (v) => H - 2 - ((v - lo) / span) * (H - 4), x = (i) => vals.length < 2 ? W / 2 : 2 + i * (W - 4) / (vals.length - 1);
+  const mk = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); };
+  if (hasB) mk('line', { x1: 0, x2: W, y1: y(budget), y2: y(budget), stroke: 'currentColor', 'stroke-dasharray': '2 2', opacity: .5 });
+  mk('polyline', { points: vals.map((v, i) => x(i) + ',' + y(v)).join(' '), fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 });
+  mk('circle', { cx: x(vals.length - 1), cy: y(vals[vals.length - 1]), r: 2, fill: 'currentColor' });
+  return svg;
+}
+
+// Feedback widget attached to every card. data-target lets render() restore typed text.
+function fb(target) {
+  const ta = h('textarea', { 'data-target': target, placeholder: 'feedback for ' + target, maxlength: 4000 });
+  const err = h('div', { class: 'err' });
+  const send = async (type) => {
+    const text = ta.value.trim(); err.textContent = '';
+    if (!text && type !== 'approve') { err.textContent = 'write something first'; return; }
+    try {
+      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ target, type, text: text || type }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+      ta.value = ''; await load(true);
+    } catch (e) { err.textContent = 'failed: ' + e.message; }
+  };
+  const old = arr(S && S.feedback).filter((f) => f && f.target === target).slice(-5).map((f) =>
+    h('div', { class: 'old' }, `[${f.type}] `, h('span', { class: 'pill s-' + (f.status === 'done' ? 'done' : f.status === 'ack' ? 'doing' : 'todo') }, f.status), ' ', f.text, f.reply ? h('div', { class: 'reply' }, '\u21B3 ' + f.reply) : null));
+  return h('div', { class: 'fb' }, old, ta, h('div', {},
+    [['comment', 'comment'], ['request-change', 'request change'], ['approve', 'approve'], ['reject', 'reject']].map(([t, l]) => h('button', { type: 'button', onclick: () => send(t) }, l)), err));
+}
+const card = (target, ...body) => h('div', { class: 'card' }, body, fb(target));
+
+function header() {
+  const r = (S.status && S.status.run) || {};
+  const left = Date.parse(r.deadline) - Date.now(), budget = Number(r.budgetUsd) - Number(r.spentUsd);
+  const age = Date.now() - Date.parse(r.updatedAt);
+  const k = (label, val, cls, id) => h('div', { class: 'kpi' }, h('b', { class: cls || '', id }, val), h('small', {}, label));
+  document.getElementById('hdr').replaceChildren(
+    h('h1', {}, 'Licht run'),
+    k('cycle', r.cycle ?? '-'),
+    k('time remaining', isNaN(left) ? '-' : dur(left), left < 0 ? 'bad' : left < 1800000 ? 'warn' : '', 'cd'),
+    k('budget remaining', isNaN(budget) ? '-' : '$' + budget.toFixed(2) + ' of $' + r.budgetUsd, budget < 0 ? 'bad' : ''),
+    k('last update', isNaN(age) ? '-' : (age > 600000 ? '\u26A0 ' : '') + relText(r.updatedAt), age > 600000 ? 'warn' : '', 'upd'),
+    h('button', { class: 'theme', onclick: toggleTheme }, 'light/dark'));
+  const bn = document.getElementById('banners'); bn.replaceChildren();
+  if (r.notice) bn.append(h('div', { class: 'banner red' }, '\u26A0 NOTICE: ' + r.notice));
+  if (r.pushOk === false) bn.append(h('div', { class: 'banner yellow' }, '\u26A0 Pushing to the remote is failing (pushOk=false)'));
+}
+
+function section(title, cls, ...kids) { return h('section', { class: cls || '' }, h('h2', {}, title), kids); }
+
+function agents() {
+  const rows = arr(S.status.agents).map((a) => h('tr', {}, h('td', {}, a.name), h('td', {}, a.role), h('td', {}, a.task), h('td', {}, branchLink(a.branch)), h('td', {}, rel(a.lastActivity)), h('td', {}, pill(a.status))));
+  const t = h('table', {}, h('tr', {}, ['name', 'role', 'task', 'branch', 'last activity', 'status'].map((x) => h('th', {}, x))), rows);
+  return section('Agents', 'wide', t, h('div', {}, arr(S.status.agents).map((a) => card('agent:' + a.name, h('b', {}, a.name), ' ', h('span', { class: 'mut' }, a.task || '')))));
+}
+
+function kanban() {
+  const items = arr(S.backlog.items);
+  const cols = ['todo', 'doing', 'qa', 'done', 'cut'].map((c) => h('div', { class: 'col' }, h('h3', {}, ICON[c] + ' ' + c + ' (' + items.filter((i) => i.status === c).length + ')'),
+    items.filter((i) => i.status === c).map((i) => card('backlog:' + i.id,
+      h('div', { class: 't' }, i.id + ' ' + (i.title || '')), h('div', { class: 'mut' }, 'goal ' + (i.goal || '-') + ' | owner ' + (i.owner || '-')),
+      i.branch ? h('div', {}, branchLink(i.branch)) : null, arr(i.evidence).map((e) => h('div', {}, evLink(e))), i.notes ? h('div', { class: 'mut' }, i.notes) : null))));
+  return section('Backlog', 'wide', h('div', { class: 'kanban' }, cols));
+}
+
+function verify() {
+  const v = arr(S.status.verify), last = v[v.length - 1];
+  const dots = h('span', { class: 'dots' }, v.slice(-30).map((x) => h('span', { class: 'dot ' + x.result, title: `${x.result} ${x.commit || ''} ${x.ts || ''}` }, x.result === 'PASS' ? '\u2713' : '\u2717')));
+  const body = last ? [h('div', {}, pill(last.result), ' ', h('code', {}, last.commit || ''), ' ', last.branch || '', ' ', rel(last.ts), ' trend: ', dots),
+    h('table', {}, arr(last.checks).map((c) => h('tr', {}, h('td', {}, c.name), h('td', {}, pill(c.result)), h('td', { class: 'mut' }, c.detail || ''))))] : [h('div', { class: 'mut' }, 'no verify runs yet')];
+  return section('Verify', '', card('verify', body));
+}
+
+function perf() {
+  const by = {}; arr(S.status.perf).forEach((p) => (by[p.metric] = by[p.metric] || []).push(p));
+  const rows = Object.entries(by).map(([m, ps]) => { const l = ps[ps.length - 1], over = l.budget != null && l.value > l.budget;
+    return h('tr', {}, h('td', {}, m), h('td', { class: over ? 'bad' : 'ok' }, (over ? '\u2717 OVER ' : '\u2713 ') + l.value + ' ' + (l.unit || '')), h('td', { class: 'mut' }, 'budget ' + (l.budget ?? '-')), h('td', { class: over ? 'bad' : 'ok' }, spark(ps.map((p) => +p.value), l.budget))); });
+  return section('Perf', '', card('perf', rows.length ? h('table', {}, rows) : h('div', { class: 'mut' }, 'no perf data yet')));
+}
+
+function parity() {
+  const p = S.parity || {}, pct = p.total ? Math.round(100 * p.covered / p.total) : 0;
+  return section('Parity', '', card('parity', h('div', {}, `${p.covered || 0} / ${p.total || 0} covered (${pct}%)`), h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' }))));
+}
+
+function aiEval() {
+  const e = arr(S.status.aiEval), l = e[e.length - 1], pc = (x) => x.total ? Math.round(100 * x.passed / x.total) : 0;
+  return section('AI eval', '', card('aiEval', l ? [h('div', {}, `${l.passed}/${l.total} (${pc(l)}%) ${l.provider || ''} `, rel(l.ts)), spark(e.map(pc), null)] : h('div', { class: 'mut' }, 'no eval runs yet')));
+}
+
+function decisions() {
+  const d = arr(S.status.uiDecisions).map((x) => card('ui:' + x.id, h('div', { class: 't' }, x.id + ' ' + (x.title || '')), h('div', {}, x.text || ''),
+    h('div', { class: 'thumbs' }, arr(x.screenshots).map((s) => h('a', { href: fileUrl(s), target: '_blank' }, h('img', { src: fileUrl(s), alt: s, loading: 'lazy' }))))));
+  return section('UI decisions', '', d.length ? d : h('div', { class: 'mut' }, 'none yet'));
+}
+
+function questions() {
+  const q = arr(S.status.openQuestions).map((x) => card('question:' + x.id, h('b', {}, x.id + ' '), x.text, h('div', { class: 'mut' }, 'default: ' + (x.default || '-'))));
+  return section('Open questions', '', q.length ? q : h('div', { class: 'mut' }, 'none'));
+}
+
+function activity() {
+  return section('Activity', '', h('div', { class: 'log' }, arr(S.status.activity).slice(-50).reverse().map((a) => h('div', {}, h('span', { class: 'mut' }, (a.ts || '').slice(11, 19) + ' '), h('b', {}, (a.who || '') + ' '), a.text))));
+}
+
+function commits() { return section('Recent commits', '', h('div', { class: 'log' }, arr(S.git).map((c) => h('div', {}, h('code', {}, c))))); }
+
+function render() {
+  // Preserve typed text + focus across re-render.
+  const typed = {}; document.querySelectorAll('textarea[data-target]').forEach((t) => { if (t.value) typed[t.dataset.target] = t.value; });
+  const f = document.activeElement, focus = f && f.dataset && f.dataset.target ? { t: f.dataset.target, s: f.selectionStart, e: f.selectionEnd } : null;
+  const sy = window.scrollY;
+  S.status = S.status || {}; S.backlog = S.backlog || { items: [] };
+  header();
+  document.getElementById('main').replaceChildren(agents(), kanban(), verify(), perf(), parity(), aiEval(), decisions(), questions(), activity(), commits());
+  document.querySelectorAll('textarea[data-target]').forEach((t) => { if (typed[t.dataset.target]) t.value = typed[t.dataset.target]; if (focus && t.dataset.target === focus.t) { t.focus(); t.setSelectionRange(focus.s, focus.e); } });
+  window.scrollTo(0, sy);
+}
+
+async function load(force) {
+  try {
+    const txt = await (await fetch('/api/state')).text();
+    if (!force && txt === lastJson) return;
+    lastJson = txt; S = JSON.parse(txt); render();
+  } catch (e) { console.error(e); }
+}
+function toggleTheme() { const r = document.documentElement; const n = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = n; localStorage.setItem('theme', n); }
+document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+// 1s ticker updates only time-derived text (countdown, ages) so state-unchanged refreshes need no re-render.
+setInterval(() => {
+  if (!S) return;
+  document.querySelectorAll('.rel').forEach((e) => (e.textContent = relText(e.dataset.ts)));
+  const r = S.status.run || {}, cd = document.getElementById('cd'), left = Date.parse(r.deadline) - Date.now();
+  if (cd && !isNaN(left)) cd.textContent = dur(left);
+}, 1000);
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>
