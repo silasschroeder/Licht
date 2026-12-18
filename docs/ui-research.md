@@ -185,7 +185,7 @@ Rationale for the predictions:
 
 ### Re-score after building (B-009, measured)
 
-Data: live `licht-dev` (101 nodes: 100 kwok + control plane, ~10k pods across `scale-1..20`, plus the faults in `scripts/lab-broken.yaml`: ImagePullBackOff behind a Service, a Pending PVC blocking a pod, an unschedulable pod) and the seeded generator at `?synthetic=10000` (100 nodes, 40 namespaces, 10k pods, ~2% failed). Viewport 1440 x 900, headless Chromium, `LAB_RECORD=1 npx playwright test e2e/lab.spec.ts`. Numbers are in `perf/frontend-metrics.json` (`lab_*`).
+Data: live `licht-dev` (101 nodes: 100 kwok + control plane, ~10k pods across `scale-1..20`, plus the faults in `scripts/lab-broken.yaml`: ImagePullBackOff behind a Service, a Pending PVC blocking a pod, an unschedulable pod) and the seeded generator at `?synthetic=10000` (100 nodes, 40 namespaces, 10k pods, ~2% failed). Viewport 1440 x 900, headless Chromium, `LAB_RECORD=1 npx playwright test e2e/lab.spec.ts`. Numbers are in `perf/lab-metrics.json` (`lab_*`).
 
 | Prototype | Draw p95, live 10k | Draw p95, synthetic 10k | rAF fps while panning + zooming | First render | `n` focuses worst problem at |
 |---|---|---|---|---|---|

@@ -28,7 +28,7 @@ cd frontend && npm run build
 LAB_RECORD=1 E2E_PORT=18082 npx playwright test e2e/lab.spec.ts --reporter=line
 ```
 - This writes `docs/ui/<proto>-light.png`, `<proto>-dark.png`, `<proto>-zoomed.png` (after `n`), plus the colour-blind shots (`*-deuteranopia|protanopia|achromatopsia.png`).
-- It merges `lab_<proto>_*` and `lab_<proto>_synth10k_*` (fps, draw_p95_ms, marks, first_render_ms, find_broken_ms) into `perf/frontend-metrics.json`. Never edit `perf/budgets.json`.
+- It merges `lab_<proto>_*` and `lab_<proto>_synth10k_*` (fps, draw_p95_ms, marks, first_render_ms, find_broken_ms) into `perf/lab-metrics.json` (tracked, only written with LAB_RECORD=1). Never edit `perf/budgets.json`.
 - Without `LAB_RECORD=1` (as in `make verify`) the spec only asserts: it renders, Tab reaches the map, `n` focuses a broken item, and draw p95 is under 16 ms.
 - Open every PNG and check it: labels must not collide, the broken item must be visible, and dark mode must be readable.
 

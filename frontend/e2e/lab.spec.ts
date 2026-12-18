@@ -3,11 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 // Loads each /lab prototype on the live licht-dev cluster and checks render, find-broken and frame time.
-// LAB_RECORD=1 also writes light/dark/zoomed screenshots to docs/ui/ and lab_* metrics to perf/frontend-metrics.json
+// LAB_RECORD=1 also writes light/dark/zoomed screenshots to docs/ui/ and lab_* metrics to perf/lab-metrics.json
 // (off by default so `make verify` does not rewrite tracked files). Faults: kubectl apply -f scripts/lab-broken.yaml.
 const ROOT = path.resolve(__dirname, "../..");
 const SHOTS = path.join(ROOT, "docs/ui");
-const METRICS = path.join(ROOT, "perf/frontend-metrics.json");
+const METRICS = path.join(ROOT, "perf/lab-metrics.json");
 const PROTOS = ["treemap", "racks", "flow"] as const;
 const RECORD = process.env.LAB_RECORD === "1";
 const metrics: Record<string, number> = {};

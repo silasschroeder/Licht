@@ -1,7 +1,7 @@
 // Frontend + API perf baselines against the live (ideally 10k-pod) licht-dev cluster.
-// Opt-in: PERF_E2E=1 (takes ~1 min). Writes perf/frontend-metrics.json (flat {name:number}, median of RUNS).
+// Opt-in: PERF_E2E=1 (takes ~1 min). Writes perf/out/frontend-metrics.json (untracked) (flat {name:number}, median of RUNS).
 import { test, expect, type Page } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const RUNS = 3;
@@ -118,5 +118,7 @@ test("frontend perf baselines", async ({ browser, request, baseURL }) => {
   const out: Record<string, number> = { pods_count: expectedPods };
   for (const [k, v] of Object.entries({ ...t, ...runs })) out[k] = round(median(v));
   console.log(JSON.stringify({ out, raw: { ...t, ...runs } }));
-  writeFileSync(join(__dirname, "../../perf/frontend-metrics.json"), JSON.stringify(out, null, 2) + "\n");
+  const outDir = join(__dirname, "../../perf/out");
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "frontend-metrics.json"), JSON.stringify(out, null, 2) + "\n");
 });
