@@ -26,6 +26,7 @@ export const RESOURCE_KINDS: ResourceType[] = [
 const STATIC_TITLES: Record<string, string> = {
   home: "Home",
   health: "Health",
+  events: "Cluster Events",
   namespaces: "Namespaces",
   nodes: "Nodes",
   pods: "Pods",

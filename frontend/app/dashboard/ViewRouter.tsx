@@ -8,6 +8,7 @@ import { HealthView } from "../../components/HealthView";
 import type { ResourceType } from "@/types/kubernetes";
 import styles from "../page.module.css";
 import { CustomResourceView } from "../../components/CustomResources";
+import { EventsFeed } from "../../components/EventsFeed";
 import { HelmReleases } from "../../components/HelmReleases";
 import { RESOURCE_KINDS, viewTitle, crdForView } from "./viewConfig";
 import { LabelFilter } from "../../components/LabelFilter/LabelFilter";
@@ -96,6 +97,10 @@ export function ViewRouter({ s }: { s: DashboardState }) {
           onOpenDrawer={s.openDrawer}
           onExplain={(context, seed) => s.openAI(context, seed)}
         />
+      )}
+
+      {activeView === "events" && (
+        <EventsFeed namespace={s.selectedNamespace} onOpen={s.openDrawer} />
       )}
 
       {activeView === "namespaces" && (

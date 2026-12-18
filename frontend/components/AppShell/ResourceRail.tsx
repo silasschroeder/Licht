@@ -9,6 +9,7 @@ import type { CRDInfo } from "@/types/kubernetes";
 export type RailView =
   | "home"
   | "health"
+  | "events"
   | "namespaces"
   | "nodes"
   | "pods"
@@ -49,6 +50,7 @@ interface RailItem {
 const ITEMS: RailItem[] = [
   { key: "home", label: "Home", mark: "ho" },
   { key: "health", label: "Health", mark: "he", group: "troubleshooting" },
+  { key: "events", label: "Events", mark: "ev", group: "troubleshooting" },
   { key: "namespaces", label: "Namespaces", mark: "ns", group: "resources" },
   { key: "nodes", label: "Nodes", mark: "no", group: "resources" },
   { key: "pods", label: "Pods", mark: "po", group: "resources" },
