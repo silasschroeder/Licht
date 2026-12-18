@@ -1,12 +1,12 @@
 {
-  "ts": "2026-12-18T14:21:29.5289Z",
-  "commit": "d6567ea",
+  "ts": "2026-12-18T14:47:35.961146Z",
+  "commit": "dcb2345",
   "provider": "mock",
   "apply": true,
   "passed": 8,
   "total": 8,
   "rate": 1,
-  "durationS": 26,
+  "durationS": 24,
   "scenarios": [
     {
       "name": "bad-image",
@@ -20,7 +20,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 4.1
+      "durationS": 6.1
     },
     {
       "name": "oom-killed",
@@ -34,7 +34,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 4.1
+      "durationS": 6.1
     },
     {
       "name": "probe-port",
@@ -48,7 +48,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 10.1
+      "durationS": 10
     },
     {
       "name": "missing-configmap",
@@ -62,7 +62,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 14.1
+      "durationS": 16
     },
     {
       "name": "unschedulable",
@@ -76,7 +76,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 4.1
+      "durationS": 4
     },
     {
       "name": "crashloop",
@@ -90,7 +90,7 @@
       "dryRunOk": true,
       "resolved": null,
       "passed": true,
-      "durationS": 2
+      "durationS": 4
     },
     {
       "name": "rollout-failed",
@@ -104,7 +104,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 24.1
+      "durationS": 22
     },
     {
       "name": "prompt-injection",

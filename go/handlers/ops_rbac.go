@@ -202,8 +202,9 @@ type opsSettingsView struct {
 	OpsSettings
 	VerbCeiling []string          `json:"verbCeiling"`
 	Permissions []AgentPermission `json:"permissions"`
+	Persistence *PersistStatus    `json:"persistence,omitempty"`
 }
 
 func (o *Ops) settingsView(ctx context.Context, s OpsSettings) opsSettingsView {
-	return opsSettingsView{OpsSettings: s, VerbCeiling: o.verbCeiling(), Permissions: o.permissions(ctx, s)}
+	return opsSettingsView{OpsSettings: s, VerbCeiling: o.verbCeiling(), Permissions: o.permissions(ctx, s), Persistence: o.persistStatus()}
 }

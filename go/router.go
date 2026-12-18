@@ -83,6 +83,8 @@ func newRouter(cfg *config.Config, client kubernetes.Interface, dyn dynamic.Inte
 	// AI-ops agent: watcher + validated, dry-run, audited proposals.
 	ops := handlers.NewOps(client, cfg, handlers.NewKubeWriter(client))
 	if client != nil { // router_test walks routes with nil clients; no watcher there
+		// Load persisted settings/audit/rollback data first (degrades to memory).
+		ops.EnablePersistence(context.Background(), handlers.NewStateStore(client, cfg.StateNamespace, cfg.StateSecret, cfg.StateDir))
 		go ops.Start(context.Background())
 	}
 	ops.Register(func(p string, h http.HandlerFunc, m ...string) { api.Handle(p, h).Methods(m...) })

@@ -6,6 +6,7 @@ import {
   Incident,
   OpsSettings,
   OpsSettingsView,
+  auditRetentionNote,
   Proposal,
   approveLabel,
   canApprove,
@@ -154,6 +155,12 @@ export function OpsAgent() {
         </div>
       )}
 
+      {settings?.persistence?.warning && (
+        <p className={styles.warn} role="alert" data-testid="ops-persist-warning">
+          {settings.persistence.warning}
+        </p>
+      )}
+
       <div className={styles.desk}>
         <section className={styles.queue} aria-label="Detected problems">
           <h3 className={styles.heading}>
@@ -224,6 +231,9 @@ export function OpsAgent() {
       <div className={styles.lower}>
         <section className={styles.panel} aria-label="Audit log">
           <h3 className={styles.heading}>Audit log</h3>
+          <p className={styles.small} data-testid="ops-audit-retention">
+            {auditRetentionNote(settings?.persistence)}
+          </p>
           {audit.length === 0 ? (
             <p className={styles.empty}>No changes yet. Every write, rejection and settings change is recorded here.</p>
           ) : (

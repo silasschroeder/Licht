@@ -78,6 +78,7 @@ type Ops struct {
 	applied   map[string][]string       // incident -> fingerprints of applied fixes
 	autoSem   chan struct{}             // bounds concurrent background diagnoses
 	updatedAt time.Time
+	persist   *opsPersister                          // nil until EnablePersistence
 	logsFn    func(ns, pod, container string) string // tests only
 
 	podLister interface {
@@ -781,6 +782,23 @@ func (o *Ops) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	if !decodeOpsBody(w, r, &s) {
 		return
 	}
+	if err := validateOpsSettings(&s); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	o.mu.Lock()
+	o.settings = s
+	o.autoTried = map[string]bool{} // re-evaluate open incidents under the new settings
+	o.mu.Unlock()
+	o.markDirty() // the audit append below also does; settings must not depend on it
+	o.audit.append(&AuditEntry{Actor: "user", Action: "settings", Result: fmt.Sprintf("autoApply=%v enabled=%v", s.AutoApplyNamespaces, s.EnabledActions)})
+	writeJSON(w, http.StatusOK, o.settingsView(r.Context(), s))
+}
+
+// validateOpsSettings is the one check for settings from PUT and from
+// persisted state (a tampered or corrupted Secret gets the same scrutiny).
+// It normalises nil lists to empty ones.
+func validateOpsSettings(s *OpsSettings) error {
 	if s.AutoApplyNamespaces == nil {
 		s.AutoApplyNamespaces = []string{}
 	}
@@ -788,27 +806,22 @@ func (o *Ops) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 		s.EnabledActions = []string{}
 	}
 	if len(s.AutoApplyNamespaces) > 50 {
-		writeError(w, http.StatusBadRequest, "at most 50 namespaces")
-		return
+		return fmt.Errorf("at most 50 namespaces")
 	}
 	for _, ns := range s.AutoApplyNamespaces {
 		if errs := validation.IsDNS1123Label(ns); len(errs) > 0 {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("invalid namespace %q", ns))
-			return
+			return fmt.Errorf("invalid namespace %q", ns)
 		}
+	}
+	if len(s.EnabledActions) > 3 {
+		return fmt.Errorf("at most 3 actions")
 	}
 	for _, a := range s.EnabledActions {
 		if a != "patch" && a != "create" && a != "delete" {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("unknown action %q", a))
-			return
+			return fmt.Errorf("unknown action %q", a)
 		}
 	}
-	o.mu.Lock()
-	o.settings = s
-	o.autoTried = map[string]bool{} // re-evaluate open incidents under the new settings
-	o.mu.Unlock()
-	o.audit.append(&AuditEntry{Actor: "user", Action: "settings", Result: fmt.Sprintf("autoApply=%v enabled=%v", s.AutoApplyNamespaces, s.EnabledActions)})
-	writeJSON(w, http.StatusOK, o.settingsView(r.Context(), s))
+	return nil
 }
 
 // opsError carries an HTTP status with a message.

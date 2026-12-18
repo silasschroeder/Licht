@@ -53,6 +53,10 @@ type Proposal struct {
 	RBACDenied      bool            `json:"rbacDenied,omitempty"` // blocked: the agent lacks the RBAC verb
 
 	restore   map[string]interface{} // rollback only: pre-change object (nil = delete what was created)
+	// restoreLoaded: the snapshot came from persisted state (a Secret anyone
+	// with write access to it could have edited), so the diff must show every
+	// value the restore writes: masked changes are blocked like for patches.
+	restoreLoaded bool
 	live      map[string]interface{} // live object at preview time (auto-apply bounds checks)
 	llmFailed bool                   // the model call itself failed (auto-apply retries later)
 }
@@ -249,11 +253,15 @@ func (o *Ops) preview(ctx context.Context, p *Proposal) {
 	p.live = before
 	keep := introducedValues(p, before)
 	p.Diff = unifiedDiff(displayYAML(before), displayAfterYAML(after, keep), "live", "proposed (dry-run)")
+	if why := loadedRestoreBlock(p, before); why != "" {
+		p.Status, p.ValidationError = "blocked", why
+		return
+	}
 	if why := hiddenDiff(p); why != "" {
 		p.Status, p.ValidationError = "blocked", why
 		return
 	}
-	if p.Action != "restore" {
+	if p.Action != "restore" || p.restoreLoaded {
 		if path := maskedChange(before, after, keep); path != "" {
 			p.Status, p.ValidationError = "blocked", "the proposal changes "+path+", whose new value would be shown redacted; it cannot be reviewed"
 			return
@@ -270,7 +278,7 @@ func hiddenDiff(p *Proposal) string {
 	if strings.TrimSpace(p.Diff) == "" {
 		return "the proposal makes no visible change"
 	}
-	if p.Action == "restore" {
+	if p.Action == "restore" && !p.restoreLoaded {
 		return ""
 	}
 	for _, l := range strings.Split(p.Diff, "\n") {
@@ -561,14 +569,14 @@ func (o *Ops) apply(ctx context.Context, id, actor string) (*AuditEntry, error) 
 func (o *Ops) rollback(ctx context.Context, auditID string) (*Proposal, error) {
 	e := o.audit.get(auditID)
 	if e == nil {
-		return nil, errf(http.StatusNotFound, "audit entry not found (rollback data is kept in memory for this process only)")
+		return nil, errf(http.StatusNotFound, "audit entry not found (only the last %d entries are kept)", auditRing)
 	}
 	if !e.Rollbackable {
 		return nil, errf(http.StatusBadRequest, "audit entry %s cannot be rolled back", auditID)
 	}
 	p := &Proposal{
 		ID: newID(), IncidentID: e.IncidentID, Source: "rollback", Action: "restore", Target: e.Target,
-		RollbackOf: e.ID, CreatedAt: time.Now(), restore: e.before,
+		RollbackOf: e.ID, CreatedAt: time.Now(), restore: e.before, restoreLoaded: e.loaded,
 		Explanation: fmt.Sprintf("Restore %s %s/%s to its state before change %s.", e.Target.Kind, e.Target.Namespace, e.Target.Name, e.ID),
 	}
 	if e.before == nil {
@@ -1116,10 +1124,12 @@ type AuditEntry struct {
 	RollbackOf   string    `json:"rollbackOf,omitempty"`
 	Rollbackable bool      `json:"rollbackable"`
 
-	// shortcut: pre-change object lives in memory only (it may hold secret env
-	// values, so it is not written to the JSONL); rollback does not survive a restart.
+	// Pre-change object: may hold secret env values, so it is never written to
+	// the JSONL or shown in the UI. It is persisted (spec only) in the ops-state
+	// Secret/0600 file so rollback survives a restart (ops_persist.go).
 	before      map[string]interface{}
-	fingerprint string // fixFingerprint of the applied proposal (in memory only)
+	loaded      bool   // read back from persisted state (untrusted snapshot, see restoreLoaded)
+	fingerprint string // fixFingerprint of the applied proposal (persisted with the state)
 }
 
 func without(list []string, s string) []string {
@@ -1133,12 +1143,15 @@ func without(list []string, s string) []string {
 }
 
 type auditLog struct {
-	mu   sync.Mutex
-	path string
-	ring []*AuditEntry
+	mu       sync.Mutex
+	path     string
+	ring     []*AuditEntry
+	onChange func() // persistence hook (debounced save); set once before use
 }
 
-const auditRing = 500
+// auditRing is how many entries are kept in memory and persisted; the oldest
+// are evicted (the JSONL file keeps everything).
+const auditRing = opsPersistMax
 
 func newAuditLog(path string) *auditLog { return &auditLog{path: path} }
 
@@ -1151,6 +1164,14 @@ func (a *auditLog) writable() error {
 }
 
 func (a *auditLog) append(e *AuditEntry) *AuditEntry {
+	c, notify := a.appendLocked(e)
+	if notify != nil {
+		notify() // outside a.mu: the hook takes Ops.mu (lock order Ops.mu -> a.mu)
+	}
+	return c
+}
+
+func (a *auditLog) appendLocked(e *AuditEntry) (*AuditEntry, func()) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	e.ID, e.TS = newID(), time.Now().UTC()
@@ -1168,7 +1189,7 @@ func (a *auditLog) append(e *AuditEntry) *AuditEntry {
 		a.ring = a.ring[len(a.ring)-auditRing:]
 	}
 	c := *e
-	return &c
+	return &c, a.onChange
 }
 
 func (a *auditLog) list() []AuditEntry {
