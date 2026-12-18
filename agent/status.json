@@ -1039,5 +1039,6 @@
       "text": "Cycle 7: no new feedback; run stays finished (F-17976065230645cd3). agent/integration final."
     }
   ],
-  "updated": "2026-12-18T15:26:24Z"
+  "updated": "2026-12-18T15:27:49Z",
+  "cycle": 14
 }
