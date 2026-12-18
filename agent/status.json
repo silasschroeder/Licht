@@ -4,8 +4,8 @@
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
-    "spentUsd": 43,
-    "updatedAt": "2026-12-18T13:33:06.125Z",
+    "spentUsd": 50,
+    "updatedAt": "2026-12-18T13:35:32.404Z",
     "pushOk": true,
     "notice": ""
   },
@@ -13,10 +13,10 @@
     {
       "name": "orchestrator",
       "role": "orchestrator",
-      "task": "Cycle 2: 4 agents (qa-lab, ui-integrate, ai-ops-fix, parity-3)",
+      "task": "Cycle 2: 4 agents (ui-integrate, parity-3, verify-hygiene, qa-security)",
       "branch": "agent/integration",
       "status": "running",
-      "lastActivity": "2026-12-18T13:25:37.385Z"
+      "lastActivity": "2026-12-18T13:35:32.404Z"
     },
     {
       "name": "builder-ai",
