@@ -10,6 +10,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/silasschroeder/licht/go/config"
 	"github.com/silasschroeder/licht/go/handlers"
+	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
@@ -62,6 +63,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to create Kubernetes client: %v", err)
 	}
+	dynClient, err := dynamic.NewForConfig(restCfg)
+	if err != nil {
+		log.Fatalf("Failed to create dynamic client: %v", err)
+	}
 	// Metrics client is optional: if metrics-server is absent the handler
 	// degrades to "unavailable" at request time, so a build error here is fatal
 	// but a missing metrics-server is not.
@@ -100,6 +105,13 @@ func main() {
 	api.Handle("/clusterroles", handlers.MakeResourceHandler(client, handlers.FetchClusterRoles)).Methods("GET")
 	api.Handle("/rolebindings", handlers.MakeResourceHandler(client, handlers.FetchRoleBindings)).Methods("GET")
 	api.Handle("/clusterrolebindings", handlers.MakeResourceHandler(client, handlers.FetchClusterRoleBindings)).Methods("GET")
+
+	// Custom resources (read-only, dynamic client) and Helm releases (decoded
+	// from release Secrets; metadata only).
+	api.Handle("/crds", handlers.ListCRDs(dynClient)).Methods("GET")
+	api.Handle("/custom/{group}/{version}/{plural}", handlers.ListCustomResources(dynClient)).Methods("GET")
+	api.Handle("/custom/{group}/{version}/{plural}/{name}/yaml", handlers.GetCustomResourceYAML(dynClient)).Methods("GET")
+	api.Handle("/helm/releases", handlers.ListHelmReleases(client)).Methods("GET")
 
 	api.Handle("/yaml", handlers.GetYAML(client)).Methods("GET")
 	api.Handle("/yaml", handlers.ApplyYAML(client)).Methods("PUT")

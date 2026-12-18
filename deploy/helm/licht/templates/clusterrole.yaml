@@ -52,6 +52,19 @@ rules:
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: [roles, clusterroles, rolebindings, clusterrolebindings]
     verbs: [get, list, watch]
+  # CRD browsing (always read-only): discovery of CustomResourceDefinitions plus
+  # get/list of their instances. Instances live in arbitrary API groups, so the
+  # default is a wildcard read; narrow it with rbac.customResources.apiGroups
+  # (or set it to [] to disable custom resource browsing). Helm release
+  # browsing needs no extra rule: it reads Secrets, granted above.
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: [customresourcedefinitions]
+    verbs: [get, list]
+  {{- with .Values.rbac.customResources.apiGroups }}
+  - apiGroups: {{ . | toJson }}
+    resources: ["*"]
+    verbs: [get, list]
+  {{- end }}
   # Pod metrics (CPU/memory) via metrics-server; always read-only.
   - apiGroups: ["metrics.k8s.io"]
     resources: [pods, nodes]
