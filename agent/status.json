@@ -824,6 +824,11 @@
   ],
   "activity": [
     {
+      "ts": "2026-12-18T15:34:07Z",
+      "who": "orchestrator",
+      "text": "Cycle 27: no new feedback; run remains finished."
+    },
+    {
       "ts": "2026-12-18T12:32:00Z",
       "who": "orchestrator",
       "text": "Cycle 1 started; pushed agent/integration"
@@ -1044,6 +1049,6 @@
       "text": "Cycle 21: no new feedback; run stays finished."
     }
   ],
-  "updated": "2026-12-18T15:33:36.989605+00:00",
-  "cycle": 23
+  "updated": "2026-12-18T15:34:07Z",
+  "cycle": 27
 }
