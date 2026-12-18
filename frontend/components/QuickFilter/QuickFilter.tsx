@@ -170,6 +170,11 @@ export function QuickFilter({
       horizontalPodAutoscalers: [],
       configMaps: [],
       secrets: [],
+      serviceAccounts: [],
+      roles: [],
+      clusterRoles: [],
+      roleBindings: [],
+      clusterRoleBindings: [],
     };
 
     for (const result of results) {

@@ -284,6 +284,14 @@ export function ResourceDrawer({
     });
   }, [kind, name, namespace, runAction]);
 
+  // RBAC objects are browse-only in Licht.
+  const kindWritable = ![
+    "ServiceAccount",
+    "Role",
+    "ClusterRole",
+    "RoleBinding",
+    "ClusterRoleBinding",
+  ].includes(kind);
   const canScale = ["Deployment", "StatefulSet", "ReplicaSet"].includes(kind);
   const canRestart = ["Deployment", "StatefulSet", "DaemonSet"].includes(kind);
 
@@ -374,13 +382,15 @@ export function ResourceDrawer({
                   Restart
                 </button>
               )}
-              <button
-                className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-                onClick={handleDelete}
-                disabled={actionBusy}
-              >
-                Delete
-              </button>
+              {kindWritable && (
+                <button
+                  className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+                  onClick={handleDelete}
+                  disabled={actionBusy}
+                >
+                  Delete
+                </button>
+              )}
             </div>
             {actionError && <div className={styles.actionError}>{actionError}</div>}
 
@@ -610,13 +620,15 @@ export function ResourceDrawer({
                       </button>
                     </div>
                     <div className={styles.yamlActions}>
-                      <button
-                        className={styles.yamlActionButton}
-                        onClick={() => setIsEditing(!isEditing)}
-                        title={isEditing ? "Cancel edit" : "Edit"}
-                      >
-                        <EditIcon />
-                      </button>
+                      {kindWritable && (
+                        <button
+                          className={styles.yamlActionButton}
+                          onClick={() => setIsEditing(!isEditing)}
+                          title={isEditing ? "Cancel edit" : "Edit"}
+                        >
+                          <EditIcon />
+                        </button>
+                      )}
                       <button
                         className={styles.yamlActionButton}
                         onClick={handleCopy}

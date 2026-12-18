@@ -92,6 +92,11 @@ func main() {
 	api.Handle("/horizontalpodautoscalers", handlers.MakeResourceHandler(client, handlers.FetchHPAs)).Methods("GET")
 	api.Handle("/configmaps", handlers.MakeResourceHandler(client, handlers.FetchConfigMaps)).Methods("GET")
 	api.Handle("/secrets", handlers.MakeResourceHandler(client, handlers.FetchSecrets)).Methods("GET")
+	api.Handle("/serviceaccounts", handlers.MakeResourceHandler(client, handlers.FetchServiceAccounts)).Methods("GET")
+	api.Handle("/roles", handlers.MakeResourceHandler(client, handlers.FetchRoles)).Methods("GET")
+	api.Handle("/clusterroles", handlers.MakeResourceHandler(client, handlers.FetchClusterRoles)).Methods("GET")
+	api.Handle("/rolebindings", handlers.MakeResourceHandler(client, handlers.FetchRoleBindings)).Methods("GET")
+	api.Handle("/clusterrolebindings", handlers.MakeResourceHandler(client, handlers.FetchClusterRoleBindings)).Methods("GET")
 
 	api.Handle("/yaml", handlers.GetYAML(client)).Methods("GET")
 	api.Handle("/yaml", handlers.ApplyYAML(client)).Methods("PUT")

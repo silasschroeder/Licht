@@ -40,6 +40,13 @@ rules:
   - apiGroups: ["autoscaling"]
     resources: [horizontalpodautoscalers]
     verbs: {{ .Values.rbac.verbs | toJson }}
+  # RBAC browsing is strictly read-only, independent of rbac.verbs.
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    verbs: [get, list, watch]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: [roles, clusterroles, rolebindings, clusterrolebindings]
+    verbs: [get, list, watch]
   # Pod metrics (CPU/memory) via metrics-server; always read-only.
   - apiGroups: ["metrics.k8s.io"]
     resources: [pods, nodes]

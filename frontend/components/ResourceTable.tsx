@@ -117,6 +117,33 @@ const TABLE_CONFIGS: Record<ResourceType, [string, string][]> = {
     ["keys", "Keys"],
     ["age", "Age"],
   ],
+  serviceAccounts: [
+    ["name", "Name"],
+    ["secrets", "Secrets"],
+    ["age", "Age"],
+  ],
+  roles: [
+    ["name", "Name"],
+    ["rules", "Rules"],
+    ["age", "Age"],
+  ],
+  clusterRoles: [
+    ["name", "Name"],
+    ["rules", "Rules"],
+    ["age", "Age"],
+  ],
+  roleBindings: [
+    ["name", "Name"],
+    ["role", "Role"],
+    ["subjects", "Subjects"],
+    ["age", "Age"],
+  ],
+  clusterRoleBindings: [
+    ["name", "Name"],
+    ["role", "Role"],
+    ["subjects", "Subjects"],
+    ["age", "Age"],
+  ],
 };
 
 const KIND_BY_TYPE: Record<ResourceType, string> = {
@@ -134,6 +161,11 @@ const KIND_BY_TYPE: Record<ResourceType, string> = {
   horizontalPodAutoscalers: "HorizontalPodAutoscaler",
   configMaps: "ConfigMap",
   secrets: "Secret",
+  serviceAccounts: "ServiceAccount",
+  roles: "Role",
+  clusterRoles: "ClusterRole",
+  roleBindings: "RoleBinding",
+  clusterRoleBindings: "ClusterRoleBinding",
 };
 
 export default function ResourceTable({
@@ -188,10 +220,7 @@ export default function ResourceTable({
             </thead>
             <tbody>
               {rows.map((row: any) => {
-                const rowKey =
-                  type === "pods"
-                    ? `${row.namespace || ""}/${row.name}`
-                    : row.name;
+                const rowKey = `${row.namespace || ""}/${row.name}`;
                 const highlight =
                   type === "pods" && rowKey === highlightPodKey;
                 return (

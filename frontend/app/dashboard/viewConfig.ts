@@ -16,6 +16,11 @@ export const RESOURCE_KINDS: ResourceType[] = [
   "horizontalPodAutoscalers",
   "configMaps",
   "secrets",
+  "serviceAccounts",
+  "roles",
+  "clusterRoles",
+  "roleBindings",
+  "clusterRoleBindings",
 ];
 
 export const VIEW_TITLES: Record<RailView, string> = {
@@ -37,4 +42,9 @@ export const VIEW_TITLES: Record<RailView, string> = {
   horizontalPodAutoscalers: "Horizontal Pod Autoscalers",
   configMaps: "ConfigMaps",
   secrets: "Secrets",
+  serviceAccounts: "Service Accounts",
+  roles: "Roles",
+  clusterRoles: "Cluster Roles",
+  roleBindings: "Role Bindings",
+  clusterRoleBindings: "Cluster Role Bindings",
 };

@@ -23,9 +23,14 @@ export type RailView =
   | "ingresses"
   | "horizontalPodAutoscalers"
   | "configMaps"
-  | "secrets";
+  | "secrets"
+  | "serviceAccounts"
+  | "roles"
+  | "clusterRoles"
+  | "roleBindings"
+  | "clusterRoleBindings";
 
-type GroupId = "troubleshooting" | "resources";
+type GroupId = "troubleshooting" | "resources" | "access";
 
 interface RailItem {
   key: RailView;
@@ -55,11 +60,17 @@ const ITEMS: RailItem[] = [
   { key: "persistentVolumeClaims", label: "PVCs", mark: "pc", group: "resources" },
   { key: "persistentVolumes", label: "PVs", mark: "pv", group: "resources" },
   { key: "horizontalPodAutoscalers", label: "HPAs", mark: "hp", group: "resources" },
+  { key: "serviceAccounts", label: "ServiceAccounts", mark: "sa", group: "access" },
+  { key: "roles", label: "Roles", mark: "ro", group: "access" },
+  { key: "clusterRoles", label: "ClusterRoles", mark: "cr", group: "access" },
+  { key: "roleBindings", label: "RoleBindings", mark: "rb", group: "access" },
+  { key: "clusterRoleBindings", label: "ClusterRoleBindings", mark: "cb", group: "access" },
 ];
 
 const GROUP_LABELS: Record<GroupId, string> = {
   troubleshooting: "Troubleshooting",
   resources: "Resources",
+  access: "Access (read-only)",
 };
 
 interface ResourceRailProps {
@@ -80,6 +91,7 @@ export default function ResourceRail({
   const [open, setOpen] = useState<Record<GroupId, boolean>>({
     troubleshooting: true,
     resources: true,
+    access: true,
   });
 
   // The group holding the active view is always treated as open, so a folded
