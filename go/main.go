@@ -77,6 +77,7 @@ func main() {
 	api := r.PathPrefix("/api").Subrouter()
 
 	api.Handle("/pods", handlers.MakeResourceHandler(client, handlers.FetchPods)).Methods("GET")
+	api.Handle("/topology", handlers.MakeResourceHandler(client, handlers.FetchTopology)).Methods("GET")
 	api.Handle("/nodes", handlers.MakeResourceHandler(client, handlers.FetchNodes)).Methods("GET")
 	api.Handle("/namespaces", handlers.MakeResourceHandler(client, handlers.FetchNamespaces)).Methods("GET")
 	api.Handle("/services", handlers.MakeResourceHandler(client, handlers.FetchServices)).Methods("GET")

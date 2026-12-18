@@ -38,3 +38,16 @@ func BenchmarkListPods10k(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkTopology10k(b *testing.B) {
+	client := fakeScaleClient(b)
+	h := MakeResourceHandler(client, FetchTopology)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		w := httptest.NewRecorder()
+		h(w, httptest.NewRequest("GET", "/api/topology", nil).WithContext(context.Background()))
+		if w.Code != 200 {
+			b.Fatalf("status %d", w.Code)
+		}
+	}
+}
