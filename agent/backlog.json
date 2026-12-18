@@ -246,6 +246,28 @@
       "branch": "",
       "evidence": [],
       "notes": "after B-008"
+    },
+    {
+      "id": "B-021",
+      "title": "Parity batch 3: log search, label selectors, cluster events feed, node cordon/drain, StorageClasses",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-3",
+      "evidence": [],
+      "notes": "cut from bottom if late"
+    },
+    {
+      "id": "B-022",
+      "title": "Cut: port forwarding, kubectl shell, plugins, MCP, Prometheus history",
+      "goal": "G1",
+      "status": "cut",
+      "owner": "orchestrator",
+      "branch": "",
+      "evidence": [
+        "docs/parity-matrix.md"
+      ],
+      "notes": "score <=1.0 and L/M effort or security-heavy; not in 4h"
     }
   ]
 }

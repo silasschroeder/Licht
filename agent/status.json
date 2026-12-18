@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 32,
-    "updatedAt": "2026-12-18T13:20:25.649Z",
+    "updatedAt": "2026-12-18T13:20:52.969Z",
     "pushOk": true,
     "notice": ""
   },
@@ -37,10 +37,10 @@
     {
       "name": "builder-parity",
       "role": "builder-parity",
-      "task": "parity-fix ce04141: B-010 full download, RBAC fail-soft, token nits (VERIFY PASS), in QA",
+      "task": "B-021 parity batch 3 (agent/parity-3)",
       "branch": "agent/parity-1",
-      "status": "done",
-      "lastActivity": "2026-12-18T13:16:39.862Z"
+      "status": "running",
+      "lastActivity": "2026-12-18T13:20:52.879Z"
     },
     {
       "name": "qa-perf",
@@ -343,6 +343,11 @@
       "ts": "2026-12-18T13:20:25.649Z",
       "who": "orchestrator",
       "text": "B-008 eval suite done: 8 seeded scenarios incl. prompt-injection, mock 8/8. Folded into ai-ops-fix for one G2 merge."
+    },
+    {
+      "ts": "2026-12-18T13:20:52.969Z",
+      "who": "orchestrator",
+      "text": "Dispatched parity batch 3 (B-021). Cut low-score gaps (B-022: port-forward, kubectl shell, plugins, MCP, Prometheus)."
     }
   ]
 }
