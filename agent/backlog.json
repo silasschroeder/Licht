@@ -372,7 +372,7 @@
       "id": "B-030",
       "title": "Parity gap: cluster lint (popeye-style best-practice checks: no limits/requests, no probes, :latest image, single replica, no PDB) as read-only view",
       "goal": "G1",
-      "status": "doing",
+      "status": "qa",
       "owner": "builder-parity",
       "branch": "agent/parity-lint",
       "evidence": [],
