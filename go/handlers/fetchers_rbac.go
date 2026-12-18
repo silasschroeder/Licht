@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	rbacv1 "k8s.io/api/rbac/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -35,7 +34,7 @@ type RoleBindingInfo struct {
 }
 
 func FetchServiceAccounts(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().ServiceAccounts("").List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().ServiceAccounts("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +46,7 @@ func FetchServiceAccounts(ctx context.Context, client kubernetes.Interface) (int
 }
 
 func FetchRoles(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.RbacV1().Roles("").List(ctx, metav1.ListOptions{})
+	list, err := client.RbacV1().Roles("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +58,7 @@ func FetchRoles(ctx context.Context, client kubernetes.Interface) (interface{}, 
 }
 
 func FetchClusterRoles(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.RbacV1().ClusterRoles().List(ctx, metav1.ListOptions{})
+	list, err := client.RbacV1().ClusterRoles().List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +70,7 @@ func FetchClusterRoles(ctx context.Context, client kubernetes.Interface) (interf
 }
 
 func FetchRoleBindings(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.RbacV1().RoleBindings("").List(ctx, metav1.ListOptions{})
+	list, err := client.RbacV1().RoleBindings("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +82,7 @@ func FetchRoleBindings(ctx context.Context, client kubernetes.Interface) (interf
 }
 
 func FetchClusterRoleBindings(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.RbacV1().ClusterRoleBindings().List(ctx, metav1.ListOptions{})
+	list, err := client.RbacV1().ClusterRoleBindings().List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}

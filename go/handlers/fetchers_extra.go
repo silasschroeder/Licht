@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -65,7 +64,7 @@ type SecretInfo struct {
 }
 
 func FetchPVCs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().PersistentVolumeClaims("").List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().PersistentVolumeClaims("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +92,7 @@ func FetchPVCs(ctx context.Context, client kubernetes.Interface) (interface{}, e
 }
 
 func FetchPVs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().PersistentVolumes().List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().PersistentVolumes().List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +127,7 @@ func FetchPVs(ctx context.Context, client kubernetes.Interface) (interface{}, er
 }
 
 func FetchIngresses(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.NetworkingV1().Ingresses("").List(ctx, metav1.ListOptions{})
+	list, err := client.NetworkingV1().Ingresses("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +156,7 @@ func FetchIngresses(ctx context.Context, client kubernetes.Interface) (interface
 }
 
 func FetchHPAs(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.AutoscalingV2().HorizontalPodAutoscalers("").List(ctx, metav1.ListOptions{})
+	list, err := client.AutoscalingV2().HorizontalPodAutoscalers("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +180,7 @@ func FetchHPAs(ctx context.Context, client kubernetes.Interface) (interface{}, e
 }
 
 func FetchConfigMaps(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().ConfigMaps("").List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().ConfigMaps("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +201,7 @@ func FetchConfigMaps(ctx context.Context, client kubernetes.Interface) (interfac
 }
 
 func FetchSecrets(ctx context.Context, client kubernetes.Interface) (interface{}, error) {
-	list, err := client.CoreV1().Secrets("").List(ctx, metav1.ListOptions{})
+	list, err := client.CoreV1().Secrets("").List(ctx, listOpts(ctx))
 	if err != nil {
 		return nil, err
 	}
