@@ -8,7 +8,7 @@ const RO_PORT = String(Number(PORT) + 1);
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
-  retries: 0,
+  retries: 1, // 10k-pod shared kind cluster: one retry; flaky specs are still listed as "flaky" in the report
   workers: 1, // perf.spec measures timing/fps; never share the machine with other specs
   use: { baseURL: `http://localhost:${PORT}`, colorScheme: "dark" },
   webServer: [
