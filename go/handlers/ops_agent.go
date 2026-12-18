@@ -10,7 +10,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"reflect"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -241,10 +243,17 @@ func (o *Ops) preview(ctx context.Context, p *Proposal) {
 		return
 	}
 	p.live = before
-	p.Diff = unifiedDiff(displayYAML(before), displayAfterYAML(after, introducedValues(p, before)), "live", "proposed (dry-run)")
+	keep := introducedValues(p, before)
+	p.Diff = unifiedDiff(displayYAML(before), displayAfterYAML(after, keep), "live", "proposed (dry-run)")
 	if why := hiddenDiff(p); why != "" {
 		p.Status, p.ValidationError = "blocked", why
 		return
+	}
+	if p.Action != "restore" {
+		if path := maskedChange(before, after, keep); path != "" {
+			p.Status, p.ValidationError = "blocked", "the proposal changes "+path+", whose new value would be shown redacted; it cannot be reviewed"
+			return
+		}
 	}
 	p.Status = "proposed"
 }
@@ -266,6 +275,69 @@ func hiddenDiff(p *Proposal) string {
 		}
 	}
 	return ""
+}
+
+// maskedChange returns the path of a value the write changes whose new value
+// the diff does not show as written (masked, or dropped by redaction). The
+// "+" line check in hiddenDiff misses a masked value swapped for another
+// masked value: both sides render as [REDACTED] and no line changes.
+func maskedChange(before, after map[string]interface{}, keep map[string]bool) string {
+	if after == nil {
+		return ""
+	}
+	b, a := deepCopy(before), deepCopy(after)
+	if b != nil {
+		cleanObjectMap(b)
+	}
+	cleanObjectMap(a)
+	shown := deepCopy(a)
+	redactObject(shown)
+	if len(keep) > 0 {
+		unredact(shown, a, keep)
+	}
+	fb, fa, fs := map[string]interface{}{}, map[string]interface{}{}, map[string]interface{}{}
+	flattenLeaves("", b, fb)
+	flattenLeaves("", a, fa)
+	flattenLeaves("", shown, fs)
+	paths := make([]string, 0, len(fa))
+	for k := range fa {
+		paths = append(paths, k)
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		v := fa[path]
+		if old, ok := fb[path]; ok && reflect.DeepEqual(old, v) {
+			continue
+		}
+		if sv, ok := fs[path]; !ok || !reflect.DeepEqual(sv, v) {
+			return path
+		}
+	}
+	return ""
+}
+
+// flattenLeaves maps every scalar under v to a path. List elements that are
+// objects with a "name" (containers, env, ports) are keyed by name, so a
+// reorder or insert does not look like a change of every later element.
+func flattenLeaves(prefix string, v interface{}, out map[string]interface{}) {
+	switch t := v.(type) {
+	case map[string]interface{}:
+		for k, c := range t {
+			flattenLeaves(prefix+"."+k, c, out)
+		}
+	case []interface{}:
+		for i, c := range t {
+			key := strconv.Itoa(i)
+			if m, ok := c.(map[string]interface{}); ok {
+				if n, ok := m["name"].(string); ok {
+					key = "name=" + n
+				}
+			}
+			flattenLeaves(prefix+"["+key+"]", c, out)
+		}
+	default:
+		out[orRoot(prefix)] = t
+	}
 }
 
 // introducedValues are the string values the proposal itself writes (patch or

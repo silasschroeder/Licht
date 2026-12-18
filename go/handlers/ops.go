@@ -588,6 +588,19 @@ func resourcesRelaxing(v interface{}, cur map[string]interface{}) string {
 			case next.Cmp(capQ) > 0:
 				return fmt.Sprintf("%s.%s %s exceeds the auto-apply cap %s; needs approval", section, name, next.String(), capQ.String())
 			}
+			if section == "requests" {
+				// A request above the limit is invalid, and a larger request can
+				// make the pod unschedulable: only allow it up to the limit.
+				lim := nested(map[string]interface{}{"resources": res}, "resources", "limits", name)
+				if lim == nil {
+					lim = nested(cur, "resources", "limits", name)
+				}
+				if lim != nil {
+					if lq, err := resource.ParseQuantity(fmt.Sprint(lim)); err != nil || next.Cmp(lq) > 0 {
+						return fmt.Sprintf("requests.%s %s exceeds the limit %v; needs approval", name, next.String(), lim)
+					}
+				}
+			}
 		}
 	}
 	return ""
