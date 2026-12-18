@@ -262,7 +262,7 @@
       "id": "B-020",
       "title": "Real-provider AI eval run (<=$15, last third of run, after 15:12Z)",
       "goal": "G2",
-      "status": "todo",
+      "status": "doing",
       "owner": "",
       "branch": "",
       "evidence": [],
@@ -387,6 +387,26 @@
         "perf/last-verify.json"
       ],
       "notes": "cheapest remaining ❌ row in matrix (k9s :popeye)"
+    },
+    {
+      "id": "B-031",
+      "title": "README to reality + CHANGELOG.md",
+      "goal": "ops",
+      "status": "doing",
+      "owner": "builder-docs",
+      "branch": "agent/docs-final",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-032",
+      "title": "Post-merge regression sweep (all views, light+dark, keyboard, console errors)",
+      "goal": "ops",
+      "status": "doing",
+      "owner": "qa-perf",
+      "branch": "agent/qa-final",
+      "evidence": [],
+      "notes": ""
     }
   ]
 }

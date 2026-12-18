@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 154,
-    "updatedAt": "2026-12-18T15:05:15.699Z",
+    "updatedAt": "2026-12-18T15:05:48.508Z",
     "pushOk": true,
     "notice": "Cycle 4 started 14:36Z: previous cycle's agents ended with it; WIP checkpointed and pushed, 4 agents re-dispatched."
   },
@@ -225,6 +225,22 @@
       "branch": "",
       "status": "done",
       "lastActivity": "2026-12-18T15:05:15.551Z"
+    },
+    {
+      "name": "builder-docs-4",
+      "role": "builder-docs-4",
+      "task": "B-031 README + CHANGELOG (agent/docs-final)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T15:05:48.315Z"
+    },
+    {
+      "name": "qa-final-4",
+      "role": "qa-final-4",
+      "task": "B-032 post-merge sweep (agent/qa-final)",
+      "branch": "",
+      "status": "running",
+      "lastActivity": "2026-12-18T15:05:48.409Z"
     }
   ],
   "verify": [
@@ -917,6 +933,11 @@
       "ts": "2026-12-18T15:05:15.699Z",
       "who": "orchestrator",
       "text": "Merged B-018, B-027, B-028, B-029, B-030 + kwok in-cluster into agent/integration 6e32069, VERIFY PASS (fixed merge-interaction test, rbac spec, retries:1)"
+    },
+    {
+      "ts": "2026-12-18T15:05:48.508Z",
+      "who": "orchestrator",
+      "text": "Dispatched builder-docs-4 (B-031), qa-final-4 (B-032). B-020 real eval at 15:12Z by orchestrator."
     }
   ]
 }
