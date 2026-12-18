@@ -63,5 +63,5 @@ test("exec terminal opens same-origin", async ({ page }) => {
   console.log("WS " + ws.slice(0, 5).join(" | "));
   expect(ws.some((x) => x.startsWith("open"))).toBeTruthy();
   expect(ws.filter((x) => x === "frame").length).toBeGreaterThan(0);
-  await page.screenshot({ path: "/tmp/qa/exec.png" });
+  await page.screenshot({ path: "test-results/exec.png" });
 });
