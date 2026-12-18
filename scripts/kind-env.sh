@@ -33,6 +33,8 @@ up() {
 }
 
 scale() {
+  # kwok talks to the current-context of the preset KUBECONFIG; refuse unless it is licht-dev.
+  [ "$(kubectl config current-context)" = "$CTX" ] || { echo "current-context is not $CTX"; exit 1; }
   for i in $(seq -w 1 "$NODES"); do cat <<Y
 apiVersion: v1
 kind: Node
@@ -48,8 +50,6 @@ status:
 ---
 Y
   done | $K apply -f - >/dev/null
-  # kwok talks to the current-context of the preset KUBECONFIG; refuse unless it is licht-dev.
-  [ "$(kubectl config current-context)" = "$CTX" ] || { echo "current-context is not $CTX"; exit 1; }
   if ! pgrep -f "kwok --manage-all-nodes" >/dev/null; then
     nohup kwok --manage-all-nodes=false --config "$ROOT/deploy/kwok/stages.yaml" \
       --manage-nodes-with-annotation-selector=kwok.x-k8s.io/node=fake \
