@@ -2,3 +2,9 @@
 
 ## Cycle 1 (2026-12-18 12:32Z)
 - Started foundation on agent/foundation; parity + UI research + dashboard dispatched.
+- 12:41Z Foundation merged into agent/integration (verify PASS). Parity 57%, UI research, dashboard merged. Wave 1 dispatched: ai-ops, ui-lab, parity-1, qa-baselines.
+
+### Handoff (cycle 1, interim)
+- Running: builder-ai (agent/ai-ops), ui-researcher (agent/ui-lab), builder-parity (agent/parity-1), qa-perf (agent/qa-baselines). Worktrees under /Users/I588313/Documents/GitHub/Licht/.claude/worktrees/.
+- Next: QA-verify + merge each branch as it reports; then B-008 eval suite (licht-ai-faults skill), B-017 pick /lab winner, B-015/B-016 parity.
+- Traps: guard hook blocks any bash command text containing `--kubeconfig`, `KUBECONFIG=`, `--context $VAR`, or `git push` with flags other than -u (even inside heredocs) -> write files with the Write tool. kwok needs deploy/kwok/stages.yaml (no built-in stages). Pre-existing kind cluster `licht` is not ours: never touch. Agent tool worktrees: .claude/settings.json baseRef=head, briefs tell agents to check `git log -1`.
