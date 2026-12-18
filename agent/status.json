@@ -1,19 +1,165 @@
 {
-  "run": { "cycle": 1, "startedAt": "2026-12-18T12:32:00Z", "deadline": "2026-12-18T16:32:00Z", "budgetUsd": 800, "spentUsd": 1, "updatedAt": "2026-12-18T12:34:00Z", "pushOk": true, "notice": "" },
+  "run": {
+    "cycle": 1,
+    "startedAt": "2026-12-18T12:32:00Z",
+    "deadline": "2026-12-18T16:32:00Z",
+    "budgetUsd": 800,
+    "spentUsd": 6,
+    "updatedAt": "2026-12-18T12:41:58.120Z",
+    "pushOk": true,
+    "notice": ""
+  },
   "agents": [
-    { "name": "orchestrator", "role": "orchestrator", "task": "Foundation: kubeconfig, Makefile, skills, kind env", "branch": "agent/foundation", "status": "running", "lastActivity": "2026-12-18T12:34:00Z" },
-    { "name": "builder-parity", "role": "builder-parity", "task": "B-002 parity matrix research", "branch": "agent/parity-matrix", "status": "running", "lastActivity": "2026-12-18T12:32:30Z" },
-    { "name": "ui-researcher", "role": "ui-researcher", "task": "B-003 UI research doc", "branch": "agent/ui-research", "status": "running", "lastActivity": "2026-12-18T12:32:30Z" }
+    {
+      "name": "orchestrator",
+      "role": "orchestrator",
+      "task": "Foundation merged; docs (CLAUDE.md, README)",
+      "branch": "agent/integration",
+      "status": "running",
+      "lastActivity": "2026-12-18T12:41:58.120Z"
+    },
+    {
+      "name": "builder-ai",
+      "role": "builder-ai",
+      "task": "B-006/B-007 AI-ops watcher + safety layer",
+      "branch": "agent/ai-ops",
+      "status": "running",
+      "lastActivity": "2026-12-18T12:41:58.120Z"
+    },
+    {
+      "name": "ui-researcher",
+      "role": "ui-researcher",
+      "task": "B-009 three /lab prototypes + /api/topology",
+      "branch": "agent/ui-lab",
+      "status": "running",
+      "lastActivity": "2026-12-18T12:41:58.120Z"
+    },
+    {
+      "name": "builder-parity",
+      "role": "builder-parity",
+      "task": "B-005 split page.tsx, B-010..B-013 parity gaps",
+      "branch": "agent/parity-1",
+      "status": "running",
+      "lastActivity": "2026-12-18T12:41:58.120Z"
+    },
+    {
+      "name": "qa-perf",
+      "role": "qa-perf",
+      "task": "Frontend perf baselines, dashboard QA, tooling review",
+      "branch": "agent/qa-baselines",
+      "status": "running",
+      "lastActivity": "2026-12-18T12:41:58.120Z"
+    }
   ],
-  "verify": [],
-  "perf": [],
-  "parity": { "covered": 0, "total": 0 },
+  "verify": [
+    {
+      "ts": "2026-12-18T12:39:09.198Z",
+      "commit": "8fd20e5",
+      "branch": "agent/foundation",
+      "result": "PASS",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "19s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "7s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "1s"
+        }
+      ]
+    }
+  ],
+  "perf": [
+    {
+      "ts": "2026-12-18T12:41:58.120Z",
+      "commit": "6f4bff2",
+      "metric": "bundle_js_total_kb",
+      "value": 1425,
+      "unit": "KB",
+      "budget": 1750
+    },
+    {
+      "ts": "2026-12-18T12:41:58.120Z",
+      "commit": "6f4bff2",
+      "metric": "bundle_js_max_chunk_kb",
+      "value": 333,
+      "unit": "KB",
+      "budget": 400
+    },
+    {
+      "ts": "2026-12-18T12:41:58.120Z",
+      "commit": "6f4bff2",
+      "metric": "go_BenchmarkListPods10k_ms",
+      "value": 16.455,
+      "unit": "ms",
+      "budget": 25
+    }
+  ],
+  "parity": {
+    "covered": 20.5,
+    "total": 36
+  },
   "aiEval": [],
   "uiDecisions": [],
   "openQuestions": [
-    { "id": "Q1", "text": "A pre-existing kind cluster named 'licht' (no dash) exists; it is not touched. All work uses 'licht-dev'.", "default": "leave it alone" }
+    {
+      "id": "Q1",
+      "text": "A pre-existing kind cluster named 'licht' (no dash) exists; it is not touched. All work uses 'licht-dev'.",
+      "default": "leave it alone"
+    },
+    {
+      "id": "Q2",
+      "text": "Parity matrix: WebSearch was unavailable, many cells are ? (unverified from official pages fetched). Treat 57% as conservative.",
+      "default": "accept; revisit if time permits"
+    },
+    {
+      "id": "Q3",
+      "text": "Licht has no auth; dashboard binds 127.0.0.1 only.",
+      "default": "keep local-only"
+    }
   ],
   "activity": [
-    { "ts": "2026-12-18T12:32:00Z", "who": "orchestrator", "text": "Cycle 1 started; pushed agent/integration" }
+    {
+      "ts": "2026-12-18T12:32:00Z",
+      "who": "orchestrator",
+      "text": "Cycle 1 started; pushed agent/integration"
+    },
+    {
+      "ts": "2026-12-18T12:41:58.120Z",
+      "who": "orchestrator",
+      "text": "Foundation merged (verify PASS 7/7); parity matrix 57%; UI research done; dashboard live on :7777"
+    },
+    {
+      "ts": "2026-12-18T12:41:58.120Z",
+      "who": "orchestrator",
+      "text": "Dispatched builder-ai, ui-researcher(lab), builder-parity, qa-perf"
+    }
   ]
 }

@@ -1,13 +1,183 @@
 {
   "items": [
-    { "id": "B-001", "title": "Foundation: delete stale plans, kubeconfig fallback, Makefile, CLAUDE.md, skills, kind env, baselines", "goal": "infra", "status": "doing", "owner": "orchestrator", "branch": "agent/foundation", "evidence": [], "notes": "" },
-    { "id": "B-002", "title": "Parity matrix docs/parity-matrix.md", "goal": "G1", "status": "doing", "owner": "builder-parity", "branch": "agent/parity-matrix", "evidence": [], "notes": "" },
-    { "id": "B-003", "title": "UI research docs/ui-research.md", "goal": "G3", "status": "doing", "owner": "ui-researcher", "branch": "agent/ui-research", "evidence": [], "notes": "" },
-    { "id": "B-004", "title": "Run dashboard (agent/dashboard, port 7777)", "goal": "infra", "status": "doing", "owner": "builder-parity", "branch": "agent/dashboard", "evidence": [], "notes": "" },
-    { "id": "B-005", "title": "Split frontend/app/page.tsx into modules", "goal": "infra", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
-    { "id": "B-006", "title": "AI-ops watcher: detect failures, diagnose, propose fix (mock LLM)", "goal": "G2", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
-    { "id": "B-007", "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist", "goal": "G2", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
-    { "id": "B-008", "title": "AI fault eval suite on kind (licht-ai-faults)", "goal": "G2", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" },
-    { "id": "B-009", "title": "3 /lab prototypes + screenshots + rubric", "goal": "G3", "status": "todo", "owner": "", "branch": "", "evidence": [], "notes": "" }
+    {
+      "id": "B-001",
+      "title": "Foundation: delete stale plans, kubeconfig fallback, Makefile, CLAUDE.md, skills, kind env, baselines",
+      "goal": "infra",
+      "status": "done",
+      "owner": "orchestrator",
+      "branch": "agent/foundation",
+      "evidence": [
+        "perf/history.jsonl",
+        "agent/README.md"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "B-002",
+      "title": "Parity matrix docs/parity-matrix.md",
+      "goal": "G1",
+      "status": "done",
+      "owner": "builder-parity",
+      "branch": "agent/parity-matrix",
+      "evidence": [
+        "docs/parity-matrix.md"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "B-003",
+      "title": "UI research docs/ui-research.md",
+      "goal": "G3",
+      "status": "done",
+      "owner": "ui-researcher",
+      "branch": "agent/ui-research",
+      "evidence": [
+        "docs/ui-research.md"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "B-004",
+      "title": "Run dashboard (agent/dashboard, port 7777)",
+      "goal": "infra",
+      "status": "done",
+      "owner": "builder-parity",
+      "branch": "agent/dashboard",
+      "evidence": [
+        "agent/dashboard/server.test.mjs"
+      ],
+      "notes": "5/5 node tests; browser QA pending (qa-perf)"
+    },
+    {
+      "id": "B-005",
+      "title": "Split frontend/app/page.tsx into modules",
+      "goal": "infra",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-1",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-006",
+      "title": "AI-ops watcher: detect failures, diagnose, propose fix (mock LLM)",
+      "goal": "G2",
+      "status": "doing",
+      "owner": "builder-ai",
+      "branch": "agent/ai-ops",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-007",
+      "title": "AI safety layer: dry-run+diff, audit log, rollback, redaction, allowlist",
+      "goal": "G2",
+      "status": "doing",
+      "owner": "builder-ai",
+      "branch": "agent/ai-ops",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-008",
+      "title": "AI fault eval suite on kind (licht-ai-faults)",
+      "goal": "G2",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "after B-006; creates licht-ai-faults skill"
+    },
+    {
+      "id": "B-009",
+      "title": "3 /lab prototypes + screenshots + rubric",
+      "goal": "G3",
+      "status": "doing",
+      "owner": "ui-researcher",
+      "branch": "agent/ui-lab",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-010",
+      "title": "Logs: previous container, timestamps, since, download",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-1",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-011",
+      "title": "RBAC browsing (SA, Roles, Bindings) read-only",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-1",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-012",
+      "title": "Deployment rollout history + rollback",
+      "goal": "G1",
+      "status": "doing",
+      "owner": "builder-parity",
+      "branch": "agent/parity-1",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-013",
+      "title": "Read-only mode + /api/capabilities",
+      "goal": "G1",
+      "status": "todo",
+      "owner": "builder-parity",
+      "branch": "agent/parity-1",
+      "evidence": [],
+      "notes": "stretch"
+    },
+    {
+      "id": "B-014",
+      "title": "QA: frontend perf baselines at 10k pods + dashboard browser QA",
+      "goal": "infra",
+      "status": "doing",
+      "owner": "qa-perf",
+      "branch": "agent/qa-baselines",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-015",
+      "title": "CRD browsing (discovery + dynamic list)",
+      "goal": "G1",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "value 5 / effort L"
+    },
+    {
+      "id": "B-016",
+      "title": "Helm releases view (read-only)",
+      "goal": "G1",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "B-017",
+      "title": "Integrate winning /lab view into main app, old view reachable",
+      "goal": "G3",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": ""
+    }
   ]
 }
