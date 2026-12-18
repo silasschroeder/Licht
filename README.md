@@ -165,6 +165,9 @@ licht/
 | `LOG_LEVEL` | Log verbosity | `info` |
 | `FRONTEND_DIR` | Directory of the built static frontend | `./static` |
 | `OPS_VERBS` | Write verbs the AI-ops agent may use (`patch,create,update,delete` subset) | unset = no extra cap |
+| `POD_NAMESPACE` / `OPS_STATE_NAMESPACE` | Namespace of the AI-ops state Secret (settings, last 200 audit entries, rollback snapshots); Helm sets `POD_NAMESPACE` | unset |
+| `OPS_STATE_SECRET` | Name of that Secret | `licht-ops-state` |
+| `OPS_STATE_DIR` | Local dev alternative: directory for a 0600 state file (keep it outside the repo) | unset = memory only |
 
 In-cluster authentication (the ServiceAccount token and cluster CA) is mounted by
 Kubernetes automatically. There is nothing to configure for it.
