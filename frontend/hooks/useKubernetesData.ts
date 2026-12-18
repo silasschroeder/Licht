@@ -44,6 +44,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
     horizontalPodAutoscalers: [],
     configMaps: [],
     secrets: [],
+    serviceAccounts: [],
+    roles: [],
+    clusterRoles: [],
+    roleBindings: [],
+    clusterRoleBindings: [],
   });
   const [nodes, setNodes] = useState<Node[]>([]);
   const [namespaces, setNamespaces] = useState<Namespace[]>([]);
@@ -91,6 +96,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         horizontalPodAutoscalers: "/api/horizontalpodautoscalers",
         configMaps: "/api/configmaps",
         secrets: "/api/secrets",
+        serviceAccounts: "/api/serviceaccounts",
+        roles: "/api/roles",
+        clusterRoles: "/api/clusterroles",
+        roleBindings: "/api/rolebindings",
+        clusterRoleBindings: "/api/clusterrolebindings",
         nodes: "/api/nodes",
         namespaces: "/api/namespaces",
       };
@@ -140,6 +150,11 @@ export function useKubernetesData(): UseKubernetesDataReturn {
         horizontalPodAutoscalers: withCreatedAt(dataMap.horizontalPodAutoscalers || []),
         configMaps: withCreatedAt(dataMap.configMaps || []),
         secrets: withCreatedAt(dataMap.secrets || []),
+        serviceAccounts: withCreatedAt(dataMap.serviceAccounts || []),
+        roles: withCreatedAt(dataMap.roles || []),
+        clusterRoles: withCreatedAt(dataMap.clusterRoles || []),
+        roleBindings: withCreatedAt(dataMap.roleBindings || []),
+        clusterRoleBindings: withCreatedAt(dataMap.clusterRoleBindings || []),
       }));
 
       console.log("Successfully loaded", (dataMap.pods || []).length, "pods");

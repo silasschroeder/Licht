@@ -1,0 +1,9 @@
+apiVersion: demo.licht.dev/v1
+kind: Widget
+metadata: { name: sprocket, namespace: shop }
+spec: { size: large, replicas: 3 }
+---
+apiVersion: demo.licht.dev/v1
+kind: Widget
+metadata: { name: gizmo, namespace: data }
+spec: { size: small, replicas: 1 }

@@ -1,0 +1,1 @@
+export { CustomResourceView } from "./CustomResourceView";

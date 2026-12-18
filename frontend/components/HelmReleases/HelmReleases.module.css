@@ -1,0 +1,49 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.ok {
+  color: var(--status-running);
+  background: var(--status-running-bg);
+}
+
+.warn {
+  color: var(--status-pending);
+  background: var(--status-pending-bg);
+}
+
+.bad {
+  color: var(--status-failed);
+  background: var(--status-failed-bg);
+}
+
+.muted {
+  color: var(--status-unknown);
+  background: var(--status-unknown-bg);
+}
+
+.state {
+  padding: var(--space-4);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.error {
+  padding: var(--space-3) var(--space-4);
+  color: var(--status-failed);
+  background: var(--status-failed-bg);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}

@@ -25,12 +25,23 @@ serviceAccount:
   create: true
   name: ""
 
+# Read-only mode: the API rejects every write (scale, restart, rollback, delete,
+# apply, create, exec) with 403 and the UI hides those controls. Also narrows
+# the ClusterRole to get/list/watch and drops pods/exec and */scale.
+readOnly: false
+
 rbac:
   create: true
   # Verbs granted on every managed resource type (core, apps, batch).
   # Default is full read/write. For a read-only dashboard, replace with
   # [get, list, watch].
   verbs: [get, list, watch, create, update, patch, delete]
+  # Read access (get, list) for browsing custom resources. API groups whose
+  # resources the Custom Resources section may read. The default wildcard also
+  # lets Licht read every other type; list specific groups to narrow it, or set
+  # [] to disable custom resource browsing (CRD discovery still works).
+  customResources:
+    apiGroups: ["*"]
 
 resources:
   requests:
