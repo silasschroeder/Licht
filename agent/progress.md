@@ -39,3 +39,5 @@
 - B-020 plan: proxy offers OpenAI-compatible /openai/v1 (gpt-4.1 etc.); run real eval after qa-persist-4 finishes (ai-eval reseeds licht-faults, must not run concurrently).
 - 15:05Z MERGED agent/merge-c4 (kwok-incluster, qa-hardening, qa-ai-ops-persist, qa-parity-apps, qa-parity-lint) into integration, VERIFY PASS. B-018/027/028/029/030 done.
 - TRAP: kwok was a local process and died with the cycle; the preset kubeconfig's current-context is now docker-desktop, so `make kind-scale` used to refuse. Fixed: kwok runs in-cluster (kube-system/kwok-controller). Parallel agents' e2e runs race on the shared drain node: avoid >1 concurrent verify; Playwright retries:1.
+- 15:12Z B-020 real eval: 6/8 (gpt-4.1). 15:17Z user asked to finish in 20 min (F-17976065230645cd3): no new work; agents told to push.
+- 15:22Z docs/RUN_REPORT.md written. Unverified at stop: agent/ai-prompt (prompt/parser for real providers), agent/qa-final (post-merge sweep). Next run: verify + merge those two.

@@ -298,10 +298,12 @@
       "id": "B-023",
       "title": "Consolidate: every agent/* branch merged into agent/integration (or explicitly listed as superseded/abandoned)",
       "goal": "infra",
-      "status": "doing",
+      "status": "done",
       "owner": "orchestrator",
       "branch": "agent/integration",
-      "evidence": [],
+      "evidence": [
+        "docs/RUN_REPORT.md"
+      ],
       "notes": "from feedback F-179759997675206d4"
     },
     {

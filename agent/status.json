@@ -4,8 +4,8 @@
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T15:28:00Z",
     "budgetUsd": 800,
-    "spentUsd": 154,
-    "updatedAt": "2026-12-18T15:14:00.059Z",
+    "spentUsd": 164,
+    "updatedAt": "2026-12-18T15:14:39.142Z",
     "pushOk": true,
     "notice": "Wrap-up (user feedback 15:08Z): finishing by ~15:28Z, writing docs/RUN_REPORT.md."
   },
@@ -958,6 +958,11 @@
       "ts": "2026-12-18T15:13:43.899Z",
       "who": "orchestrator",
       "text": "B-020 real-provider eval: 6/8 (gpt-4.1, <$1). Docs merged."
+    },
+    {
+      "ts": "2026-12-18T15:14:39.142Z",
+      "who": "orchestrator",
+      "text": "Final report docs/RUN_REPORT.md written"
     }
   ]
 }
