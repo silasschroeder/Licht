@@ -92,7 +92,7 @@ func spaFileServer(dir string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := filepath.Join(dir, filepath.Clean(r.URL.Path))
 		// Next static export writes /lab/treemap as lab/treemap.html (and /lab as lab.html next to the lab/ dir).
-		if _, err := os.Stat(path + ".html"); err == nil {
+		if _, err := os.Stat(path + ".html"); err == nil && path != filepath.Clean(dir) {
 			http.ServeFile(w, r, path+".html")
 			return
 		}
