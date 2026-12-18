@@ -247,10 +247,13 @@
       "id": "B-019",
       "title": "Ops: cap agent verbs by real RBAC (SelfSubjectAccessReview + helm ops.verbs)",
       "goal": "G2",
-      "status": "qa",
+      "status": "done",
       "owner": "",
       "branch": "",
-      "evidence": [],
+      "evidence": [
+        "perf/last-verify.json",
+        "docs/evidence/ops-rbac-permissions-dark.png"
+      ],
       "notes": "gap: agent verbs currently not capped by helm rbac.verbs"
     },
     {

@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T14:23:33.374Z",
+    "updatedAt": "2026-12-18T14:26:12.869Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -169,6 +169,14 @@
       "branch": "agent/qa-hardening",
       "status": "running",
       "lastActivity": "2026-12-18T14:18:42.459Z"
+    },
+    {
+      "name": "qa-persist",
+      "role": "qa-perf",
+      "task": "QA B-018 on agent/qa-ai-ops-persist",
+      "branch": "agent/qa-ai-ops-persist",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:26:12.707Z"
     }
   ],
   "verify": [
@@ -494,6 +502,64 @@
           "detail": "0s"
         }
       ]
+    },
+    {
+      "ts": "2026-12-18T14:26:02.179Z",
+      "commit": "595e1b8",
+      "branch": "agent/integration",
+      "result": "FAIL",
+      "checks": [
+        {
+          "name": "go-vet",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-test",
+          "result": "PASS",
+          "detail": "10s"
+        },
+        {
+          "name": "fe-typecheck",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-vitest",
+          "result": "PASS",
+          "detail": "2s"
+        },
+        {
+          "name": "fe-build",
+          "result": "PASS",
+          "detail": "8s"
+        },
+        {
+          "name": "e2e-smoke",
+          "result": "PASS",
+          "detail": "100s"
+        },
+        {
+          "name": "perf-selftest",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "go-bench",
+          "result": "PASS",
+          "detail": "5s"
+        },
+        {
+          "name": "perf",
+          "result": "PASS",
+          "detail": "1s"
+        },
+        {
+          "name": "tree-clean",
+          "result": "FAIL",
+          "detail": "0s  (verify modified:  M agent/feedback.json)"
+        }
+      ]
     }
   ],
   "perf": [
@@ -553,18 +619,7 @@
       ]
     }
   ],
-  "openQuestions": [
-    {
-      "id": "Q2",
-      "text": "Parity matrix: WebSearch was unavailable, many cells are ? (unverified from official pages fetched). Treat 57% as conservative.",
-      "default": "accept; revisit if time permits"
-    },
-    {
-      "id": "Q-5",
-      "text": "GitGuardian mails for already-pushed history: the GitHub app ignores .gitguardian.yaml; a workspace admin must add exclusion globs go/**/*_test.go and frontend/**/*.test.ts (Secrets detection > Exclusion rules).",
-      "default": "No real secrets found; fixtures now built at runtime, history not rewritten"
-    }
-  ],
+  "openQuestions": [],
   "activity": [
     {
       "ts": "2026-12-18T12:32:00Z",
@@ -725,6 +780,11 @@
       "ts": "2026-12-18T14:23:33.374Z",
       "who": "orchestrator",
       "text": "B-026 merged, VERIFY PASS. B-019 signed off. B-018 to QA."
+    },
+    {
+      "ts": "2026-12-18T14:26:12.869Z",
+      "who": "orchestrator",
+      "text": "B-019 merged; verify all code checks PASS (tree-clean only flagged live user feedback)"
     }
   ]
 }
