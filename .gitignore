@@ -15,3 +15,5 @@ bin/
 frontend/test-results/
 frontend/playwright-report/
 perf/last-verify.json
+perf/frontend-metrics.json
+perf/go-bench.txt

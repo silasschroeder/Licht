@@ -4,7 +4,7 @@ description: Update the run state files (agent/status.json, agent/backlog.json, 
 ---
 # licht-report
 
-Schema: agent/README.md. Edit JSON with node so it stays valid, e.g.
+Schema: agent/README.md. Prefer `node agent/tools/state.mjs <agent|item|note|log|run|verify|question> ...` (usage in file header). Raw node edit also works, e.g.
 ```
 node -e 'const f="agent/backlog.json",j=require("./"+f);const i=j.items.find(x=>x.id==="B-010");i.status="qa";i.evidence.push("perf/last-verify.json");require("fs").writeFileSync(f,JSON.stringify(j,null,2)+"\n")'
 ```
@@ -15,4 +15,4 @@ node -e 'const f="agent/backlog.json",j=require("./"+f);const i=j.items.find(x=>
    - status.json: agents[] row (status, task, lastActivity ISO); append activity `{ts,who,text}`; set run.updatedAt, run.spentUsd; append perf/last-verify.json to verify[].
    - progress.md: one line per finished task; handoff block at cycle end (running / next / traps).
 3. Commit: `git add agent docs perf && git commit -m "docs: update run state"`.
-4. Push only agent branches: `git push origin agent/integration` (or your agent/topic branch). On failure set run.pushOk=false + run.notice and continue.
+4. Push only agent branches (no -q/-f flags; the guard blocks them): `git push origin agent/integration` (or your agent/topic branch). On failure set run.pushOk=false + run.notice and continue.

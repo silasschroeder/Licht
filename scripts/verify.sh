@@ -2,6 +2,8 @@
 # make verify: go vet + go test -race, frontend typecheck + vitest + build, Playwright smoke, perf vs perf/budgets.json.
 # Prints a compact PASS/FAIL table and writes perf/last-verify.json. Exit 1 on any FAIL.
 # SKIP_E2E=1 skips Playwright (e.g. no kind cluster).
+# PERF_E2E=1 also runs the slow frontend perf spec (frontend/e2e/perf.spec.ts, ~1 min, needs `make kind-scale`)
+#   and enforces its budgets; without it those budgets are reported as "skip" (see perf-check.mjs).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 LOG=$(mktemp -d)/verify; mkdir -p "$LOG"
@@ -17,8 +19,11 @@ run go-test "cd go && go test -race -count=1 ./..."
 run fe-typecheck "cd frontend && npx tsc --noEmit"
 run fe-vitest "cd frontend && npx vitest run"
 run fe-build "cd frontend && npm run build"
+rm -f perf/frontend-metrics.json # never let a stale file satisfy budgets
 if [ "${SKIP_E2E:-}" = 1 ]; then results+=("e2e-smoke|SKIP|0s")
 else run e2e-smoke "cd frontend && npx playwright test --reporter=line"; fi
+run perf-selftest "node --test scripts/perf-check.test.mjs"
+run go-bench "make bench"  # fresh numbers for perf-check (perf/go-bench.txt is untracked)
 run perf "node scripts/perf-check.mjs"
 
 fail=0
