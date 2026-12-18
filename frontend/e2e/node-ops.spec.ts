@@ -3,7 +3,17 @@ import { openView } from "./helpers";
 
 // Uses a kwok fake node (never the real control-plane node). Its pods belong to
 // a Deployment, so evicted pods are recreated elsewhere. Always uncordons.
-const NODE = "kwok-node-100";
+// The node is picked per run (kwok node with the most pods) because a previous
+// drain run leaves its node empty, which would hide the eviction plan.
+let NODE = "kwok-node-100";
+
+test.beforeAll(async ({ request }) => {
+  const pods: { node?: string }[] = await (await request.get("/api/pods")).json();
+  const counts = new Map<string, number>();
+  for (const p of pods) if (p.node?.startsWith("kwok-node-")) counts.set(p.node, (counts.get(p.node) || 0) + 1);
+  const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (best) NODE = best[0];
+});
 
 test.afterEach(async ({ request }) => {
   await request.post("/api/nodes/cordon", { data: { name: NODE, cordon: false } });
