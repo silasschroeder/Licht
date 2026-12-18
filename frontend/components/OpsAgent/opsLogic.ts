@@ -36,6 +36,7 @@ export interface Proposal {
   llmRejected?: string;
   status: "proposed" | "info" | "blocked" | "applying" | "applied" | "rejected" | "failed";
   rollbackOf?: string;
+  rbacDenied?: boolean; // blocked because Licht's ServiceAccount lacks the verb
 }
 
 export interface AuditEntry {
@@ -57,6 +58,46 @@ export interface AuditEntry {
 export interface OpsSettings {
   autoApplyNamespaces: string[];
   enabledActions: string[];
+}
+
+// One agent action on one kind and the three caps that must all allow it.
+export interface AgentPermission {
+  action: "patch" | "create" | "delete" | "restore";
+  verb: string;
+  kind: string;
+  enabled: boolean; // ops settings (restore: always)
+  granted: boolean; // Helm ops.verbs / OPS_VERBS
+  rbac: boolean; // SelfSubjectAccessReview, cluster-wide
+  effective: boolean;
+  reason?: string;
+}
+
+// GET/PUT /api/ops/settings: the settings plus the permissions they result in.
+export interface OpsSettingsView extends OpsSettings {
+  verbCeiling?: string[];
+  permissions?: AgentPermission[];
+}
+
+export interface PermissionGroup {
+  action: AgentPermission["action"];
+  verb: string;
+  rows: AgentPermission[];
+}
+
+// groupPermissions groups the matrix by action, in a stable order.
+export function groupPermissions(perms: AgentPermission[] | undefined): PermissionGroup[] {
+  const order: AgentPermission["action"][] = ["patch", "create", "delete", "restore"];
+  return order
+    .map((action) => {
+      const rows = (perms || []).filter((p) => p.action === action);
+      return { action, verb: rows[0]?.verb || action, rows };
+    })
+    .filter((g) => g.rows.length > 0);
+}
+
+// settingsBody strips the read-only view fields before a PUT.
+export function settingsBody(s: OpsSettings): OpsSettings {
+  return { autoApplyNamespaces: s.autoApplyNamespaces, enabledActions: s.enabledActions };
 }
 
 export type DiffLineType = "add" | "del" | "ctx" | "hunk" | "file";
@@ -144,6 +185,6 @@ export const opsApi = {
   reject: (proposalId: string) => call<AuditEntry>("/api/ops/reject", "POST", { proposalId }),
   rollback: (auditId: string) => call<Proposal>("/api/ops/rollback", "POST", { auditId }),
   audit: () => call<{ entries: AuditEntry[] }>("/api/ops/audit"),
-  settings: () => call<OpsSettings>("/api/ops/settings"),
-  saveSettings: (s: OpsSettings) => call<OpsSettings>("/api/ops/settings", "PUT", s),
+  settings: () => call<OpsSettingsView>("/api/ops/settings"),
+  saveSettings: (s: OpsSettings) => call<OpsSettingsView>("/api/ops/settings", "PUT", settingsBody(s)),
 };

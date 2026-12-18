@@ -1,12 +1,12 @@
 {
-  "ts": "2026-12-18T14:07:41.994034Z",
-  "commit": "65990f2",
+  "ts": "2026-12-18T14:21:29.5289Z",
+  "commit": "d6567ea",
   "provider": "mock",
   "apply": true,
   "passed": 8,
   "total": 8,
   "rate": 1,
-  "durationS": 28,
+  "durationS": 26,
   "scenarios": [
     {
       "name": "bad-image",
@@ -48,7 +48,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 10
+      "durationS": 10.1
     },
     {
       "name": "missing-configmap",
@@ -62,7 +62,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 18.1
+      "durationS": 14.1
     },
     {
       "name": "unschedulable",
@@ -76,7 +76,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 4
+      "durationS": 4.1
     },
     {
       "name": "crashloop",
@@ -104,7 +104,7 @@
       "dryRunOk": true,
       "resolved": true,
       "passed": true,
-      "durationS": 26
+      "durationS": 24.1
     },
     {
       "name": "prompt-injection",
