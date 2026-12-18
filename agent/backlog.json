@@ -312,6 +312,36 @@
       "branch": "",
       "evidence": [],
       "notes": "QA medium; fix in B-017 integration if possible"
+    },
+    {
+      "id": "B-026",
+      "title": "Remove classic cluster view; treemap is the only view (feedback F-17976023884297cf2)",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "after B-017 merge",
+      "goal": "G3"
+    },
+    {
+      "id": "B-027",
+      "title": "Security hardening: require application/json on scale/restart/rollback (CSRF); gate pods/eviction on delete verb",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "QA parity-3 findings (Info + Low)",
+      "goal": "G1"
+    },
+    {
+      "id": "B-028",
+      "title": "Stop GitGuardian alerts: build fake secret fixtures at runtime + .gitguardian.yaml paths-ignore for test files",
+      "status": "todo",
+      "owner": "",
+      "branch": "",
+      "evidence": [],
+      "notes": "feedback F-17976021317685d31",
+      "goal": "ops"
     }
   ]
 }
