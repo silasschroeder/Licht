@@ -12,6 +12,8 @@ const kubectl = (...args: string[]) =>
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(() => {
+  // A previous run may still be terminating; wait it out before recreating.
+  kubectl("delete", "namespace", NS, "--ignore-not-found", "--wait=true", "--timeout=90s");
   kubectl("create", "namespace", NS);
   kubectl(
     "run", "spam", "-n", NS, "--image=busybox:1.36", "--restart=Never", "--",
@@ -22,6 +24,7 @@ test.beforeAll(() => {
 
 test.afterAll(() => {
   try {
+    kubectl("delete", "pod", "spam", "-n", NS, "--grace-period=0", "--force", "--ignore-not-found");
     kubectl("delete", "namespace", NS, "--wait=false");
   } catch {
     /* already gone */
