@@ -1,0 +1,379 @@
+package handlers
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
+)
+
+const stateNS = "licht"
+
+func stateSecret(t *testing.T, o *Ops) *corev1.Secret {
+	t.Helper()
+	s, err := o.client.CoreV1().Secrets(stateNS).Get(context.Background(), "licht-ops-state", metav1.GetOptions{})
+	if err != nil {
+		t.Fatalf("state secret: %v", err)
+	}
+	return s
+}
+
+func secretStoreFor(o *Ops) stateStore {
+	return NewStateStore(o.client, stateNS, "licht-ops-state", "")
+}
+
+func gz(t *testing.T, v interface{}) []byte {
+	t.Helper()
+	b, _ := json.Marshal(v)
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	zw.Write(b)
+	zw.Close()
+	return buf.Bytes()
+}
+
+// restart builds a fresh Ops on the same cluster (a new pod) and loads state.
+func restart(o *Ops, w opsWriter) *Ops {
+	o2 := NewOps(o.client, o.cfg, w)
+	o2.EnablePersistence(context.Background(), secretStoreFor(o))
+	return o2
+}
+
+func TestOpsPersistRestartRoundTrip(t *testing.T) {
+	o, w, id := setupImageIncident(t, "mock")
+	ctx := context.Background()
+	o.EnablePersistence(ctx, secretStoreFor(o))
+	if rec := postJSON(o.handlePutSettings, `{"autoApplyNamespaces":["faults-x"],"enabledActions":["patch","create"]}`); rec.Code != 200 {
+		t.Fatalf("settings: %d %s", rec.Code, rec.Body)
+	}
+	rec := postJSON(o.handleDiagnose, `{"incidentId":"`+id+`"}`)
+	var p Proposal
+	_ = json.Unmarshal(rec.Body.Bytes(), &p)
+	if rec = postJSON(o.handleApply, `{"proposalId":"`+p.ID+`"}`); rec.Code != 200 {
+		t.Fatalf("apply: %d %s", rec.Code, rec.Body)
+	}
+	var applied AuditEntry
+	_ = json.Unmarshal(rec.Body.Bytes(), &applied)
+	if err := o.FlushState(ctx); err != nil {
+		t.Fatal(err)
+	}
+	sec := stateSecret(t, o)
+	if sec.Type != corev1.SecretTypeOpaque || len(sec.Data[opsStateKey]) == 0 {
+		t.Fatalf("unexpected secret: %+v", sec)
+	}
+	if liveImage(t, o) != "nginx:latest" {
+		t.Fatal("fix not applied")
+	}
+
+	// "Pod restart": nothing shared with o except the cluster.
+	o2 := restart(o, w)
+	s := o2.getSettings()
+	if strings.Join(s.AutoApplyNamespaces, ",") != "faults-x" || strings.Join(s.EnabledActions, ",") != "patch,create" {
+		t.Fatalf("settings not restored: %+v", s)
+	}
+	if st := o2.persistStatus(); st == nil || st.Mode != "secret" || st.Warning != "" || st.MaxEntries != opsPersistMax {
+		t.Fatalf("status: %+v", st)
+	}
+	if got := len(o2.audit.list()); got != len(o.audit.list()) {
+		t.Fatalf("audit entries: %d, want %d", got, len(o.audit.list()))
+	}
+	if len(o2.applied[id]) != 1 {
+		t.Fatalf("applied fingerprints not rebuilt: %v", o2.applied)
+	}
+	// Rollback still works after the restart, through the normal approval path.
+	rec = postJSON(o2.handleRollback, `{"auditId":"`+applied.ID+`"}`)
+	if rec.Code != 200 {
+		t.Fatalf("rollback after restart: %d %s", rec.Code, rec.Body)
+	}
+	var rb Proposal
+	_ = json.Unmarshal(rec.Body.Bytes(), &rb)
+	if !rb.DryRunOK || !strings.Contains(rb.Diff, "+        image: nginx:does-not-exist") {
+		t.Fatalf("rollback preview: %+v", rb)
+	}
+	if strings.Contains(rb.Diff, "hunter2") {
+		t.Error("rollback diff leaks a secret env value")
+	}
+	if rec = postJSON(o2.handleApply, `{"proposalId":"`+rb.ID+`"}`); rec.Code != 200 {
+		t.Fatalf("apply rollback: %d %s", rec.Code, rec.Body)
+	}
+	if liveImage(t, o2) != "nginx:does-not-exist" {
+		t.Fatal("rollback after restart did not restore the image")
+	}
+	if len(o2.applied[id]) != 0 {
+		t.Fatal("rolled-back fix still counts as applied")
+	}
+	// And the rollback itself survives the next restart (no double undo).
+	_ = o2.FlushState(ctx)
+	o3 := restart(o2, w)
+	if len(o3.applied[id]) != 0 {
+		t.Fatal("rolled-back fix counted as applied after second restart")
+	}
+	// The persisted snapshot is slim (no status/managedFields/annotations).
+	st, err := decodeState(stateSecret(t, o3).Data[opsStateKey])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range st.Audit {
+		if e.Before != nil {
+			if _, ok := e.Before["status"]; ok {
+				t.Error("snapshot keeps status")
+			}
+			if meta := e.Before["metadata"].(map[string]interface{}); meta["annotations"] != nil {
+				t.Error("snapshot keeps annotations")
+			}
+		}
+	}
+}
+
+func TestOpsPersistDebouncedSave(t *testing.T) {
+	o, _ := newTestOps(t, "")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	o.EnablePersistence(ctx, secretStoreFor(o))
+	for i := 0; i < 5; i++ {
+		postJSON(o.handlePutSettings, `{"autoApplyNamespaces":["a"],"enabledActions":["patch"]}`)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, err := o.client.CoreV1().Secrets(stateNS).Get(ctx, "licht-ops-state", metav1.GetOptions{}); err == nil {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("debounced save never happened")
+}
+
+func TestOpsPersistTamperedState(t *testing.T) {
+	good := func() *opsState {
+		return &opsState{Version: 1, Settings: &OpsSettings{AutoApplyNamespaces: []string{"faults-x"}, EnabledActions: []string{"patch"}}}
+	}
+	entry := func(action, kind, name string, before map[string]interface{}) persistedAudit {
+		b := make([]byte, 8)
+		rand.Read(b)
+		return persistedAudit{AuditEntry: AuditEntry{ID: hex.EncodeToString(b), TS: time.Now(), Actor: "user", Action: action,
+			Target: ObjectRef{kind, "faults-x", name}, Result: "applied", Rollbackable: true}, Before: before}
+	}
+	snap := func(kind, ns, name string) map[string]interface{} {
+		return map[string]interface{}{"kind": kind, "metadata": map[string]interface{}{"name": name, "namespace": ns}, "spec": map[string]interface{}{}}
+	}
+	cases := []struct {
+		name      string
+		data      []byte
+		wantWarn  string
+		wantNS    []string
+		wantAudit int
+	}{
+		{"not gzip", []byte("{not gzip"), "unreadable", []string{}, 0},
+		{"bad json", func() []byte {
+			var buf bytes.Buffer
+			zw := gzip.NewWriter(&buf)
+			zw.Write([]byte("{]"))
+			zw.Close()
+			return buf.Bytes()
+		}(), "unreadable", []string{}, 0},
+		{"wrong version", gz(t, &opsState{Version: 9}), "unsupported version", []string{}, 0},
+		{"tampered allowlist", gz(t, func() *opsState {
+			s := good()
+			s.Settings.AutoApplyNamespaces = []string{"faults-x", "Kube System!"}
+			return s
+		}()), "settings were rejected", []string{}, 0},
+		{"unknown action", gz(t, func() *opsState {
+			s := good()
+			s.Settings.EnabledActions = []string{"patch", "escalate"}
+			return s
+		}()), "settings were rejected", []string{}, 0},
+		{"tampered entries dropped", gz(t, func() *opsState {
+			s := good()
+			s.Audit = []persistedAudit{
+				entry("patch", "Deployment", "web", snap("Deployment", "faults-x", "web")),        // ok
+				entry("patch", "Deployment", "web", snap("Deployment", "kube-system", "coredns")), // snapshot retargeted
+				entry("create", "Deployment", "web", nil),                                         // "rollback" = delete a Deployment
+				entry("patch", "ClusterRole", "admin", snap("ClusterRole", "faults-x", "admin")),  // unmanaged kind
+				entry("patch", "Deployment", "web", map[string]interface{}{"kind": "Deployment"}), // no identity
+				func() persistedAudit { e := entry("patch", "Deployment", "web", nil); e.Actor = "root"; return e }(),
+				func() persistedAudit { e := entry("patch", "Deployment", "web", nil); e.ID = "../x"; return e }(),
+				func() persistedAudit { e := entry("create", "ConfigMap", "app-config", nil); return e }(), // ok
+			}
+			return s
+		}()), "6 saved audit entries failed validation", []string{"faults-x"}, 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "licht-ops-state", Namespace: stateNS}, Data: map[string][]byte{opsStateKey: tc.data}}
+			o, _ := newTestOps(t, "", sec)
+			o.EnablePersistence(context.Background(), secretStoreFor(o)) // must not panic
+			st := o.persistStatus()
+			if !strings.Contains(st.Warning, tc.wantWarn) {
+				t.Errorf("warning %q does not contain %q", st.Warning, tc.wantWarn)
+			}
+			s := o.getSettings()
+			if strings.Join(s.AutoApplyNamespaces, ",") != strings.Join(tc.wantNS, ",") {
+				t.Errorf("allowlist = %v, want %v", s.AutoApplyNamespaces, tc.wantNS)
+			}
+			if got := len(o.audit.list()); got != tc.wantAudit {
+				t.Errorf("audit entries = %d, want %d", got, tc.wantAudit)
+			}
+			// The settings endpoint shows the warning.
+			rec := postJSON(o.handleGetSettings, "")
+			if !strings.Contains(rec.Body.String(), `"persistence"`) || !strings.Contains(rec.Body.String(), `"warning"`) {
+				t.Errorf("settings view lacks the warning: %s", rec.Body)
+			}
+		})
+	}
+}
+
+func TestOpsPersistLoadErrorDegrades(t *testing.T) {
+	o, _ := newTestOps(t, "")
+	c := o.client.(*fake.Clientset)
+	c.PrependReactor("get", "secrets", func(k8stesting.Action) (bool, runtime.Object, error) {
+		return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "secrets"}, "licht-ops-state", errors.New("rbac"))
+	})
+	o.EnablePersistence(context.Background(), secretStoreFor(o))
+	st := o.persistStatus()
+	if !strings.Contains(st.Warning, "Could not load") {
+		t.Fatalf("warning: %+v", st)
+	}
+	if s := o.getSettings(); len(s.AutoApplyNamespaces) != 0 || strings.Join(s.EnabledActions, ",") != "patch" {
+		t.Fatalf("not defaults: %+v", s)
+	}
+	// Save failures surface too, and clear once a save succeeds.
+	if err := o.FlushState(context.Background()); err == nil {
+		t.Fatal("save should fail while get is forbidden")
+	}
+	if !strings.Contains(o.persistStatus().Warning, "Saving ops state failed") {
+		t.Fatalf("save warning missing: %+v", o.persistStatus())
+	}
+}
+
+func TestOpsPersistConflictRetry(t *testing.T) {
+	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "licht-ops-state", Namespace: stateNS, ResourceVersion: "1"}, Data: map[string][]byte{}}
+	o, _ := newTestOps(t, "", sec)
+	c := o.client.(*fake.Clientset)
+	conflicts := 0
+	c.PrependReactor("update", "secrets", func(a k8stesting.Action) (bool, runtime.Object, error) {
+		if conflicts < 2 {
+			conflicts++
+			return true, nil, apierrors.NewConflict(schema.GroupResource{Resource: "secrets"}, "licht-ops-state", errors.New("rv changed"))
+		}
+		return false, nil, nil
+	})
+	o.EnablePersistence(context.Background(), secretStoreFor(o))
+	postJSON(o.handlePutSettings, `{"autoApplyNamespaces":["b"],"enabledActions":["patch"]}`)
+	if err := o.FlushState(context.Background()); err != nil {
+		t.Fatalf("save with conflicts: %v", err)
+	}
+	if conflicts != 2 {
+		t.Fatalf("conflicts = %d", conflicts)
+	}
+	st, err := decodeState(stateSecret(t, o).Data[opsStateKey])
+	if err != nil || st.Settings.AutoApplyNamespaces[0] != "b" {
+		t.Fatalf("saved state: %+v %v", st, err)
+	}
+}
+
+func TestOpsPersistSizeCap(t *testing.T) {
+	o, _ := newTestOps(t, "")
+	o.EnablePersistence(context.Background(), secretStoreFor(o))
+	for i := 0; i < opsPersistMax+50; i++ {
+		// Incompressible snapshots force the byte budget to bite too.
+		b := make([]byte, 8<<10)
+		rand.Read(b)
+		o.audit.append(&AuditEntry{Actor: "user", Action: "patch", Target: ObjectRef{"Deployment", "faults-x", "web"}, Result: "applied", Rollbackable: true,
+			before: map[string]interface{}{"kind": "Deployment", "metadata": map[string]interface{}{"name": "web", "namespace": "faults-x"}, "spec": map[string]interface{}{"blob": hex.EncodeToString(b)}}})
+	}
+	if got := len(o.audit.list()); got != opsPersistMax {
+		t.Fatalf("memory ring = %d, want %d", got, opsPersistMax)
+	}
+	if err := o.FlushState(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	raw := stateSecret(t, o).Data[opsStateKey]
+	if len(raw) > opsStateMaxBytes {
+		t.Fatalf("state %d bytes exceeds budget %d", len(raw), opsStateMaxBytes)
+	}
+	st, _ := decodeState(raw)
+	if len(st.Audit) != opsPersistMax {
+		t.Fatalf("persisted entries = %d", len(st.Audit))
+	}
+	// The newest snapshots survive; the oldest were evicted first.
+	if st.Audit[len(st.Audit)-1].Before == nil || st.Audit[0].Before != nil || st.Audit[0].Rollbackable {
+		t.Fatal("eviction order wrong: oldest snapshots must go first")
+	}
+	// The newest entry is still rollbackable after a restart.
+	o2 := restart(o, o.w)
+	last := o2.audit.list()[0]
+	if !last.Rollbackable || o2.audit.get(last.ID).before == nil {
+		t.Fatal("newest entry lost its snapshot")
+	}
+}
+
+func TestOpsPersistReadOnly(t *testing.T) {
+	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "licht-ops-state", Namespace: stateNS},
+		Data: map[string][]byte{opsStateKey: gz(t, &opsState{Version: 1, Settings: &OpsSettings{AutoApplyNamespaces: []string{"faults-x"}, EnabledActions: []string{"patch"}}})}}
+	o, _ := newTestOps(t, "", sec)
+	o.cfg.ReadOnly = true
+	c := o.client.(*fake.Clientset)
+	o.EnablePersistence(context.Background(), secretStoreFor(o))
+	if s := o.getSettings(); len(s.AutoApplyNamespaces) != 1 {
+		t.Fatal("readOnly must still load state")
+	}
+	c.ClearActions()
+	postJSON(o.handlePutSettings, `{"autoApplyNamespaces":[],"enabledActions":["patch"]}`)
+	_ = o.FlushState(context.Background())
+	time.Sleep(opsSaveDebounce + 200*time.Millisecond)
+	for _, a := range c.Actions() {
+		if a.GetResource().Resource == "secrets" && a.GetVerb() != "get" {
+			t.Fatalf("readOnly wrote state: %s", a.GetVerb())
+		}
+	}
+	st := o.persistStatus()
+	if !st.ReadOnly || !strings.Contains(st.Warning, "Read-only") {
+		t.Fatalf("status: %+v", st)
+	}
+}
+
+func TestOpsPersistFileStore(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "state")
+	o, w := newTestOps(t, "")
+	o.EnablePersistence(context.Background(), NewStateStore(nil, "", "", dir))
+	postJSON(o.handlePutSettings, `{"autoApplyNamespaces":["c"],"enabledActions":["patch","delete"]}`)
+	if err := o.FlushState(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(filepath.Join(dir, "ops-state.json.gz"))
+	if err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("state file: %v %v", fi, err)
+	}
+	o2 := NewOps(o.client, o.cfg, w)
+	o2.EnablePersistence(context.Background(), NewStateStore(nil, "", "", dir))
+	if s := o2.getSettings(); strings.Join(s.EnabledActions, ",") != "patch,delete" || o2.persistStatus().Mode != "file" {
+		t.Fatalf("file round trip: %+v %+v", s, o2.persistStatus())
+	}
+}
+
+func TestOpsPersistNotConfigured(t *testing.T) {
+	o, _ := newTestOps(t, "")
+	o.EnablePersistence(context.Background(), NewStateStore(nil, "", "", ""))
+	if st := o.persistStatus(); st.Mode != "memory" || !strings.Contains(st.Warning, "not configured") {
+		t.Fatalf("status: %+v", st)
+	}
+	if err := o.FlushState(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
