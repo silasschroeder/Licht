@@ -4,6 +4,8 @@ import ResourceTable from "../../components/ResourceTable";
 import { NamespaceCanvas } from "../../components/NamespaceCanvas";
 import { ResourceExplorer } from "../../components/ResourceExplorer";
 import { Home } from "../../components/Home";
+import { ClusterMap, OverviewSwitch, useOverviewMode } from "../../components/ClusterMap";
+import mapStyles from "../../components/ClusterMap/ClusterMap.module.css";
 import { HealthView } from "../../components/HealthView";
 import type { ResourceType } from "@/types/kubernetes";
 import styles from "../page.module.css";
@@ -64,6 +66,7 @@ export function ViewRouter({ s }: { s: DashboardState }) {
   const { activeView, resourceData, nodes, namespaces } = s;
   const activeCrd = crdForView(activeView, s.crds);
   const isResourceKind = RESOURCE_KINDS.includes(activeView as ResourceType);
+  const [overview, setOverview] = useOverviewMode();
 
   return (
     <>
@@ -73,7 +76,23 @@ export function ViewRouter({ s }: { s: DashboardState }) {
         </div>
       )}
 
-      {activeView === "home" && (
+      {activeView === "home" && overview === "map" && (
+        <ClusterMap
+          resourceData={resourceData}
+          nodes={nodes || []}
+          namespaces={namespaces || []}
+          mode={overview}
+          onModeChange={setOverview}
+          onOpenDrawer={s.openDrawer}
+        />
+      )}
+
+      {activeView === "home" && overview === "classic" && (
+        <div className={mapStyles.classicBar}>
+          <OverviewSwitch mode={overview} onChange={setOverview} />
+        </div>
+      )}
+      {activeView === "home" && overview === "classic" && (
         <Home
           resourceData={resourceData}
           nodes={nodes || []}

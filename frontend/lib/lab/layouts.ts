@@ -6,6 +6,7 @@ export interface Mark {
   depth: 1 | 2 | 3; parent?: string; label?: string;
   container?: boolean; // drawn as an outline with a label header, not a filled leaf
   header?: number; // world height of the container's label header
+  ref?: string; // entity id when it differs from the mark id (a badge drawn on more than one workload)
 }
 export interface Link { a: string; b: string; x1: number; y1: number; x2: number; y2: number; broken: boolean }
 export interface Layout {
@@ -81,6 +82,7 @@ const nsStatus = (g: Graph, ns: string): Status => {
 // P1: Namespace -> Workload -> Pod, squarified by pod count.
 export const treemapLayout: LayoutFn = (g, W, H) => {
   const marks: Mark[] = [];
+  const seen = new Set<string>();
   const nss = [...g.nsWorkloads.keys()];
   const podCount = (wid: string) => g.workloadPods.get(wid)?.length || 0;
   const nsW = (ns: string) => (g.nsWorkloads.get(ns) || []).reduce((a, w) => a + podCount(w) + 1, 0);
@@ -109,7 +111,10 @@ export const treemapLayout: LayoutFn = (g, W, H) => {
       badges.forEach((b, i) => {
         const be = g.entities.get(b); if (!be) return;
         const s = h2 * 0.8;
-        marks.push({ id: b, kind: be.kind, x: box.x + box.w - (i + 1) * (s * 1.3), y: box.y + h2 * 0.1, w: s, h: s, status: be.status, depth: 3, parent: wid });
+        // first copy keeps the entity id (focus, blast outline, n); later copies get a unique id + ref
+        const id = seen.has(b) ? `${b}@${wid}` : b;
+        seen.add(b);
+        marks.push({ id, ref: id === b ? undefined : b, kind: be.kind, x: box.x + box.w - (i + 1) * (s * 1.3), y: box.y + h2 * 0.1, w: s, h: s, status: be.status, depth: 3, parent: wid });
       });
       podCells(g, marks, g.workloadPods.get(wid) || [], inset(box, h2, h2 * 0.2), wid, 3);
     }
