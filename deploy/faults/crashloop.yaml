@@ -1,0 +1,21 @@
+# Fault scenario "crashloop" (see scenarios.yaml for expectations). Pods schedule on the
+# real kind node: kwok fake nodes carry a NoSchedule taint we do not tolerate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop
+  namespace: licht-faults
+  labels:
+    licht.dev/fault: crashloop
+spec:
+  replicas: 1
+  selector: {matchLabels: {licht.dev/fault: crashloop}}
+  template:
+    metadata: {labels: {licht.dev/fault: crashloop}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: api
+        image: busybox:1.36
+        imagePullPolicy: IfNotPresent
+        command: ["sh", "-c", "echo 'fatal: required flag --listen-addr not set'; exit 1"]

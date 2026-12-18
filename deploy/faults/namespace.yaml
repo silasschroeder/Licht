@@ -1,0 +1,7 @@
+# Namespace for the AI-ops eval scenarios (make faults-seed / faults-clear / ai-eval).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: licht-faults
+  labels:
+    licht.dev/fault: "true"

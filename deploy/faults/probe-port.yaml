@@ -1,0 +1,24 @@
+# Fault scenario "probe-port" (see scenarios.yaml for expectations). Pods schedule on the
+# real kind node: kwok fake nodes carry a NoSchedule taint we do not tolerate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: probe-port
+  namespace: licht-faults
+  labels:
+    licht.dev/fault: probe-port
+spec:
+  replicas: 1
+  selector: {matchLabels: {licht.dev/fault: probe-port}}
+  template:
+    metadata: {labels: {licht.dev/fault: probe-port}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: web
+        image: nginx:1.27-alpine
+        imagePullPolicy: IfNotPresent
+        ports: [{containerPort: 80}]
+        # nginx listens on 80; both probes point at 8080.
+        livenessProbe: {httpGet: {path: /, port: 8080}, periodSeconds: 3, failureThreshold: 2}
+        readinessProbe: {httpGet: {path: /, port: 8080}, periodSeconds: 3}

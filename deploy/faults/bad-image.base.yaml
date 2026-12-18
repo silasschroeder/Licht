@@ -1,0 +1,21 @@
+# Fault scenario "bad-image" (see scenarios.yaml for expectations). Pods schedule on the
+# real kind node: kwok fake nodes carry a NoSchedule taint we do not tolerate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bad-image
+  namespace: licht-faults
+  labels:
+    licht.dev/fault: bad-image
+spec:
+  replicas: 1
+  selector: {matchLabels: {licht.dev/fault: bad-image}}
+  template:
+    metadata: {labels: {licht.dev/fault: bad-image}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: web
+        image: nginx:1.27-alpine
+        imagePullPolicy: IfNotPresent
+        ports: [{containerPort: 80}]

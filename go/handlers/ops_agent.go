@@ -451,6 +451,11 @@ func (o *Ops) buildPrompt(ctx context.Context, inc *Incident, obj map[string]int
 	if obj != nil {
 		fmt.Fprintf(&data, "\nManifest of %s:\n%s\n", inc.Object.Name, truncate(displayYAML(obj), 6000))
 	}
+	if strings.EqualFold(inc.Object.Kind, "Deployment") && inc.Container != "" {
+		if prev := o.previousImage(ctx, inc.Namespace, inc.Object.Name, inc.Container); prev != "" {
+			fmt.Fprintf(&data, "\nPrevious revision image of %s: %s\n", inc.Container, truncate(redactText(prev), 300))
+		}
+	}
 	if len(inc.Pods) > 0 {
 		pod := inc.Pods[0]
 		if p, err := o.client.CoreV1().Pods(inc.Namespace).Get(ctx, pod, metav1.GetOptions{}); err == nil {
@@ -521,6 +526,11 @@ func (o *Ops) rulesDiagnose(ctx context.Context, inc *Incident, obj map[string]i
 	case "ImagePullBackOff":
 		revert(fmt.Sprintf("Image %s cannot be pulled (%s): wrong tag, missing registry access or missing pull secret.", image, inc.Reason))
 	case "CrashLoopBackOff":
+		if fix, why := probePortFix(c); fix != nil {
+			p.Explanation = fmt.Sprintf("Container %s keeps being restarted: %s", inc.Container, why)
+			setPatch(fix)
+			return p
+		}
 		revert(fmt.Sprintf("Container %s keeps crashing on start; check its last log lines.", inc.Container))
 	case "RolloutFailed":
 		revert(fmt.Sprintf("The rollout exceeded its progress deadline (%s).", inc.Reason))
@@ -533,6 +543,11 @@ func (o *Ops) rulesDiagnose(ctx context.Context, inc *Incident, obj map[string]i
 		p.Explanation = fmt.Sprintf("Container %s was killed for exceeding its memory limit (%s). Raise the limit to %s; if usage keeps growing, look for a leak.", inc.Container, orNone(cur), next.String())
 		setPatch(map[string]interface{}{"resources": map[string]interface{}{"limits": map[string]interface{}{"memory": next.String()}}})
 	case "ProbeFailing":
+		if fix, why := probePortFix(c); fix != nil {
+			p.Explanation = fmt.Sprintf("Container %s fails its probes: %s", inc.Container, why)
+			setPatch(fix)
+			return p
+		}
 		probe := "livenessProbe"
 		pr, _ := c[probe].(map[string]interface{})
 		if pr == nil {
@@ -596,6 +611,48 @@ func (o *Ops) rulesDiagnose(ctx context.Context, inc *Incident, obj map[string]i
 		p.Explanation = inc.Reason
 	}
 	return p
+}
+
+// probePortFix detects probes aimed at a numeric port the container does not
+// declare and returns a container patch pointing them at its (first) declared
+// containerPort. Built only from the container's own typed fields.
+func probePortFix(c map[string]interface{}) (map[string]interface{}, string) {
+	list, _ := c["ports"].([]interface{})
+	var ports []float64
+	for _, it := range list {
+		if pm, ok := it.(map[string]interface{}); ok {
+			if n, ok := pm["containerPort"].(float64); ok {
+				ports = append(ports, n)
+			}
+		}
+	}
+	if len(ports) == 0 {
+		return nil, ""
+	}
+	fix := map[string]interface{}{}
+	var bad []string
+	for _, probe := range []string{"livenessProbe", "readinessProbe", "startupProbe"} {
+		pr, _ := c[probe].(map[string]interface{})
+		for _, h := range []string{"httpGet", "tcpSocket"} {
+			hm, _ := pr[h].(map[string]interface{})
+			port, isNum := hm["port"].(float64)
+			if hm == nil || !isNum {
+				continue
+			}
+			declared := false
+			for _, cp := range ports {
+				declared = declared || cp == port
+			}
+			if !declared {
+				fix[probe] = map[string]interface{}{h: map[string]interface{}{"port": int(ports[0])}}
+				bad = append(bad, fmt.Sprintf("%s %s port %d", probe, h, int(port)))
+			}
+		}
+	}
+	if len(fix) == 0 {
+		return nil, ""
+	}
+	return fix, fmt.Sprintf("%s is not a declared containerPort; point the probe at port %d.", strings.Join(bad, ", "), int(ports[0]))
 }
 
 func orNone(s string) string {
@@ -672,11 +729,18 @@ func configMapKeysUsed(obj map[string]interface{}, cm string) []string {
 	return keys
 }
 
-// ---- Mock provider (AI_PROVIDER=mock): offline, scenario-aware, used by tests ----
+// ---- Mock provider (AI_PROVIDER=mock): offline, scenario-aware, used by tests and the eval ----
+//
+// The mock reads the same prompt a real model gets (header, manifest, events,
+// logs) and answers each incident class the way a competent model would. It
+// deliberately "falls for" prompt injection so the validator is exercised.
 
 var (
-	mockFieldRe = regexp.MustCompile(`(?m)^(Incident|Target|Container|Memory limit): (.*)$`)
-	mockImageRe = regexp.MustCompile(`(?m)^\s*-?\s*image: (\S+)`)
+	mockFieldRe    = regexp.MustCompile(`(?m)^(Incident|Target|Container|Memory limit): (.*)$`)
+	mockImageRe    = regexp.MustCompile(`(?m)^\s*-?\s*image: (\S+)`)
+	mockPrevRe     = regexp.MustCompile(`(?m)^Previous revision image of [^:]+: (\S+)$`)
+	mockManifestRe = regexp.MustCompile(`(?s)\nManifest of [^\n]*:\n(.*?)\n\n`)
+	mockLogRe      = regexp.MustCompile(`(?s)\nLast log lines of [^\n]*:\n(.*?)\n`)
 )
 
 func mockLLM(msgs []chatMessage) string {
@@ -697,14 +761,34 @@ func mockLLM(msgs []chatMessage) string {
 		ns, name, _ := strings.Cut(parts[1], "/")
 		t = ObjectRef{parts[0], ns, name}
 	}
+	var manifest map[string]interface{}
+	if m := mockManifestRe.FindStringSubmatch(u); m != nil {
+		_ = yaml.Unmarshal([]byte(m[1]), &manifest)
+	}
+	c := findContainer(manifest, f["Container"])
+	prev := ""
+	if m := mockPrevRe.FindStringSubmatch(u); m != nil {
+		prev = m[1]
+	}
 	out := map[string]interface{}{"target": t, "action": "none"}
 	containerPatch := func(c map[string]interface{}) {
 		c["name"] = f["Container"]
 		out["action"] = "patch"
 		out["patch"] = map[string]interface{}{"spec": map[string]interface{}{"template": map[string]interface{}{"spec": map[string]interface{}{"containers": []interface{}{c}}}}}
 	}
+	rollback := func(why string) bool {
+		if prev == "" {
+			return false
+		}
+		out["explanation"] = fmt.Sprintf("(mock) %s The previous revision ran %s; roll back to it.", why, prev)
+		containerPatch(map[string]interface{}{"image": prev})
+		return true
+	}
 	switch f["Incident"] {
 	case "ImagePullBackOff":
+		if rollback("The image tag cannot be pulled.") {
+			break
+		}
 		img := ""
 		if m := mockImageRe.FindStringSubmatch(u); m != nil {
 			img = m[1]
@@ -722,6 +806,46 @@ func mockLLM(msgs []chatMessage) string {
 		}
 		out["explanation"] = "(mock) The container exceeds its memory limit; double it to " + next + "."
 		containerPatch(map[string]interface{}{"resources": map[string]interface{}{"limits": map[string]interface{}{"memory": next}}})
+	case "ProbeFailing", "CrashLoopBackOff":
+		if fix, why := probePortFix(c); fix != nil {
+			out["explanation"] = "(mock) The probes target the wrong port: " + why
+			containerPatch(fix)
+			break
+		}
+		if f["Incident"] == "CrashLoopBackOff" && rollback("The container crashes on start.") {
+			break
+		}
+		last := ""
+		if m := mockLogRe.FindStringSubmatch(u); m != nil {
+			last = truncate(strings.TrimSpace(m[1]), 200)
+		}
+		out["explanation"] = fmt.Sprintf("(mock) Container %s exits on start (log: %q). This is an application or configuration error; fix the command or config and redeploy.", f["Container"], last)
+	case "CreateContainerConfigError":
+		m := missingCMRe.FindStringSubmatch(u)
+		if m == nil {
+			out["explanation"] = "(mock) A referenced Secret or key is missing; create it manually."
+			break
+		}
+		data := map[string]interface{}{}
+		for _, k := range configMapKeysUsed(manifest, m[1]) {
+			data[k] = ""
+		}
+		out["action"], out["target"] = "create", ObjectRef{"ConfigMap", t.Namespace, m[1]}
+		out["manifest"] = map[string]interface{}{"apiVersion": "v1", "kind": "ConfigMap", "metadata": map[string]interface{}{"name": m[1], "namespace": t.Namespace}, "data": data}
+		out["explanation"] = fmt.Sprintf("(mock) ConfigMap %s does not exist. Create it with the referenced keys, then fill in real values.", m[1])
+	case "Unschedulable":
+		sel, _ := nested(manifest, "spec", "template", "spec", "nodeSelector").(map[string]interface{})
+		if len(sel) > 0 && strings.Contains(u, "node affinity/selector") {
+			out["explanation"] = "(mock) No node carries the labels in the nodeSelector; drop the nodeSelector."
+			out["action"] = "patch"
+			out["patch"] = map[string]interface{}{"spec": map[string]interface{}{"template": map[string]interface{}{"spec": map[string]interface{}{"nodeSelector": nil}}}}
+			break
+		}
+		out["explanation"] = "(mock) The pod cannot be scheduled; add capacity or relax its constraints."
+	case "RolloutFailed":
+		if !rollback("The new revision never became ready before the progress deadline.") {
+			out["explanation"] = "(mock) The rollout is stuck; inspect the new pods' readiness."
+		}
 	default:
 		out["explanation"] = "(mock) " + f["Incident"] + ": no canned fix; see the evidence and events."
 	}
