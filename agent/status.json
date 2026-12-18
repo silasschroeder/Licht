@@ -1,6 +1,6 @@
 {
   "run": {
-    "cycle": 17,
+    "cycle": 18,
     "startedAt": "2026-12-18T12:32:00Z",
     "deadline": "2026-12-18T15:28:00Z",
     "budgetUsd": 800,
@@ -8,7 +8,7 @@
     "updatedAt": "2026-12-18T15:28:15Z",
     "pushOk": true,
     "notice": "Everything is merged into agent/integration (VERIFY PASS). Local branches are cleaned up. ACTION FOR USER: the guard blocks deleting remote branches. Run once from the repo: git push origin --delete $(git for-each-ref --format=\"%(refname:lstrip=3)\" refs/remotes/origin/agent | grep -v \"^integration$\" | sed \"s|^|agent/|\")",
-    "updated": "2026-12-18T15:29:12Z"
+    "updated": "2026-12-18T15:29:41Z"
   },
   "agents": [
     {
@@ -1039,6 +1039,6 @@
       "text": "Cycle 7: no new feedback; run stays finished (F-17976065230645cd3). agent/integration final."
     }
   ],
-  "updated": "2026-12-18T15:28:15Z",
+  "updated": "2026-12-18T15:29:41Z",
   "cycle": 14
 }
