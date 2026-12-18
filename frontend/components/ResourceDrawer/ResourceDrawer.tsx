@@ -1,5 +1,6 @@
 "use client";
 
+import { RolloutHistory } from "./RolloutHistory";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -558,6 +559,13 @@ export function ResourceDrawer({
                           </div>
                         </div>
                       </div>
+                      {namespace && (
+                        <RolloutHistory
+                          namespace={namespace}
+                          name={name}
+                          onRolledBack={onClose}
+                        />
+                      )}
                     </>
                   )}
 

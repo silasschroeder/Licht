@@ -104,6 +104,8 @@ func main() {
 	api.Handle("/resource", handlers.DeleteResource(client)).Methods("DELETE")
 	api.Handle("/scale", handlers.ScaleResource(client)).Methods("POST")
 	api.Handle("/restart", handlers.RestartResource(client)).Methods("POST")
+	api.Handle("/rollout/history", handlers.RolloutHistory(client)).Methods("GET")
+	api.Handle("/rollback", handlers.RollbackDeployment(client)).Methods("POST")
 
 	api.Handle("/watch/pods", handlers.WatchPods(client)).Methods("GET")
 	api.Handle("/watch/stream", handlers.WatchAll(client)).Methods("GET")
