@@ -15,6 +15,8 @@ export interface Incident {
   reason: string;
   evidence: string[] | null;
   pods?: string[];
+  container?: string;
+  missingConfigMaps?: string[];
   firstSeen: string;
   lastSeen: string;
   status: "open" | "resolved";
@@ -111,6 +113,12 @@ export function approveLabel(p: Proposal): string {
 
 export function toggleNamespace(list: string[], ns: string): string[] {
   return list.includes(ns) ? list.filter((n) => n !== ns) : [...list, ns].sort();
+}
+
+const ACTION_ORDER = ["patch", "create", "delete"];
+export function toggleAction(list: string[], a: string): string[] {
+  const next = list.includes(a) ? list.filter((x) => x !== a) : [...list, a];
+  return ACTION_ORDER.filter((x) => next.includes(x));
 }
 
 const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
