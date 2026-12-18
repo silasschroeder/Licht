@@ -76,3 +76,7 @@
 - No `new` feedback; run stays finished per F-17976065230645cd3. No agents dispatched.
 - Dashboard hygiene: three stale `running` agent rows (qa-hardening, qa-persist, builder-parity-apps) marked done; their work merged in cycle 4.
 - agent/integration is final (VERIFY PASS), report docs/RUN_REPORT.md. Remote agent/* branch deletion remains a user action (command in status.json run.notice).
+
+## Cycle 13
+- No `new` feedback; run stays finished per F-17976065230645cd3. No agents dispatched.
+- agent/integration is final (VERIFY PASS), report docs/RUN_REPORT.md. Remote agent/* branch deletion remains a user action (command in status.json run.notice).
