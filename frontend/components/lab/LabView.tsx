@@ -295,6 +295,11 @@ export default function LabView({ name, layout: layoutFn, legendKinds, graph: li
     st.zoom = (f) => size && zoomAt(f, size.w / 2, size.h / 2);
     window.__lab = st;
   }, [brokenMarks, layout, moveCam, zoomAt, size]);
+  // the perf hooks close over the layout (10k marks): drop them when the map unmounts so it can be collected
+  useEffect(() => () => {
+    if (window.__lab === stats.current) delete window.__lab;
+    if (raf.current) cancelAnimationFrame(raf.current);
+  }, []);
 
   const focusOn = useCallback((id: string | null, zoom: "self" | "parent" | "none" = "none") => {
     setFocus(id);
