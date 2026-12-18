@@ -38,6 +38,9 @@ test('/api/state tolerates invalid JSON and reads parity matrix', async () => {
   const s = await (await fetch(base + '/api/state')).json();
   assert.deepEqual(s.status, {});
   assert.deepEqual(s.parity, { covered: 3, total: 10 });
+  // Half-points are used by the parity matrix (e.g. covered=20.5); they must not be dropped.
+  writeFileSync(path.join(root, 'docs', 'parity-matrix.md'), '<!-- parity: covered=20.5 total=36 -->');
+  assert.deepEqual((await (await fetch(base + '/api/state')).json()).parity, { covered: 20.5, total: 36 });
 });
 
 test('feedback POST valid appends and returns 201', async () => {

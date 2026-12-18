@@ -30,7 +30,7 @@ async function state() {
   if (!Array.isArray(feedback)) feedback = [];
   let parity = isObj(status.parity) ? status.parity : { covered: 0, total: 0 };
   try {
-    const m = (await readFile(path.join(ROOT, 'docs', 'parity-matrix.md'), 'utf8')).match(/<!--\s*parity:\s*covered=(\d+)\s+total=(\d+)\s*-->/);
+    const m = (await readFile(path.join(ROOT, 'docs', 'parity-matrix.md'), 'utf8')).match(/<!--\s*parity:\s*covered=(\d+(?:\.\d+)?)\s+total=(\d+(?:\.\d+)?)\s*-->/);
     if (m) parity = { covered: +m[1], total: +m[2] };
   } catch { /* no matrix yet */ }
   return { status, backlog, feedback, parity, git: await git() };
