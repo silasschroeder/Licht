@@ -42,7 +42,7 @@ Columns: Licht | Lens | Headlamp | k9s | Rancher (cluster explorer) | K8s Dashbo
 | Node cordon / drain | ✅ | ? | ? | ? | ✅ | ? | Licht: `POST /api/nodes/cordon` and `/api/nodes/drain` (Eviction API honours PDBs, skips DaemonSet/mirror/unmanaged pods, server-side dry-run plan first, confirm dialog, READ_ONLY 403, refuses control-plane drain, Helm `pods/eviction` gated by rbac.verbs); R node mgmt (registered clusters) |
 | Helm releases / apps | ⚠️ | ✅ | ? | ? | ✅ | ? | Licht: read-only release list from `sh.helm.release.v1.*` Secrets (no install/upgrade/rollback/charts); L Helm Charts/Releases; R catalog apps |
 | Port forwarding | ❌ | ✅ | ? | ✅ | ? | ? | L Port Forwarding view; K README `Shift-F` |
-| Cluster lint / benchmarks | ❌ | ? | ? | ✅ | ? | ? | K `:popeye`, bench (k9s only) |
+| Cluster lint / benchmarks | ⚠️ | ? | ? | ✅ | ? | ? | K `:popeye`, bench (k9s only). Licht: read-only Lint view (`frontend/lib/lint.ts`): privileged/root, unpinned images, requests/limits, probes, single replica, Services selecting nothing; score, severity filter, namespace scope. No PodDisruptionBudget check (PDBs are not in the watch), no benchmarks, covers workloads, bare pods and Services only. Only k9s has the feature, so the row stays outside the 25/36 count |
 
 ## Observability
 

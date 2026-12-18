@@ -11,6 +11,7 @@ export type RailView =
   | "health"
   | "events"
   | "ops"
+  | "lint"
   | "namespaces"
   | "nodes"
   | "pods"
@@ -54,6 +55,7 @@ const ITEMS: RailItem[] = [
   { key: "health", label: "Health", mark: "he", group: "troubleshooting" },
   { key: "events", label: "Events", mark: "ev", group: "troubleshooting" },
   { key: "ops", label: "AI Ops", mark: "ai", group: "troubleshooting" },
+  { key: "lint", label: "Lint", mark: "li", group: "troubleshooting" },
   { key: "namespaces", label: "Namespaces", mark: "ns", group: "resources" },
   { key: "nodes", label: "Nodes", mark: "no", group: "resources" },
   { key: "pods", label: "Pods", mark: "po", group: "resources" },
