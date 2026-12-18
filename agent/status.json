@@ -5,7 +5,7 @@
     "deadline": "2026-12-18T16:32:00Z",
     "budgetUsd": 800,
     "spentUsd": 51,
-    "updatedAt": "2026-12-18T14:12:02.097Z",
+    "updatedAt": "2026-12-18T14:12:21.785Z",
     "pushOk": true,
     "notice": "Cycle 3 started 13:55Z: API limit cleared, 4 agents dispatched."
   },
@@ -153,6 +153,14 @@
       "branch": "agent/hardening",
       "status": "running",
       "lastActivity": "2026-12-18T14:10:42.466Z"
+    },
+    {
+      "name": "builder-ai-persist",
+      "role": "builder-ai",
+      "task": "B-018 ops state persistence on agent/ai-ops-persist",
+      "branch": "agent/ai-ops-persist",
+      "status": "running",
+      "lastActivity": "2026-12-18T14:12:21.631Z"
     }
   ],
   "verify": [

@@ -237,7 +237,7 @@
       "id": "B-018",
       "title": "Ops: persist settings + rollback snapshots across restarts (ConfigMap or audit-log replay)",
       "goal": "G2",
-      "status": "todo",
+      "status": "doing",
       "owner": "",
       "branch": "",
       "evidence": [],
