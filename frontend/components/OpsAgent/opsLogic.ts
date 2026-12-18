@@ -76,6 +76,27 @@ export interface AgentPermission {
 export interface OpsSettingsView extends OpsSettings {
   verbCeiling?: string[];
   permissions?: AgentPermission[];
+  persistence?: PersistStatus;
+}
+
+// Where ops state (settings, audit ring, rollback snapshots) survives restarts.
+export interface PersistStatus {
+  mode: "secret" | "file" | "memory";
+  location?: string;
+  readOnly?: boolean;
+  warning?: string;
+  maxEntries: number;
+  lastSaved?: string;
+}
+
+// auditRetentionNote says how much of the audit log (and its rollback data)
+// is kept and whether it survives a restart.
+export function auditRetentionNote(p: PersistStatus | undefined): string {
+  const n = p?.maxEntries || 200;
+  const kept = `Only the last ${n} entries are kept; older ones are evicted, oldest first, and can no longer be rolled back.`;
+  if (!p || p.mode === "memory") return `${kept} Kept in memory only: a restart clears this log and its rollback data.`;
+  const where = p.mode === "secret" ? "a Kubernetes Secret" : "a local state file";
+  return `${kept} Saved to ${where}${p.readOnly ? " (read-only mode: not updated)" : ""}, so rollback survives a restart.`;
 }
 
 export interface PermissionGroup {
