@@ -32,9 +32,18 @@ up() {
   echo "Seeded demo workloads. Run backend locally: make run  ->  http://localhost:8080"
 }
 
+kwok_incluster() {
+  docker image inspect registry.k8s.io/kwok/kwok:v0.8.0 >/dev/null 2>&1 || docker pull registry.k8s.io/kwok/kwok:v0.8.0 >/dev/null
+  $K -n kube-system create configmap kwok-stages --from-file=stages.yaml="$ROOT/deploy/kwok/stages.yaml" \
+    --dry-run=client -o yaml | $K apply -f - >/dev/null
+  $K apply -f "$ROOT/deploy/kwok/in-cluster.yaml" >/dev/null
+  $K -n kube-system rollout status deploy/kwok-controller --timeout=180s >/dev/null
+}
+
 scale() {
-  # kwok talks to the current-context of the preset KUBECONFIG; refuse unless it is licht-dev.
-  [ "$(kubectl config current-context)" = "$CTX" ] || { echo "current-context is not $CTX"; exit 1; }
+  # kwok runs in-cluster (deploy/kwok/in-cluster.yaml, kube-system/kwok-controller) so it does not
+  # depend on the shell's kubeconfig current-context and survives agent/cycle restarts.
+  kwok_incluster
   for i in $(seq -w 1 "$NODES"); do cat <<Y
 apiVersion: v1
 kind: Node
@@ -50,11 +59,6 @@ status:
 ---
 Y
   done | $K apply -f - >/dev/null
-  if ! pgrep -f "kwok --manage-all-nodes" >/dev/null; then
-    nohup kwok --manage-all-nodes=false --config "$ROOT/deploy/kwok/stages.yaml" \
-      --manage-nodes-with-annotation-selector=kwok.x-k8s.io/node=fake \
-      > /tmp/licht-kwok.log 2>&1 &
-  fi
   for n in $(seq 1 "$NS_COUNT"); do
     ns=scale-$n
     $K create namespace "$ns" --dry-run=client -o yaml | $K apply -f - >/dev/null
@@ -73,13 +77,14 @@ spec:
       containers: [{ name: app, image: fake-image }]
 Y
   done
-  echo "Requested $NODES fake nodes, $((NS_COUNT * PODS_PER_NS)) fake pods (kwok log: /tmp/licht-kwok.log)"
+  echo "Requested $NODES fake nodes, $((NS_COUNT * PODS_PER_NS)) fake pods (kwok log: kubectl -n kube-system logs deploy/kwok-controller)"
 }
 
 unscale() {
   for n in $(seq 1 "$NS_COUNT"); do $K delete namespace "scale-$n" --ignore-not-found --wait=false; done
   $K delete nodes -l type=kwok --ignore-not-found
-  pkill -f "kwok --manage-all-nodes" || true
+  $K delete -f "$ROOT/deploy/kwok/in-cluster.yaml" --ignore-not-found
+  $K -n kube-system delete configmap kwok-stages --ignore-not-found
 }
 
 case "${1:-up}" in

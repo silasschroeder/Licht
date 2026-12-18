@@ -10,7 +10,7 @@ Rules: only the kind cluster `licht-dev` (context `kind-licht-dev`). Never set/e
    - demo: ns `shop` (deploy web x3 + svc, deploy api x2 + configmap), ns `data` (statefulset db + PVC, cronjob backup).
 2. Scale dataset (100 kwok fake nodes, 20 ns x 500 = 10k fake pods): `make kind-scale`
    - check: `kubectl --context kind-licht-dev get pods -A --no-headers | wc -l` (~10020). Creation takes ~3 min.
-   - kwok runs as a local process (`pgrep -f "kwok --manage-all-nodes"`, log /tmp/licht-kwok.log, stages in deploy/kwok/stages.yaml). If it died, run `make kind-scale` again.
+   - kwok runs in-cluster as `kube-system/deploy/kwok-controller` (deploy/kwok/in-cluster.yaml, stages ConfigMap from deploy/kwok/stages.yaml), independent of the kubeconfig current-context. If fake nodes go NotReady, run `make kind-scale` again.
    - remove: `make kind-unscale`. Full reset: `make kind-reset`.
 3. Run Licht locally (builds static frontend + Go binary): `API_PORT=8080 make run` -> http://localhost:8080
    - In a worktree use a free port (18081+) so parallel agents don't collide.
